@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Shards.Model.DTO;
 
 namespace Shards.Repo
@@ -63,6 +65,18 @@ namespace Shards.Repo
 
                 // o padrão no banco faz as minas já existentes virarem Quartz ao aplicar a migration (CLR default seria 0)
                 entity.Property(e => e.ProductionType).HasDefaultValue(OreType.Quartz).HasSentinel(OreType.Quartz);
+
+                // minério guardado da mineração ativa: JSON { "4": 3 } em coluna de texto (portável entre providers)
+                entity.Property(e => e.StoredOres)
+                    .HasConversion(
+                        v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                        v => JsonSerializer.Deserialize<Dictionary<OreType, int>>(v, (JsonSerializerOptions?)null) ?? new Dictionary<OreType, int>(),
+                        new ValueComparer<Dictionary<OreType, int>>(
+                            (a, b) => a!.Count == b!.Count && !a.Except(b).Any(),
+                            v => v.Aggregate(0, (h, kv) => HashCode.Combine(h, kv.Key, kv.Value)),
+                            v => new Dictionary<OreType, int>(v)))
+                    .HasColumnType("text")
+                    .HasDefaultValueSql("'{}'");
 
                 ConfigureVersion(entity);
             });

@@ -300,7 +300,7 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        public async Task Collector_CompletesWhenMiningBringsTheLastGem()
+        public async Task Collector_DoesNotCompleteOnMining_OnlyWhenTheGemReachesTheInventory()
         {
             await SeedPlayerAsync();
             await ActivateAsync(MissionType.Collector);
@@ -309,9 +309,11 @@ namespace ShardsTests
             await SetProductionDirectAsync(1, OreType.Emerald);
             Random.Value = 0.0; // primeiro item da tabela: a Esmeralda
 
-            var res = await Mines.MineAsync(7, 1, 1);
+            var mined = await Mines.MineAsync(7, 1, 1);
+            Assert.IsFalse(mined.Missions.Any(m => m.Type == MissionType.Collector), "a esmeralda ainda está no vagonete");
 
-            AssertCompleted(res.Missions, MissionType.Collector);
+            var collected = await Mines.CollectCartAsync(7, 1);
+            AssertCompleted(collected.Missions, MissionType.Collector);
         }
 
         [TestMethod]

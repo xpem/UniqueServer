@@ -74,8 +74,8 @@ namespace Shards.Service
             Production = mine.ProductionType,
             CartLevel = mine.CartLevel,
             CartCapacity = mine.CartCapacity,
-            CartAmount = rules.CartAmount(mine.CartCapacity, mine.OresPerMinute, mine.LastCartCollectionUtc),
-            CartFullAtUtc = rules.CartFullAtUtc(mine.CartCapacity, mine.OresPerMinute, mine.LastCartCollectionUtc),
+            CartAmount = rules.CartAmount(mine.CartCapacity, mine.OresPerMinute, mine.LastCartCollectionUtc, mine.StoredAmount),
+            CartFullAtUtc = rules.CartFullAtUtc(mine.CartCapacity, mine.OresPerMinute, mine.LastCartCollectionUtc, mine.StoredAmount),
             OresPerMinute = mine.OresPerMinute,
         };
 

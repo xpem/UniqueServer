@@ -85,8 +85,11 @@ namespace Shards.Rules
 
         #region Vagonete
 
-        /// <summary>Minérios acumulados no vagonete: min(capacidade, minutos * taxa), arredondado para baixo.</summary>
-        public int CartAmount(int capacity, double oresPerMinute, DateTime lastCollectionUtc)
+        /// <summary>
+        /// Produção automática acumulada: min(espaço livre, minutos * taxa), arredondado para baixo. O espaço livre é a capacidade
+        /// menos o minério já guardado da mineração ativa (<paramref name="stored"/>), então o tempo com o vagonete cheio não rende.
+        /// </summary>
+        public int AutoCartAmount(int capacity, double oresPerMinute, DateTime lastCollectionUtc, int stored = 0)
         {
             double minutes = (UtcNow - lastCollectionUtc).TotalMinutes;
             if (minutes <= 0 || oresPerMinute <= 0) return 0;
@@ -94,12 +97,23 @@ namespace Shards.Rules
             // pequena tolerância para não perder 1 minério por erro de ponto flutuante (ex.: 100 * 0.33)
             double generated = Math.Floor(minutes * oresPerMinute + 1e-9);
 
-            return (int)Math.Min(capacity, generated);
+            return (int)Math.Min(Math.Max(0, capacity - stored), generated);
         }
 
-        /// <summary>Instante em que o vagonete enche; null se a mina não gera minérios.</summary>
-        public DateTime? CartFullAtUtc(int capacity, double oresPerMinute, DateTime lastCollectionUtc) =>
-            oresPerMinute <= 0 ? null : lastCollectionUtc.AddMinutes(capacity / oresPerMinute);
+        /// <summary>
+        /// Minérios no vagonete: guardados da mineração ativa + produção automática. O automático respeita a capacidade, mas
+        /// o guardado pode passar dela (o extra do drop em dobro não ocupa espaço).
+        /// </summary>
+        public int CartAmount(int capacity, double oresPerMinute, DateTime lastCollectionUtc, int stored = 0) =>
+            stored + AutoCartAmount(capacity, oresPerMinute, lastCollectionUtc, stored);
+
+        /// <summary>Espaço livre no vagonete para novas minerações ativas (1 por mineração); nunca negativo.</summary>
+        public int CartSpace(int capacity, double oresPerMinute, DateTime lastCollectionUtc, int stored = 0) =>
+            Math.Max(0, capacity - CartAmount(capacity, oresPerMinute, lastCollectionUtc, stored));
+
+        /// <summary>Instante em que o vagonete enche (a produção automática completa o espaço que o guardado deixou); null se a mina não gera minérios.</summary>
+        public DateTime? CartFullAtUtc(int capacity, double oresPerMinute, DateTime lastCollectionUtc, int stored = 0) =>
+            oresPerMinute <= 0 ? null : lastCollectionUtc.AddMinutes(Math.Max(0, capacity - stored) / oresPerMinute);
 
         #endregion
 

@@ -102,7 +102,8 @@ namespace ShardsTests
             Assert.AreEqual(99, res.Player.Energy);
             Assert.AreEqual(Start.AddSeconds(216), res.Player.NextEnergyAtUtc, "gastar com a energia cheia recomeça a contagem agora");
             Assert.AreEqual(216, res.Player.SecondsPerEnergy, "as respostas das ações também trazem o intervalo");
-            Assert.AreEqual(1, await InventoryOf(OreType.Quartz));
+            Assert.AreEqual(0, await InventoryOf(OreType.Quartz), "o drop vai para o vagonete, não para o inventário");
+            Assert.AreEqual(1, res.Cart.CartAmount);
         }
 
         [TestMethod]
@@ -116,7 +117,8 @@ namespace ShardsTests
             Assert.AreEqual(10, res.Drops.Single().Quantity);
             Assert.AreEqual(10, res.XpGained);
             Assert.AreEqual(90, res.Player.Energy);
-            Assert.AreEqual(10, await InventoryOf(OreType.Quartz));
+            Assert.AreEqual(10, res.Cart.CartAmount);
+            Assert.AreEqual(0, await InventoryOf(OreType.Quartz));
         }
 
         [TestMethod]
@@ -128,7 +130,7 @@ namespace ShardsTests
             var res = await Mines.MineAsync(7, 1, 100);
 
             Assert.AreEqual(0, res.Player.Energy);
-            Assert.AreEqual(100, await InventoryOf(OreType.Quartz));
+            Assert.AreEqual(100, res.Cart.CartAmount, "100 minerações enchem o vagonete de 100");
         }
 
         [TestMethod]
@@ -238,6 +240,7 @@ namespace ShardsTests
 
             await Mines.MineAsync(7, 1, 3);
             await Mines.MineAsync(7, 1, 4);
+            await Mines.CollectCartAsync(7, 1);
 
             Assert.AreEqual(7, await InventoryOf(OreType.Quartz));
             await using var ctx = Db.CreateDbContext();

@@ -344,7 +344,7 @@ namespace ShardsTests
             var cart1 = (await Players.GetStateAsync(7)).Mines.Single(m => m.MineNumber == 1);
 
             Assert.AreEqual(1, mined.Drops.Single().Quantity);
-            Assert.AreEqual(3, collected.Total);
+            Assert.AreEqual(4, collected.Total, "3 da produção automática + 1 minerado");
             Assert.AreEqual(3, cart1.CartAmount, "a Mina 1 continua acumulando por conta própria");
         }
 

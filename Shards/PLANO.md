@@ -114,16 +114,17 @@ Recalcula e persiste a energia. Resposta `ShardsStateRes`:
 
 ### 2. `POST /shards/mines/{mineNumber}/mine`
 Body opcional `{ "times": N }` (padrão 1, máximo 100, validado no servidor).
-1. Regenera energia; exige energia para N, senão `NotEnoughEnergy`.
-2. Debita N e ajusta o timestamp.
-3. Sorteia N drops; com `DoubleDrop`, chance (nível × 15%) de 2 minérios pelo custo de 1.
-4. Soma XP e sobe nível(is); atualiza inventário.
-5. Incrementa a Missão 1 em N e marca `Completed` ao atingir a meta, tudo na mesma transação.
+1. Cada mineração ocupa 1 espaço do vagonete (espaço livre = `cartCapacity − cartAmount`; a produção automática e a ativa dividem o teto). `times` maior que o espaço → `CartFull` (400), sem gastar energia nem gravar nada.
+2. Regenera energia; exige energia para N, senão `NotEnoughEnergy`.
+3. Debita N e ajusta o timestamp.
+4. Sorteia N drops; com `DoubleDrop`, chance (nível × 15%) de 2 minérios pelo custo de 1. O extra do drop em dobro não ocupa espaço (o vagonete pode passar da capacidade, para não perder minério já sorteado).
+5. Os drops vão para o **vagonete** (`Mine.StoredOres`, por tipo), não para o inventário.
+6. Soma XP e sobe nível(is). Incrementa a Missão 1 em N e a diária `Energy`, tudo na mesma transação. Minério obtido (diárias `Quartz`/`Gems`, missão `Collector`) só conta na coleta.
 
-Resposta `MineRes`: `drops` (`{ oreType, quantity }[]`), `doubleDrops` (quantidade), `xpGained`, `levelUp`, `player`, `missions` (os que mudaram).
+Resposta `MineRes`: `drops` (`{ oreType, quantity }[]`), `doubleDrops` (quantidade), `xpGained`, `levelUp`, `player`, `cart` (`MineState` do vagonete depois da mineração, `cartAmount` já com os drops), `missions` e `dailyMissions` (os que mudaram). O inventário não muda e não vem na resposta.
 
 ### 3. `POST /shards/mines/{mineNumber}/collect-cart`
-Calcula o pendente; se for 0, `CartEmpty`. Sorteia, soma ao inventário e define `LastCartCollectionUtc = agora`. Resposta `CollectCartRes`: `collected`, `total`, `cart`, `inventory`.
+`cartAmount` = minério guardado da mineração ativa + produção automática; se for 0, `CartEmpty`. A produção automática só cresce até `capacidade − guardado`. Entrega ao inventário o guardado (por tipo, sem sortear de novo) e o automático (sorteado com a produção da mina), zera os dois e define `LastCartCollectionUtc = agora`. `production` e `upgrade-cart` esvaziam o vagonete do mesmo jeito. Resposta `CollectCartRes`: `collected`, `total` (soma das duas partes), `cart`, `inventory`.
 
 ### 4. `POST /shards/skills/distribute`
 Body `{ "skillType": "DoubleDrop" }`. Exige `SkillPoints ≥ 1` e nível abaixo do máximo. Debita 1 ponto, cria ou incrementa `PlayerSkill`, conclui a Missão 2 se ativa. Resposta: `skills`, `skillPoints`, `missions` (os que mudaram).
@@ -327,7 +328,7 @@ A cadeia de missões passou de 4 para **17**, cobrindo as skills `CartCapacity`,
 | 8 | `FirstPolish` | Polir uma gema | existe linha `Polished` ou `Faceted` (`craft`) | 50 XP + 600 Quartz |
 | 9 | `FirstFacet` | Facetar uma gema | existe linha `Faceted` (`craft`) | 100 XP |
 | 10 | `Diversification` | Duas minas em gemas **diferentes** | 2 produções de gema distintas (`production`) | 30 XP + 300 Quartz |
-| 11 | `Collector` | Obter Rubi, Safira e Esmeralda (qualquer estágio) | linhas das 3 gemas (`mine`, `collect-cart`, `production`) | 20 XP + 200 Quartz |
+| 11 | `Collector` | Obter Rubi, Safira e Esmeralda (qualquer estágio) | linhas das 3 gemas no inventário (`collect-cart`, `production`) | 20 XP + 200 Quartz |
 | 12 | `PolishBatch` | Polir 10 gemas | contagem (meta 10), soma o `times` de crafts `Polished` | 40 XP + 500 Quartz |
 | 13 | `FullSet` | Uma gema facetada de cada tipo | linhas `Faceted` das 3 gemas (`craft`) | 60 XP + 500 Quartz |
 | 14 | `FacetBatch` | Facetar 5 gemas | contagem (meta 5), soma o `times` de crafts `Faceted` | 80 XP + 1000 Quartz |

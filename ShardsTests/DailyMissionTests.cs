@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Shards.Errors;
 using Shards.Model.DTO;
 using Shards.Rules;
@@ -275,7 +275,7 @@ namespace ShardsTests
         // ---------------------------------------------------------------- avanço
 
         [TestMethod]
-        public async Task Mine_AdvancesEnergyQuartzAndGems()
+        public async Task Mine_AdvancesEnergy_AndGemsOnlyWhenCollected()
         {
             await UnlockedPlayerAsync();
             await SetProductionAsync(OreType.Sapphire);
@@ -285,9 +285,17 @@ namespace ShardsTests
             var res = await Mines.MineAsync(7, 1, 5);
 
             Assert.AreEqual(5, (await RowAsync(DailyMissionType.Energy)).Progress);
-            Assert.AreEqual(0, (await RowAsync(DailyMissionType.Quartz)).Progress, "só safira caiu");
-            Assert.AreEqual(5, (await RowAsync(DailyMissionType.Gems)).Progress);
-            Assert.AreEqual(2, res.DailyMissions.Count);
+            Assert.AreEqual(0, (await RowAsync(DailyMissionType.Gems)).Progress, "o minério só conta quando entra no inventário");
+            Assert.AreEqual(1, res.DailyMissions.Count);
+
+            var collected = await Mines.CollectCartAsync(7, 1);
+
+            // a coleta traz os 5 minerados + a produção automática que já estava no vagonete; cada um conta uma única vez
+            int sapphires = collected.Collected.Where(c => c.OreType == OreType.Sapphire).Sum(c => c.Quantity);
+            int quartz = collected.Collected.Where(c => c.OreType == OreType.Quartz).Sum(c => c.Quantity);
+            Assert.IsTrue(sapphires >= 5);
+            Assert.AreEqual(sapphires, (await RowAsync(DailyMissionType.Gems)).Progress, "contado uma única vez, na coleta");
+            Assert.AreEqual(quartz, (await RowAsync(DailyMissionType.Quartz)).Progress);
         }
 
         [TestMethod]
@@ -305,7 +313,12 @@ namespace ShardsTests
             var res = await Mines.MineAsync(7, 1, 50);
 
             Assert.AreEqual(MissionStatus.Completed, res.DailyMissions.Single(d => d.Type == DailyMissionType.Energy).Status);
-            Assert.AreEqual(50, (await RowAsync(DailyMissionType.Quartz)).Progress);
+            Assert.AreEqual(0, (await RowAsync(DailyMissionType.Quartz)).Progress, "a diária de minério conta na coleta");
+
+            var collected = await Mines.CollectCartAsync(7, 1);
+
+            Assert.IsTrue(collected.Total >= 50, "os 50 minerados + a produção automática que já estava no vagonete");
+            Assert.AreEqual(collected.Total, (await RowAsync(DailyMissionType.Quartz)).Progress, "contado uma única vez, na coleta");
         }
 
         [TestMethod]
@@ -355,6 +368,7 @@ namespace ShardsTests
             await UnlockedPlayerAsync();
             await SetTodayAsync(DailyMissionType.Energy);
             Time.Advance(TimeSpan.FromHours(24));
+            await Mines.CollectCartAsync(7, 1); // 24 h com o vagonete cheio: coleta para abrir espaço
 
             await Mines.MineAsync(7, 1, 3);
 

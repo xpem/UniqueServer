@@ -14,6 +14,9 @@ namespace Shards.Model.Res
 
         public required PlayerRes Player { get; set; }
 
+        /// <summary>Vagonete da mina depois da mineração: os drops vão para ele (cartAmount já os inclui), não para o inventário.</summary>
+        public required MineStateRes Cart { get; set; }
+
         /// <summary>Missões que mudaram nesta ação.</summary>
         public List<MissionRes> Missions { get; set; } = [];
 
