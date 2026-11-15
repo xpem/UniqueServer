@@ -2,15 +2,21 @@ using Shards.Model.DTO;
 
 namespace Shards.Model.Res
 {
-    /// <summary>Um depósito oferecido ao jogador: elemento, defesa, estoque e o que ele rende.</summary>
+    /// <summary>Um depósito oferecido ao jogador: minério (e elemento), defesa, estoque e quanto rende por energia.</summary>
     public record DepositRes
     {
         public int Id { get; set; }
 
-        /// <summary>Faixa de dificuldade (1 = leve, 2 = média, 3 = difícil).</summary>
+        /// <summary>Posição da oferta na semana (1 a N). A dificuldade vem do minério.</summary>
         public int Slot { get; set; }
 
-        /// <summary>Nome da faixa (Light, Medium, Hard).</summary>
+        /// <summary>Minério que o depósito rende. A raridade dele define a defesa.</summary>
+        public OreType OreType { get; set; }
+
+        /// <summary>Raridade do minério (1 a N); o nível da skill Deposits libera as raridades.</summary>
+        public int Rarity { get; set; }
+
+        /// <summary>Nome da faixa de raridade (Light, Medium, Hard).</summary>
         public required string Tier { get; set; }
 
         public Element Element { get; set; }
@@ -41,8 +47,11 @@ namespace Shards.Model.Res
         /// <summary>Quando a oferta expira (a virada da semana); nulo se já foi atacada (persiste até se esgotar).</summary>
         public DateTime? ExpiresAtUtc { get; set; }
 
-        /// <summary>O que a extração rende, com as probabilidades já normalizadas.</summary>
-        public List<DropRes> Drops { get; set; } = [];
+        /// <summary>Unidades do minério extraídas por ponto de energia de exploração.</summary>
+        public int UnitsPerEnergy { get; set; }
+
+        /// <summary>XP por ponto de energia de exploração gasto na extração.</summary>
+        public int XpPerEnergy { get; set; }
     }
 
     /// <summary>Trocas da semana: as primeiras são grátis; depois cada uma custa mais que a anterior.</summary>
@@ -75,8 +84,11 @@ namespace Shards.Model.Res
         /// <summary>Limite de depósitos abertos ao mesmo tempo (quem recusa é o ataque).</summary>
         public int MaxOpen { get; set; }
 
-        /// <summary>Energia de exploração gasta por unidade extraída.</summary>
-        public int EnergyPerExtraction { get; set; }
+        /// <summary>Raridade mais alta que a skill Deposits do jogador libera (0 = skill ainda não investida).</summary>
+        public int UnlockedTier { get; set; }
+
+        /// <summary>Raridade mais alta que existe no jogo (nível máximo da skill Deposits).</summary>
+        public int MaxTier { get; set; }
 
         public required DepositRerollsRes Rerolls { get; set; }
 
@@ -170,7 +182,7 @@ namespace Shards.Model.Res
     /// <summary>Resposta de POST /shards/deposits/{id}/mine.</summary>
     public record MineDepositRes
     {
-        /// <summary>Quantas unidades foram extraídas (menos que o pedido se o estoque restante era menor).</summary>
+        /// <summary>Quantas unidades foram extraídas (pontos de energia x unidades por ponto, limitado ao estoque restante).</summary>
         public int Units { get; set; }
 
         /// <summary>O que rendeu, por minério.</summary>
@@ -180,7 +192,7 @@ namespace Shards.Model.Res
 
         public bool LevelUp { get; set; }
 
-        /// <summary>Energia de exploração gasta.</summary>
+        /// <summary>Pontos de energia de exploração gastos.</summary>
         public int EnergyCost { get; set; }
 
         /// <summary>O estoque acabou nesta extração: o depósito passou a Depleted e liberou uma vaga de depósito aberto.</summary>

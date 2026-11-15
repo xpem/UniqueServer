@@ -15,11 +15,12 @@ namespace ShardsTests
 
         private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 
-        private async Task SetWorkshopAsync(int uid = 7)
+        /// <summary>Libera os depósitos: a skill Deposits no nível 3 (todas as raridades), direto no banco, sem gastar pontos.</summary>
+        private async Task UnlockDepositsAsync(int uid = 7)
         {
             await using var ctx = Db.CreateDbContext();
             var player = await ctx.Player.SingleAsync(p => p.UserId == uid);
-            ctx.PlayerSkill.Add(new PlayerSkillDTO { PlayerId = player.Id, SkillType = SkillType.Workshop, Level = 1 });
+            ctx.PlayerSkill.Add(new PlayerSkillDTO { PlayerId = player.Id, SkillType = SkillType.Deposits, Level = 3 });
             await ctx.SaveChangesAsync();
         }
 
@@ -87,12 +88,13 @@ namespace ShardsTests
         private async Task<int> SeedBrokenDepositAsync(int slot = 1, int stock = 100, int uid = 7)
         {
             await SeedPlayerAsync(uid);
-            await SetWorkshopAsync(uid);
+            await UnlockDepositsAsync(uid);
             int id = (await Players.GetStateAsync(uid)).Deposits!.Items.Single(i => i.Slot == slot).Id;
             await UpdateDepositAsync(id, d =>
             {
                 d.Status = DepositStatus.Open;
-                d.Element = Element.Fire;
+                d.Ore = OreType.Amethyst; // 1 unidade por ponto de energia: as contas dos testes ficam diretas
+                d.Element = Element.Wind;
                 d.DefenseCurrent = 0;
                 d.StockMax = stock;
                 d.StockRemaining = stock;
@@ -193,7 +195,7 @@ namespace ShardsTests
         public async Task Mine_WhileTheDefenseIsActive_IsRefused()
         {
             await SeedPlayerAsync();
-            await SetWorkshopAsync();
+            await UnlockDepositsAsync();
             var offers = (await Players.GetStateAsync(7)).Deposits!.Items;
 
             var sealedOne = await ThrowsAsync(() => Deposits.MineAsync(7, offers[0].Id, 1));
@@ -248,25 +250,44 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        public async Task Mine_RollsTheTierDropTable_PerUnit()
+        public async Task Mine_TimesAreEnergyPoints_AndEachPointYieldsTheOresUnitsPerEnergy()
         {
-            Balance.Deposits.Tiers[0].Drops =
-            [
-                new DropOptions { Ore = OreType.Amethyst, Chance = 0.5, Xp = 1 },
-                new DropOptions { Ore = OreType.Ruby, Chance = 0.5, Xp = 3 },
-            ];
-            int id = await SeedBrokenDepositAsync();
+            int id = await SeedBrokenDepositAsync(stock: 100);
+            await UpdateDepositAsync(id, d => { d.Ore = OreType.Ruby; d.Element = Element.Fire; });
 
-            Random.Value = 0.0;
-            var first = await Deposits.MineAsync(7, id, 4);
-            Assert.AreEqual(4, first.Drops.Single(d => d.OreType == OreType.Amethyst).Quantity);
-            Assert.AreEqual(4, first.XpGained);
+            var res = await Deposits.MineAsync(7, id, 3);
 
-            Random.Value = 0.9;
-            var second = await Deposits.MineAsync(7, id, 4);
-            Assert.AreEqual(4, second.Drops.Single(d => d.OreType == OreType.Ruby).Quantity);
-            Assert.AreEqual(12, second.XpGained);
-            Assert.AreEqual(4, await RawAsync(OreType.Ruby));
+            Assert.AreEqual(12, res.Units, "3 pontos x 4 unidades por ponto (Rubi)");
+            Assert.AreEqual(OreType.Ruby, res.Drops.Single().OreType);
+            Assert.AreEqual(12, res.Drops.Single().Quantity);
+            Assert.AreEqual(3, res.EnergyCost);
+            Assert.AreEqual(3, res.XpGained, "1 XP por ponto de energia");
+            Assert.AreEqual(88, res.Deposit.StockRemaining);
+            Assert.AreEqual(4, res.Deposit.UnitsPerEnergy);
+            Assert.AreEqual(12, await RawAsync(OreType.Ruby));
+        }
+
+        [TestMethod]
+        public async Task Mine_StockNotMultipleOfUnitsPerEnergy_ChargesOnlyThePointsNeeded()
+        {
+            int id = await SeedBrokenDepositAsync(stock: 10);
+            await UpdateDepositAsync(id, d => { d.Ore = OreType.Ruby; d.Element = Element.Fire; });
+
+            var res = await Deposits.MineAsync(7, id, 50);
+
+            Assert.AreEqual(10, res.Units, "só havia 10");
+            Assert.AreEqual(3, res.EnergyCost, "ceil(10 / 4) = 3 pontos");
+            Assert.IsTrue(res.Depleted);
+            Assert.AreEqual(Balance.Explore.MaxEnergy - 3, res.Player.ExploreEnergy);
+        }
+
+        [TestMethod]
+        public async Task Mine_ValuesPerEnergy_AreSimilarAcrossOres()
+        {
+            // cada ponto de energia rende ~12 quartzos-equivalentes, qualquer que seja o minério (unidades por ponto x valor)
+            var perEnergy = Balance.Ores.Where(o => o.Deposit is not null).Select(o => o.Deposit!.UnitsPerEnergy * o.Deposit.Value).ToList();
+
+            Assert.IsTrue(perEnergy.All(v => v is >= 10 and <= 14), string.Join(", ", perEnergy));
         }
 
         [TestMethod]
@@ -275,7 +296,8 @@ namespace ShardsTests
             int id = await SeedBrokenDepositAsync();
             var state = (await Players.GetStateAsync(7)).Deposits!;
 
-            Assert.AreEqual(1, state.EnergyPerExtraction);
+            Assert.AreEqual(3, state.UnlockedTier);
+            Assert.AreEqual(3, state.MaxTier);
             Assert.IsTrue(state.Items.Single(i => i.Id == id).CanMine);
             Assert.IsTrue(state.Items.Where(i => i.Id != id).All(i => !i.CanMine));
         }
@@ -315,9 +337,9 @@ namespace ShardsTests
         public async Task Attack_AdvancesFirstAttack_AndVaultOpenedWhenTheDefenseBreaks()
         {
             await SeedPlayerAsync();
-            await SetWorkshopAsync();
+            await UnlockDepositsAsync();
             int id = (await Players.GetStateAsync(7)).Deposits!.Items.Single(i => i.Slot == 1).Id;
-            await UpdateDepositAsync(id, d => { d.Element = Element.Fire; d.DefenseMax = 100; d.DefenseCurrent = 100; });
+            await UpdateDepositAsync(id, d => { d.Ore = OreType.Ruby; d.Element = Element.Fire; d.DefenseMax = 100; d.DefenseCurrent = 100; });
             await GiveStagedAsync(OreType.Ruby, ItemStage.Faceted, 10);
             await GiveStagedAsync(OreType.Ruby, ItemStage.Polished, 10);
             await AddMissionAsync(MissionType.FirstAttack);
@@ -345,7 +367,7 @@ namespace ShardsTests
         {
             DepositDTO Make(DepositStatus status, int current) => new()
             {
-                PlayerId = 1, Slot = 1, WeekStart = new DateOnly(2026, 10, 5), Element = Element.Fire,
+                PlayerId = 1, Slot = 1, Ore = OreType.Ruby, WeekStart = new DateOnly(2026, 10, 3), Element = Element.Fire,
                 DefenseMax = 100, DefenseCurrent = current, StockMax = 10, StockRemaining = 10, Status = status, CreatedAt = Start,
             };
 
@@ -360,12 +382,12 @@ namespace ShardsTests
         public async Task Attacked_BeforeTheMissionExists_ItIsBornCompleted()
         {
             await SeedPlayerAsync();
-            await SetWorkshopAsync();
+            await UnlockDepositsAsync();
             int id = (await Players.GetStateAsync(7)).Deposits!.Items[0].Id;
             await UpdateDepositAsync(id, d => { d.Status = DepositStatus.Open; d.DefenseCurrent = 0; });
             await using var ctx = Db.CreateDbContext();
             var player = await ctx.Player.SingleAsync(p => p.UserId == 7);
-            ctx.PlayerMission.Add(new PlayerMissionDTO { PlayerId = player.Id, MissionType = MissionType.DoubleLuck, Status = MissionStatus.Claimed });
+            ctx.PlayerMission.Add(new PlayerMissionDTO { PlayerId = player.Id, MissionType = MissionType.OpenDeposits, Status = MissionStatus.Claimed });
             await ctx.SaveChangesAsync();
 
             var state = await Players.GetStateAsync(7);
@@ -402,7 +424,7 @@ namespace ShardsTests
             Assert.IsFalse(root.GetProperty("depleted").GetBoolean());
             Assert.IsTrue(root.GetProperty("deposit").GetProperty("canMine").GetBoolean());
             Assert.AreEqual(Balance.Explore.MaxEnergy - 3, root.GetProperty("player").GetProperty("exploreEnergy").GetInt32());
-            Assert.AreEqual(1, root.GetProperty("deposits").GetProperty("energyPerExtraction").GetInt32());
+            Assert.AreEqual(3, root.GetProperty("deposits").GetProperty("unlockedTier").GetInt32());
             Assert.AreEqual(JsonValueKind.Array, root.GetProperty("missions").ValueKind);
         }
     }
@@ -411,21 +433,27 @@ namespace ShardsTests
     public class DepositExtractionRulesTests : GameRulesTestBase
     {
         [TestMethod]
-        public void AppSettings_Extraction_MatchesTheDecisions()
+        public void AppSettings_OreDepositConfig_MatchesTheDecisions()
         {
-            Assert.AreEqual(1, Balance.Deposits.EnergyPerExtraction);
-            Assert.IsTrue(Balance.Deposits.Tiers.All(t => t.Drops.Single().Xp == 1));
             Assert.IsTrue(Rules.IsCraftable(OreType.Amethyst));
+            Assert.IsNull(Rules.DepositOf(OreType.Quartz), "o quartzo (moeda) não aparece em depósitos");
+
+            Assert.AreEqual(1, Rules.DepositOf(OreType.Sapphire)!.Tier);
+            Assert.AreEqual(1, Rules.DepositOf(OreType.Ruby)!.Tier);
+            Assert.AreEqual(2, Rules.DepositOf(OreType.Emerald)!.Tier);
+            Assert.AreEqual(3, Rules.DepositOf(OreType.Amethyst)!.Tier);
+            Assert.AreEqual(1, Rules.DepositOf(OreType.Amethyst)!.UnitsPerEnergy);
+            Assert.IsTrue(Balance.Ores.Where(o => o.Deposit is not null).All(o => o.Deposit!.XpPerEnergy == 1));
         }
 
         [TestMethod]
-        public void Validator_EnergyPerExtraction_MustBePositive()
+        public void Validator_UnitsPerEnergy_MustBePositive()
         {
-            Balance.Deposits.EnergyPerExtraction = 0;
+            Balance.Ores.Single(o => o.Ore == OreType.Ruby).Deposit!.UnitsPerEnergy = 0;
 
             var failures = new GameBalanceOptionsValidator().Validate(null, Balance).Failures ?? [];
 
-            Assert.IsTrue(failures.Any(f => f.Contains("EnergyPerExtraction")));
+            Assert.IsTrue(failures.Any(f => f.Contains("UnitsPerEnergy")));
         }
 
         [TestMethod]

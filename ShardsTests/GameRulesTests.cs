@@ -346,9 +346,12 @@ namespace ShardsTests
             Assert.AreEqual(MissionType.FirstPickaxe, Shards.Rules.MissionCatalog.First.Type);
             Assert.AreEqual(MissionType.Specialization, Shards.Rules.MissionCatalog.Next(MissionType.FirstPickaxe)?.Type);
             Assert.AreEqual(MissionType.OperationalExpansion, Shards.Rules.MissionCatalog.Next(MissionType.Specialization)?.Type);
-            Assert.AreEqual(MissionType.FirstGem, Shards.Rules.MissionCatalog.Next(MissionType.OperationalExpansion)?.Type);
-            Assert.AreEqual(MissionType.CartTraining, Shards.Rules.MissionCatalog.Next(MissionType.FirstGem)?.Type);
-            Assert.AreEqual(MissionType.FirstAttack, Shards.Rules.MissionCatalog.Next(MissionType.DoubleLuck)?.Type);
+            Assert.AreEqual(MissionType.CartTraining, Shards.Rules.MissionCatalog.Next(MissionType.OperationalExpansion)?.Type, "depois da mina 2, o vagonete");
+            Assert.AreEqual(MissionType.CartUpgrade, Shards.Rules.MissionCatalog.Next(MissionType.CartTraining)?.Type);
+            Assert.AreEqual(MissionType.DoubleDropTraining, Shards.Rules.MissionCatalog.Next(MissionType.CartUpgrade)?.Type, "e o drop duplo");
+            Assert.AreEqual(MissionType.FirstGem, Shards.Rules.MissionCatalog.Next(MissionType.ThirdMine)?.Type);
+            Assert.AreEqual(MissionType.OpenWorkshop, Shards.Rules.MissionCatalog.Next(MissionType.Collector)?.Type, "a oficina só depois da renda de pé");
+            Assert.AreEqual(MissionType.FirstAttack, Shards.Rules.MissionCatalog.Next(MissionType.OpenDeposits)?.Type);
             Assert.AreEqual(MissionType.Extractor, Shards.Rules.MissionCatalog.Next(MissionType.VaultOpened)?.Type);
             Assert.IsNull(Shards.Rules.MissionCatalog.Next(MissionType.Extractor), "Extrator fecha a cadeia");
         }
@@ -358,16 +361,28 @@ namespace ShardsTests
         {
             MissionType[] expected =
             [
-                MissionType.FirstPickaxe, MissionType.Specialization, MissionType.OperationalExpansion, MissionType.FirstGem,
-                MissionType.CartTraining, MissionType.CartUpgrade, MissionType.OpenWorkshop, MissionType.FirstPolish, MissionType.FirstFacet,
-                MissionType.Diversification, MissionType.Collector, MissionType.PolishBatch, MissionType.FullSet, MissionType.FacetBatch,
-                MissionType.ThirdMine, MissionType.FullCart, MissionType.DoubleLuck,
-                MissionType.FirstAttack, MissionType.VaultOpened, MissionType.Extractor,
+                MissionType.FirstPickaxe, MissionType.Specialization, MissionType.OperationalExpansion, MissionType.CartTraining,
+                MissionType.CartUpgrade, MissionType.DoubleDropTraining, MissionType.FullCart, MissionType.ThirdMine, MissionType.FirstGem,
+                MissionType.Diversification, MissionType.CartLevel3, MissionType.DoubleLuck, MissionType.Collector,
+                MissionType.OpenWorkshop, MissionType.FirstPolish, MissionType.PolishBatch, MissionType.FirstFacet, MissionType.FullSet, MissionType.FacetBatch,
+                MissionType.OpenDeposits, MissionType.FirstAttack, MissionType.VaultOpened, MissionType.Extractor,
             ];
 
             CollectionAssert.AreEqual(expected, Shards.Rules.MissionCatalog.All.Select(m => m.Type).ToArray());
             Assert.AreEqual(Enum.GetValues<MissionType>().Length, expected.Length);
             Assert.IsTrue(Shards.Rules.MissionCatalog.All.All(m => m.Goal > 0 && m.Reward.Xp >= 0));
+        }
+
+        [TestMethod]
+        public void Chain_TheIncomeMissionsComeBeforeTheWorkshopAndTheDeposits()
+        {
+            var order = Shards.Rules.MissionCatalog.All.Select(m => m.Type).ToList();
+
+            foreach (var early in new[] { MissionType.OperationalExpansion, MissionType.CartTraining, MissionType.DoubleDropTraining, MissionType.ThirdMine, MissionType.FirstGem, MissionType.CartLevel3 })
+                Assert.IsTrue(order.IndexOf(early) < order.IndexOf(MissionType.OpenWorkshop), $"{early} deve vir antes da oficina");
+
+            Assert.IsTrue(order.IndexOf(MissionType.OpenWorkshop) < order.IndexOf(MissionType.OpenDeposits));
+            Assert.IsTrue(order.IndexOf(MissionType.FirstPolish) > order.IndexOf(MissionType.OpenWorkshop));
         }
 
         [TestMethod]

@@ -157,6 +157,13 @@ namespace ShardsTests
             await ctx.SaveChangesAsync();
         }
 
+        private async Task SetPlayerLevelAsync(int level, int uid = 7)
+        {
+            await using var ctx = Db.CreateDbContext();
+            (await ctx.Player.SingleAsync(p => p.UserId == uid)).Level = level;
+            await ctx.SaveChangesAsync();
+        }
+
         private static void AssertCompleted(IEnumerable<MissionRes> missions, MissionType type) =>
             Assert.AreEqual(MissionStatus.Completed, missions.Single(m => m.Type == type).Status, type.ToString());
 
@@ -181,6 +188,7 @@ namespace ShardsTests
             await SeedPlayerAsync();
             await ActivateAsync(MissionType.OpenWorkshop);
             await GivePointsAsync(1);
+            await SetPlayerLevelAsync(Balance.SkillRequirements.Single(r => r.Skill == SkillType.Workshop && r.Level == 1).MinPlayerLevel);
 
             var res = await Skills.DistributeAsync(7, "Workshop");
 
@@ -390,7 +398,7 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        public async Task ClaimingFirstGem_UnlocksCartTraining_AlreadyCompletedWhenTheSkillIsThere()
+        public async Task ClaimingFirstGem_UnlocksDiversification_AlreadyCompletedWhenTwoGemMinesExist()
         {
             await SeedPlayerAsync();
             await ActivateAsync(MissionType.FirstGem);
@@ -399,39 +407,40 @@ namespace ShardsTests
                 (await ctx.PlayerMission.SingleAsync(m => m.MissionType == MissionType.FirstGem)).Status = MissionStatus.Completed;
                 await ctx.SaveChangesAsync();
             }
-            await SetSkillAsync(SkillType.CartCapacity, 1);
+            await AddMineAsync(2, OreType.Ruby);
+            await SetProductionDirectAsync(1, OreType.Sapphire);
 
             var res = await Missions.ClaimAsync(7, "FirstGem");
 
-            AssertCompleted(res.Missions, MissionType.CartTraining);
+            AssertCompleted(res.Missions, MissionType.Diversification);
         }
 
         [TestMethod]
-        public async Task ClaimingFirstPolish_UnlocksFirstFacet_AlreadyCompletedWhenAFacetedGemExists()
+        public async Task ClaimingPolishBatch_UnlocksFirstFacet_AlreadyCompletedWhenAFacetedGemExists()
         {
             await SeedPlayerAsync();
-            await ActivateAsync(MissionType.FirstPolish);
+            await ActivateAsync(MissionType.PolishBatch);
             await using (var ctx = Db.CreateDbContext())
             {
-                (await ctx.PlayerMission.SingleAsync(m => m.MissionType == MissionType.FirstPolish)).Status = MissionStatus.Completed;
+                (await ctx.PlayerMission.SingleAsync(m => m.MissionType == MissionType.PolishBatch)).Status = MissionStatus.Completed;
                 await ctx.SaveChangesAsync();
             }
             await GiveStagedAsync(OreType.Ruby, ItemStage.Faceted, 1);
 
-            var res = await Missions.ClaimAsync(7, "FirstPolish");
+            var res = await Missions.ClaimAsync(7, "PolishBatch");
 
             AssertCompleted(res.Missions, MissionType.FirstFacet);
         }
 
         [TestMethod]
-        public async Task State_CreatesTheNewMissionsForPlayersWhoAlreadyClaimedFirstGem()
+        public async Task State_CreatesTheNextMission_ForPlayersWhoAlreadyClaimedTheMineExpansion()
         {
             await SeedPlayerAsync();
             await using (var ctx = Db.CreateDbContext())
             {
                 var player = await ctx.Player.SingleAsync();
                 ctx.PlayerMission.RemoveRange(await ctx.PlayerMission.ToListAsync());
-                foreach (var type in new[] { MissionType.FirstPickaxe, MissionType.Specialization, MissionType.OperationalExpansion, MissionType.FirstGem })
+                foreach (var type in new[] { MissionType.FirstPickaxe, MissionType.Specialization, MissionType.OperationalExpansion })
                     ctx.PlayerMission.Add(new PlayerMissionDTO { PlayerId = player.Id, MissionType = type, Status = MissionStatus.Claimed });
                 await ctx.SaveChangesAsync();
             }

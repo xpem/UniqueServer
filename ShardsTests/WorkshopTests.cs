@@ -239,6 +239,7 @@ namespace ShardsTests
             {
                 var player = await ctx.Player.SingleAsync();
                 player.SkillPoints = 3;
+                player.Level = 14; // a oficina nível 2 exige o nível 14 do jogador
                 await ctx.SaveChangesAsync();
             }
 

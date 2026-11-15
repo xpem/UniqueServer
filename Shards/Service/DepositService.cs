@@ -24,8 +24,8 @@ namespace Shards.Service
         Task<AttackDepositRes> AttackAsync(int uid, int depositId, AttackDepositReq? req);
 
         /// <summary>
-        /// Extrai minério de um depósito de defesa já derrubada: 1 ponto de energia de exploração por unidade, cada unidade sorteia a
-        /// tabela de drop da faixa. Extrai no máximo o estoque restante; ao zerar, o depósito passa a Depleted.
+        /// Extrai minério de um depósito de defesa já derrubada. times é em PONTOS de energia de exploração; cada ponto rende as unidades
+        /// por energia do minério. Extrai no máximo o estoque restante; ao zerar, o depósito passa a Depleted.
         /// </summary>
         Task<MineDepositRes> MineAsync(int uid, int depositId, int times);
     }
@@ -45,9 +45,6 @@ namespace Shards.Service
             if (rules.EffectiveStatus(deposit) == DepositStatus.Expired) throw new ShardsException(ShardsErrorCode.DepositExpired);
             if (deposit.Status != DepositStatus.Sealed) throw new ShardsException(ShardsErrorCode.DepositNotRotatable);
 
-            DepositTierOptions tier = rules.FindTier(deposit.Slot)
-                ?? throw new InvalidOperationException($"Faixa {deposit.Slot} de depósito não configurada.");
-
             // o limite é da semana toda: soma as trocas dos slots da semana corrente
             DateOnly week = rules.GameWeek;
             List<DepositDTO> weekRows = await ctx.Deposit.Where(d => d.PlayerId == player.Id && d.WeekStart == week).ToListAsync();
@@ -56,9 +53,13 @@ namespace Shards.Service
             List<InventoryItemDTO> inventory = await ShardsQueries.GetInventoryAsync(ctx, player.Id);
             if (cost is not null) InventoryItemService.Remove(inventory, [(cost.Ore, cost.Quantity)]);
 
-            // a mesma linha é reescrita (outro elemento, nova defesa e estoque); o nº de trocas entra na semente do sorteio
+            // a mesma linha é reescrita (outro minério, nova defesa e estoque); o nº de trocas entra na semente do sorteio.
+            // A raridade máxima é a que a skill libera (ou a do minério atual, para quem tem depósito de antes da skill)
+            int depositsLevel = await ShardsQueries.GetSkillLevelAsync(ctx, player.Id, SkillType.Deposits);
+            int maxTier = Math.Max(depositsLevel, rules.DepositOf(deposit.Ore)?.Tier ?? 1);
             deposit.RerollCount++;
-            DepositRoll roll = DepositTracker.Roll(rules, tier, player.Id, deposit.WeekStart, deposit.RerollCount, exclude: deposit.Element);
+            DepositRoll roll = DepositTracker.Roll(rules, player.Id, deposit.WeekStart, deposit.Slot, deposit.RerollCount, maxTier, exclude: deposit.Ore);
+            deposit.Ore = roll.Ore;
             deposit.Element = roll.Element;
             deposit.DefenseMax = roll.Defense;
             deposit.DefenseCurrent = roll.Defense;
@@ -77,7 +78,7 @@ namespace Shards.Service
                 Deposit = mapper.ToDepositRes(deposit, canOpenMore),
                 Spent = cost is null ? null : new OreAmountRes { OreType = cost.Ore, Quantity = cost.Quantity },
                 Inventory = mapper.ToInventoryRes(inventory),
-                Deposits = mapper.ToDepositsStateRes(visible, inventory),
+                Deposits = mapper.ToDepositsStateRes(visible, inventory, depositsLevel),
             };
         });
 
@@ -103,8 +104,8 @@ namespace Shards.Service
                 if (deposit.Status == DepositStatus.Depleted) throw new ShardsException(ShardsErrorCode.DepositDepleted);
                 if (deposit.DefenseCurrent <= 0) throw new ShardsException(ShardsErrorCode.DepositDefenseBroken);
 
-                DepositTierOptions tier = rules.FindTier(deposit.Slot)
-                    ?? throw new InvalidOperationException($"Faixa {deposit.Slot} de depósito não configurada.");
+                DepositTierOptions tier = rules.TierOf(deposit)
+                    ?? throw new InvalidOperationException($"Faixa do minério {deposit.Ore} não configurada.");
 
                 AttackOutcome outcome = DepositCombat.Resolve(rules, deposit, tier, attackers, defenders);
                 if (outcome.DamageDealt <= 0)
@@ -176,7 +177,7 @@ namespace Shards.Service
                     Deposit = mapper.ToDepositRes(deposit, canOpenMore),
                     Inventory = mapper.ToInventoryDetailRes(inventory),
                     Player = mapper.ToPlayerRes(player),
-                    Deposits = mapper.ToDepositsStateRes(visible, inventory),
+                    Deposits = mapper.ToDepositsStateRes(visible, inventory, await ShardsQueries.GetSkillLevelAsync(ctx, player.Id, SkillType.Deposits)),
                     Missions = changedMissions.Select(mapper.ToMissionRes).ToList(),
                 };
             });
@@ -202,25 +203,20 @@ namespace Shards.Service
                 if (deposit.Status == DepositStatus.Depleted || deposit.StockRemaining <= 0) throw new ShardsException(ShardsErrorCode.DepositDepleted);
                 if (deposit.DefenseCurrent > 0) throw new ShardsException(ShardsErrorCode.DepositDefenseActive);
 
-                DepositTierOptions tier = rules.FindTier(deposit.Slot)
-                    ?? throw new InvalidOperationException($"Faixa {deposit.Slot} de depósito não configurada.");
+                OreDepositOptions oreConfig = rules.DepositOf(deposit.Ore)
+                    ?? throw new InvalidOperationException($"O minério {deposit.Ore} não aparece em depósitos.");
 
-                // extrai no máximo o que resta; a energia cobrada é só das unidades extraídas
-                int units = Math.Min(times, deposit.StockRemaining);
-                int cost = units * rules.Balance.Deposits.EnergyPerExtraction;
+                // times são pontos de energia; extrai no máximo o que resta (a energia cobrada é só dos pontos usados)
+                int points = Math.Min(times, (deposit.StockRemaining + oreConfig.UnitsPerEnergy - 1) / oreConfig.UnitsPerEnergy);
+                int units = Math.Min(points * oreConfig.UnitsPerEnergy, deposit.StockRemaining);
+                int cost = points;
 
                 EnergyState explore = rules.RegenerateExploreEnergy(player);
                 if (explore.Energy < cost) throw new ShardsException(ShardsErrorCode.NotEnoughExploreEnergy);
 
-                // 1 sorteio da tabela da faixa por unidade (a skill DoubleDrop vale só na mineração ativa)
-                SortedDictionary<OreType, int> drops = [];
-                int xpGained = 0;
-                for (int i = 0; i < units; i++)
-                {
-                    DropOptions drop = rules.RollDrop(tier.Drops);
-                    drops[drop.Ore] = drops.GetValueOrDefault(drop.Ore) + 1;
-                    xpGained += drop.Xp;
-                }
+                // o depósito rende sempre o próprio minério (a skill DoubleDrop vale só na mineração ativa)
+                SortedDictionary<OreType, int> drops = new() { [deposit.Ore] = units };
+                int xpGained = cost * oreConfig.XpPerEnergy;
 
                 List<InventoryItemDTO> inventory = await ShardsQueries.GetInventoryAsync(ctx, player.Id);
                 foreach ((OreType ore, int quantity) in drops)
@@ -260,7 +256,7 @@ namespace Shards.Service
                     Deposit = mapper.ToDepositRes(deposit, canOpenMore),
                     Inventory = mapper.ToInventoryRes(inventory),
                     Player = mapper.ToPlayerRes(player),
-                    Deposits = mapper.ToDepositsStateRes(visible, inventory),
+                    Deposits = mapper.ToDepositsStateRes(visible, inventory, await ShardsQueries.GetSkillLevelAsync(ctx, player.Id, SkillType.Deposits)),
                     Missions = changedMissions.Select(mapper.ToMissionRes).ToList(),
                 };
             });

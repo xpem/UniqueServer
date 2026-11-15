@@ -23,7 +23,7 @@ namespace Shards.Repo
 
         //migrations
         //no console do gerenciador de pacotes selecione o projeto Shards:
-        //EntityFrameworkCore\Add-Migration "21102026" -Context ShardsDbctx
+        //EntityFrameworkCore\Add-Migration "15112026" -Context ShardsDbctx
         //EntityFrameworkCore\update-database -Context ShardsDbctx
 
         //to remove last migration snapshot

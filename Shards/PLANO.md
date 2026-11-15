@@ -483,3 +483,22 @@ A maioria dos jogadores visita 1 vez por dia ou a cada 2 dias (só alguns, vári
 - **Mantidos:** estoque de 2,5 por ponto de defesa, razões de contra-ataque (5/10/20%), conversão de 3 de energia, energia normal (100).
 - **Migration de dados `RaiseExploreMaxEnergy`** (a `AddDepositsAndExploreEnergy` já estava aplicada no banco): `UPDATE` do `ExploreMaxEnergy` de 30 para 72 em quem já joga e o default das colunas passa a 72. **O dono aplica no banco.**
 - **Testes:** os que fixavam o teto 30 passam a derivar o valor da configuração (`Balance.Explore.MaxEnergy`).
+
+---
+
+## 20. Evolução 13 — Revisão das minas finitas e do início do jogo  ✅ pronta (482 testes)
+
+Pedido do dono do projeto antes de o front integrar: as minas finitas estavam **fortes e difíceis demais**, e o início do jogo deixava atacar cedo demais (gastando o quartzo que deveria liberar minas e vagonetes). Contrato final do front reescrito em `PLANO-FRONT-DEPOSITOS.md`, `-ATAQUE.md` e `-EXTRACAO.md`.
+
+- **Ciclo de sábado:** a semana dos depósitos começa no **sábado, 00:00 de Brasília** (`Deposits.WeekStartDay`, `GameRules.GameWeek`/`WeekOf`/`NextWeekResetUtc`). Intocado expira no fim da semana; atacado persiste (inalterado).
+- **Minério aleatório por raridade:** cada oferta sorteia um **minério** (ponderado por `Weight`) entre os de raridade até o nível da skill `Deposits`. Catálogo (`Ores[].Deposit`): `Tier` (raridade), `Weight`, `Value` (q-eq.), `UnitsPerEnergy` e `XpPerEnergy`. Safira e Rubi raridade 1, Esmeralda 2, Ametista 3; quartzo fora. O elemento do depósito é o do minério.
+  - **Defesa pela raridade** (`Deposits.Tiers[]` por `Tier`): **50 / 100 / 200** (antes 200/400/800), contra-ataque 5% / 10% / 20%.
+  - **Estoque em unidades** = defesa x `PrizePerDefense` (40) / valor do minério; a extração rende `UnitsPerEnergy` por ponto de energia (prêmio por energia ~12 q-eq. em qualquer minério). `times` da rota `mine` passou a ser **pontos de energia**.
+  - **Geração:** `DepositTracker.Roll` (semente determinística por jogador, semana, slot e nº de trocas); a troca sorteia **outro minério**. `Deposits.Slots` (3) ofertas por semana. `DepositDTO` ganhou `Ore`.
+- **Skill `Deposits`** (`SkillType.Deposits = 5`, níveis 1 a 3, 1 ponto por nível): cada nível libera uma raridade. `state.deposits` fica `null` sem a skill (quem já tem depósito atacado continua vendo e usando). Substitui `Deposits.UnlockWorkshopLevel`.
+- **Pré-requisitos de skill** (`Shards:Balance:SkillRequirements`): nível mínimo do jogador e, opcionalmente, outra skill. **Oficina** nível 1 = jogador 10, nível 2 = 14; **Depósitos** nível 1 = 14 e oficina 1, nível 2 = 17 e oficina 1, nível 3 = 20 e oficina 2. `PlayerSkillService` responde **`SkillLocked` (38)** (checa antes dos pontos); `SkillRes.nextRequirement` mostra o que falta. Skills de renda (MineSlots, CartCapacity, DoubleDrop) sem pré-requisito.
+- **Missões:** cadeia **reordenada** (renda primeiro, oficina e depósitos depois) e 3 missões novas: `DoubleDropTraining`, `CartLevel3` e `OpenDeposits`. Ordem em `PLANO-FRONT-EXTRACAO.md`, §5.
+- **Migration** `AddDepositOre`: coluna `Ore` em `Deposit` (default Amethyst para as linhas antigas). **O dono aplica no banco.**
+- **Simulação:** seções 3.4 (contra-ataque por raridade), 3.5 (fechamento do ciclo por minério: prêmio/custo de 1,21x a 1,81x), 3.6 (perfis) e 3.7 (desbloqueio por nível: o diário libera a oficina no dia ~9 e os depósitos no dia ~16; o 1º depósito custa ~3 dias de renda do diário; os 19 pontos de habilidade duram até o dia ~29).
+- **Testes:** fixtures de depósitos reescritas para o minério vir do depósito; testes novos de sorteio ponderado e por nível, pré-requisitos (`SkillRequirementTests`), `GameWeek` no sábado e a cadeia nova. Atalho de teste `SeedChainAsync`.
+- **Observação:** a migration `AddMineStoredOres` (armazenamento do vagonete) diverge do modelo (`StoredOres` nullable na migration, não nulo no modelo); a `AddDepositOre` deixa isso de fora de propósito.

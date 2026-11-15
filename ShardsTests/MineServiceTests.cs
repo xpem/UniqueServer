@@ -45,6 +45,36 @@ namespace ShardsTests
             await Missions.ClaimAsync(uid, "FirstPickaxe");
         }
 
+        /// <summary>
+        /// Atalho de teste: marca como resgatadas todas as missões da cadeia ANTES da missão alvo e deixa a alvo com o status dado
+        /// (ativa, por padrão), sem percorrer o jogo. Para testar uma missão do meio da cadeia sem depender da ordem do catálogo.
+        /// </summary>
+        protected async Task SeedChainAsync(MissionType target, MissionStatus status = MissionStatus.Active, int uid = 7)
+        {
+            await using var ctx = Db.CreateDbContext();
+            var player = await ctx.Player.SingleAsync(p => p.UserId == uid);
+            var rows = await ctx.PlayerMission.Where(m => m.PlayerId == player.Id).ToListAsync();
+
+            foreach (var definition in Shards.Rules.MissionCatalog.All)
+            {
+                var row = rows.FirstOrDefault(m => m.MissionType == definition.Type);
+                bool isTarget = definition.Type == target;
+                var wanted = isTarget ? status : MissionStatus.Claimed;
+
+                if (row is null)
+                {
+                    row = new PlayerMissionDTO { PlayerId = player.Id, MissionType = definition.Type };
+                    ctx.PlayerMission.Add(row);
+                }
+
+                row.Status = wanted;
+                row.Progress = wanted == MissionStatus.Active ? 0 : definition.Goal;
+                if (isTarget) break;
+            }
+
+            await ctx.SaveChangesAsync();
+        }
+
         /// <summary>Cria o jogador pelo serviço (Mina 1 e Missão 1) e ajusta a energia.</summary>
         protected async Task<int> SeedPlayerAsync(int uid = 7, int? energy = null, DateTime? lastEnergyUpdate = null)
         {

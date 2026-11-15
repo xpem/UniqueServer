@@ -25,5 +25,8 @@ namespace Shards.Model.DTO
         FirstAttack = 18,
         VaultOpened = 19,
         Extractor = 20,
+        DoubleDropTraining = 21,
+        CartLevel3 = 22,
+        OpenDeposits = 23,
     }
 }

@@ -86,6 +86,9 @@ namespace Shards.Migrations
                     b.Property<int>("Element")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Ore")
+                        .HasColumnType("integer");
+
                     b.Property<int>("PlayerId")
                         .HasColumnType("integer");
 
@@ -192,6 +195,7 @@ namespace Shards.Migrations
                         .HasDefaultValue(1);
 
                     b.Property<string>("StoredOres")
+                        .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("text")
                         .HasDefaultValueSql("'{}'");

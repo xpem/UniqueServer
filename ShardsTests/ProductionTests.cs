@@ -268,17 +268,11 @@ namespace ShardsTests
     [TestClass]
     public class FirstGemMissionTests : ShardsServiceTestBase
     {
-        /// <summary>Percorre as Missões 1 a 3 e deixa a Missão 4 (Primeira Gema) ativa.</summary>
+        /// <summary>Deixa a missão Primeira Gema ativa (as anteriores da cadeia já resgatadas, por atalho).</summary>
         private async Task ReachFourthMissionAsync()
         {
             await SeedPlayerAsync();
-            await CompleteAndClaimFirstMissionAsync();
-            await Skills.DistributeAsync(7, "DoubleDrop");
-            await Missions.ClaimAsync(7, "Specialization");
-            await GiveOresAsync(OreType.Quartz, 200);
-            await GrantMineSlotAsync();
-            await Mines.UnlockNextAsync(7);
-            await Missions.ClaimAsync(7, "OperationalExpansion");
+            await SeedChainAsync(MissionType.FirstGem);
         }
 
         [TestMethod]
@@ -338,23 +332,19 @@ namespace ShardsTests
 
             Assert.AreEqual(50, res.Rewards.Xp);
             Assert.AreEqual(xpBefore + 50, res.Player.Experience);
-            Assert.AreEqual(2, res.Missions.Count, "a Primeira Gema resgatada e a próxima da cadeia (Treinamento de Vagonete)");
-            Assert.AreEqual(MissionType.CartTraining, (await Players.GetStateAsync(7)).Missions.Single().Type);
+            Assert.AreEqual(2, res.Missions.Count, "a Primeira Gema resgatada e a próxima da cadeia (Diversificação)");
+            Assert.AreEqual(MissionType.Diversification, (await Players.GetStateAsync(7)).Missions.Single().Type);
         }
 
         [TestMethod]
-        public async Task FourthMission_StartsCompleted_WhenAMineAlreadyProducesAGem()
+        public async Task FirstGem_StartsCompleted_WhenAMineAlreadyProducesAGem()
         {
             await SeedPlayerAsync();
-            await CompleteAndClaimFirstMissionAsync();
-            await Skills.DistributeAsync(7, "DoubleDrop");
-            await Missions.ClaimAsync(7, "Specialization");
-            await GiveOresAsync(OreType.Quartz, 200 + 500);
-            await GrantMineSlotAsync();
-            await Mines.UnlockNextAsync(7);
-            await Mines.SetProductionAsync(7, 1, "Sapphire"); // antes de a Missão 4 existir
+            await SeedChainAsync(MissionType.ThirdMine, MissionStatus.Completed);
+            await GiveOresAsync(OreType.Quartz, 500);
+            await Mines.SetProductionAsync(7, 1, "Sapphire"); // antes de a Primeira Gema existir
 
-            var res = await Missions.ClaimAsync(7, "OperationalExpansion");
+            var res = await Missions.ClaimAsync(7, "ThirdMine");
 
             Assert.AreEqual(MissionStatus.Completed, res.Missions.Single(m => m.Type == MissionType.FirstGem).Status);
         }
@@ -385,7 +375,7 @@ namespace ShardsTests
             await Players.GetStateAsync(7);
 
             await using var ctx = Db.CreateDbContext();
-            Assert.AreEqual(4, await ctx.PlayerMission.CountAsync());
+            Assert.AreEqual(Shards.Rules.MissionCatalog.All.ToList().FindIndex(m => m.Type == MissionType.FirstGem) + 1, await ctx.PlayerMission.CountAsync(), "as da cadeia até a Primeira Gema, sem duplicar");
         }
     }
 }

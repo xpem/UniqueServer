@@ -10,32 +10,45 @@ namespace ShardsTests
     [TestClass]
     public class DepositRulesTests : GameRulesTestBase
     {
-        // 2026-10-05 é segunda-feira; o reset das diárias (e da semana) é às 03:00 UTC
-        private static readonly DateOnly Monday = new(2026, 10, 5);
+        // 2026-10-03 é sábado; o reset das diárias (e da semana) é às 03:00 UTC. O relógio dos testes começa na terça 2026-10-06.
+        private static readonly DateOnly Saturday = new(2026, 10, 3);
+
+        private static DateTimeOffset At(int month, int day, int hour, int minute) => new(2026, month, day, hour, minute, 0, TimeSpan.Zero);
 
         [TestMethod]
-        public void GameWeek_TurnsOnMondayAtTheDailyResetHour()
+        public void GameWeek_TurnsOnSaturdayAtTheDailyResetHour()
         {
-            Time.Now = new DateTimeOffset(2026, 10, 11, 2, 59, 0, TimeSpan.Zero);
-            Assert.AreEqual(Monday, Rules.GameWeek, "domingo 02:59 UTC");
+            Time.Now = At(10, 9, 12, 0);
+            Assert.AreEqual(Saturday, Rules.GameWeek, "sexta");
 
-            Time.Now = new DateTimeOffset(2026, 10, 11, 3, 0, 0, TimeSpan.Zero);
-            Assert.AreEqual(Monday, Rules.GameWeek, "domingo 03:00 UTC: o dia virou, a semana não");
+            Time.Now = At(10, 10, 2, 59);
+            Assert.AreEqual(Saturday, Rules.GameWeek, "sábado 02:59 UTC ainda é a sexta do jogo");
 
-            Time.Now = new DateTimeOffset(2026, 10, 12, 2, 59, 0, TimeSpan.Zero);
-            Assert.AreEqual(Monday, Rules.GameWeek, "segunda 02:59 UTC ainda é o domingo do jogo");
+            Time.Now = At(10, 10, 3, 0);
+            Assert.AreEqual(new DateOnly(2026, 10, 10), Rules.GameWeek, "sábado 03:00 UTC (meia-noite em Brasília)");
 
-            Time.Now = new DateTimeOffset(2026, 10, 12, 3, 0, 0, TimeSpan.Zero);
-            Assert.AreEqual(new DateOnly(2026, 10, 12), Rules.GameWeek, "segunda 03:00 UTC (meia-noite em Brasília)");
+            Time.Now = At(10, 16, 12, 0);
+            Assert.AreEqual(new DateOnly(2026, 10, 10), Rules.GameWeek, "a semana vai até a sexta seguinte");
+
+            Time.Now = At(10, 17, 3, 0);
+            Assert.AreEqual(new DateOnly(2026, 10, 17), Rules.GameWeek);
         }
 
         [TestMethod]
-        public void NextWeekResetUtc_IsTheNextMondayAtResetHour()
+        public void NextWeekResetUtc_IsTheNextSaturdayAtResetHour()
         {
-            Assert.AreEqual(new DateTime(2026, 10, 12, 3, 0, 0, DateTimeKind.Utc), Rules.NextWeekResetUtc);
+            Assert.AreEqual(new DateTime(2026, 10, 10, 3, 0, 0, DateTimeKind.Utc), Rules.NextWeekResetUtc);
 
-            Time.Now = new DateTimeOffset(2026, 10, 12, 3, 0, 0, TimeSpan.Zero);
-            Assert.AreEqual(new DateTime(2026, 10, 19, 3, 0, 0, DateTimeKind.Utc), Rules.NextWeekResetUtc);
+            Time.Now = At(10, 10, 3, 0);
+            Assert.AreEqual(new DateTime(2026, 10, 17, 3, 0, 0, DateTimeKind.Utc), Rules.NextWeekResetUtc);
+        }
+
+        [TestMethod]
+        public void WeekStartDay_IsConfigurable()
+        {
+            Balance.Deposits.WeekStartDay = DayOfWeek.Monday;
+
+            Assert.AreEqual(new DateOnly(2026, 10, 5), Rules.GameWeek, "terça 2026-10-06: a semana começou na segunda");
         }
 
         [TestMethod]
@@ -61,70 +74,102 @@ namespace ShardsTests
         {
             DepositDTO Make(DateOnly week, DepositStatus status) => new()
             {
-                PlayerId = 1, Slot = 1, WeekStart = week, Element = Element.Fire, DefenseMax = 10, DefenseCurrent = 10,
+                PlayerId = 1, Slot = 1, Ore = OreType.Ruby, WeekStart = week, Element = Element.Fire, DefenseMax = 10, DefenseCurrent = 10,
                 StockMax = 10, StockRemaining = 10, Status = status, CreatedAt = Start,
             };
 
-            Assert.AreEqual(DepositStatus.Sealed, Rules.EffectiveStatus(Make(Monday, DepositStatus.Sealed)));
-            Assert.AreEqual(DepositStatus.Expired, Rules.EffectiveStatus(Make(Monday.AddDays(-7), DepositStatus.Sealed)));
-            Assert.AreEqual(DepositStatus.Open, Rules.EffectiveStatus(Make(Monday.AddDays(-7), DepositStatus.Open)));
-            Assert.AreEqual(DepositStatus.Depleted, Rules.EffectiveStatus(Make(Monday.AddDays(-7), DepositStatus.Depleted)));
+            Assert.AreEqual(DepositStatus.Sealed, Rules.EffectiveStatus(Make(Saturday, DepositStatus.Sealed)));
+            Assert.AreEqual(DepositStatus.Expired, Rules.EffectiveStatus(Make(Saturday.AddDays(-7), DepositStatus.Sealed)));
+            Assert.AreEqual(DepositStatus.Open, Rules.EffectiveStatus(Make(Saturday.AddDays(-7), DepositStatus.Open)));
+            Assert.AreEqual(DepositStatus.Depleted, Rules.EffectiveStatus(Make(Saturday.AddDays(-7), DepositStatus.Depleted)));
         }
 
         [TestMethod]
-        public void AppSettings_Tiers_MatchTheDecisions()
+        public void AppSettings_Deposits_MatchTheDecisions()
         {
-            Assert.AreEqual(3, Balance.Deposits.Tiers.Count);
-            CollectionAssert.AreEqual(new[] { 200, 400, 800 }, Balance.Deposits.Tiers.OrderBy(t => t.Slot).Select(t => t.Defense).ToArray());
-            Assert.AreEqual(2.5, Balance.Deposits.StockPerDefense, 1e-9);
-            Assert.AreEqual(1, Balance.Deposits.UnlockWorkshopLevel);
-            Assert.IsTrue(Balance.Deposits.Tiers.All(t => t.Drops.Single().Ore == OreType.Amethyst), "recompensa padrão: 100% ametista");
-
+            Assert.AreEqual(DayOfWeek.Saturday, Balance.Deposits.WeekStartDay);
+            Assert.AreEqual(3, Balance.Deposits.Slots);
+            Assert.AreEqual(3, Balance.Deposits.MaxOpen);
+            Assert.AreEqual(40, Balance.Deposits.PrizePerDefense, 1e-9);
+            CollectionAssert.AreEqual(new[] { 50, 100, 200 }, Balance.Deposits.Tiers.OrderBy(t => t.Tier).Select(t => t.Defense).ToArray());
+            CollectionAssert.AreEqual(new[] { 0.05, 0.1, 0.2 }, Balance.Deposits.Tiers.OrderBy(t => t.Tier).Select(t => t.CounterRatio).ToArray());
             Assert.AreEqual(72, Balance.Explore.MaxEnergy, "um dia cheio de regeneração (1 ponto a cada 20 min)");
             Assert.AreEqual(1200, Balance.Explore.SecondsPerPoint);
         }
 
         [TestMethod]
-        public void Roll_IsDeterministic_AndWithinTheTierRange()
+        public void StockFor_IsTheDefensePrizeDividedByTheOreValue()
         {
-            foreach (DepositTierOptions tier in Balance.Deposits.Tiers)
-            {
-                double min = tier.Defense * (1 - tier.DefenseVariance);
-                double max = tier.Defense * (1 + tier.DefenseVariance);
+            Assert.AreEqual(667, Rules.StockFor(OreType.Ruby, 50), "50 x 40 / 3");
+            Assert.AreEqual(1000, Rules.StockFor(OreType.Sapphire, 50), "50 x 40 / 2");
+            Assert.AreEqual(667, Rules.StockFor(OreType.Emerald, 100), "100 x 40 / 6");
+            Assert.AreEqual(667, Rules.StockFor(OreType.Amethyst, 200), "200 x 40 / 12");
+            Assert.ThrowsExactly<KeyNotFoundException>(() => Rules.StockFor(OreType.Quartz, 50));
+        }
 
-                for (int player = 1; player <= 50; player++)
+        [TestMethod]
+        public void Roll_IsDeterministic_AndWithinTheRarityRange()
+        {
+            for (int player = 1; player <= 60; player++)
+            {
+                for (int slot = 1; slot <= 3; slot++)
                 {
-                    DepositRoll a = DepositTracker.Roll(Rules, tier, player, Monday, 0, null);
-                    DepositRoll b = DepositTracker.Roll(Rules, tier, player, Monday, 0, null);
+                    DepositRoll a = DepositTracker.Roll(Rules, player, Saturday, slot, 0, 3, null);
+                    DepositRoll b = DepositTracker.Roll(Rules, player, Saturday, slot, 0, 3, null);
 
                     Assert.AreEqual(a, b, "mesma semente, mesma oferta");
-                    Assert.IsTrue(a.Defense >= Math.Floor(min) && a.Defense <= Math.Ceiling(max), $"defesa {a.Defense} fora de {min}..{max}");
-                    Assert.AreEqual((int)Math.Round(a.Defense * 2.5, MidpointRounding.AwayFromZero), a.Stock, "estoque proporcional à defesa");
-                    Assert.IsTrue(Rules.GemOres.Select(Rules.ElementOf).Contains(a.Element), "o elemento sai das gemas do catálogo");
+
+                    DepositTierOptions tier = Rules.FindTier(Rules.DepositOf(a.Ore)!.Tier)!;
+                    Assert.IsTrue(a.Defense >= Math.Floor(tier.Defense * (1 - tier.DefenseVariance)) && a.Defense <= Math.Ceiling(tier.Defense * (1 + tier.DefenseVariance)),
+                        $"defesa {a.Defense} fora da faixa de {a.Ore}");
+                    Assert.AreEqual(Rules.StockFor(a.Ore, a.Defense), a.Stock);
+                    Assert.AreEqual(Rules.ElementOf(a.Ore), a.Element, "o elemento do depósito é o do minério");
                 }
             }
         }
 
         [TestMethod]
-        public void Roll_WithExclude_NeverRepeatsTheCurrentElement()
+        public void Roll_OnlyDrawsOresUpToTheUnlockedTier()
         {
-            DepositTierOptions tier = Balance.Deposits.Tiers[0];
+            var level1 = Enumerable.Range(1, 300).Select(p => DepositTracker.Roll(Rules, p, Saturday, 1, 0, 1, null).Ore).ToHashSet();
+            CollectionAssert.AreEquivalent(new[] { OreType.Ruby, OreType.Sapphire }, level1.ToArray());
 
+            var level2 = Enumerable.Range(1, 300).Select(p => DepositTracker.Roll(Rules, p, Saturday, 1, 0, 2, null).Ore).ToHashSet();
+            CollectionAssert.AreEquivalent(new[] { OreType.Ruby, OreType.Sapphire, OreType.Emerald }, level2.ToArray());
+
+            var level3 = Enumerable.Range(1, 600).Select(p => DepositTracker.Roll(Rules, p, Saturday, 1, 0, 3, null).Ore).ToHashSet();
+            CollectionAssert.AreEquivalent(new[] { OreType.Ruby, OreType.Sapphire, OreType.Emerald, OreType.Amethyst }, level3.ToArray());
+        }
+
+        [TestMethod]
+        public void Roll_FollowsTheWeights_RarerOresAppearLess()
+        {
+            var draws = Enumerable.Range(1, 5000).Select(p => DepositTracker.Roll(Rules, p, Saturday, 1, 0, 3, null).Ore).ToList();
+
+            double Share(OreType ore) => draws.Count(o => o == ore) / (double)draws.Count;
+
+            // pesos 4, 4, 3 e 2 (total 13): a ametista sai ~15% das vezes, a esmeralda ~23%
+            Assert.IsTrue(Share(OreType.Amethyst) is > 0.11 and < 0.20, Share(OreType.Amethyst).ToString());
+            Assert.IsTrue(Share(OreType.Emerald) is > 0.18 and < 0.28, Share(OreType.Emerald).ToString());
+            Assert.IsTrue(Share(OreType.Amethyst) < Share(OreType.Emerald));
+        }
+
+        [TestMethod]
+        public void Roll_WithExclude_NeverRepeatsTheCurrentOre()
+        {
             for (int reroll = 1; reroll <= 100; reroll++)
             {
-                Element current = (Element)(1 + reroll % 3);
-                Assert.AreNotEqual(current, DepositTracker.Roll(Rules, tier, 7, Monday, reroll, current).Element);
+                OreType current = reroll % 2 == 0 ? OreType.Ruby : OreType.Sapphire;
+                Assert.AreNotEqual(current, DepositTracker.Roll(Rules, 7, Saturday, 1, reroll, 3, current).Ore);
             }
         }
 
         [TestMethod]
-        public void Roll_AllThreeElementsAppearAcrossPlayers()
+        public void Roll_WithASingleOreAvailable_MayRepeatIt()
         {
-            var seen = Enumerable.Range(1, 200)
-                .Select(p => DepositTracker.Roll(Rules, Balance.Deposits.Tiers[0], p, Monday, 0, null).Element)
-                .ToHashSet();
+            Balance.Ores.Single(o => o.Ore == OreType.Sapphire).Deposit = null;
 
-            CollectionAssert.AreEquivalent(new[] { Element.Fire, Element.Water, Element.Wind }, seen.ToArray());
+            Assert.AreEqual(OreType.Ruby, DepositTracker.Roll(Rules, 7, Saturday, 1, 1, 1, OreType.Ruby).Ore);
         }
     }
 
@@ -132,6 +177,8 @@ namespace ShardsTests
     public class DepositValidatorTests : GameRulesTestBase
     {
         private IEnumerable<string> Failures => new GameBalanceOptionsValidator().Validate(null, Balance).Failures ?? [];
+
+        private OreDepositOptions DepositOf(OreType ore) => Balance.Ores.Single(o => o.Ore == ore).Deposit!;
 
         [TestMethod]
         public void RealAppSettings_AreValid()
@@ -150,9 +197,9 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        public void Tiers_CannotBeEmpty_OrSkipSlots()
+        public void Tiers_CannotBeEmpty_OrSkipLevels()
         {
-            Balance.Deposits.Tiers[1].Slot = 5;
+            Balance.Deposits.Tiers[1].Tier = 5;
 
             Assert.IsTrue(Failures.Any(f => f.Contains("Deposits.Tiers") && f.Contains("sem repetir nem pular")));
 
@@ -161,23 +208,45 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        public void Tier_RejectsBadDefenseVarianceAndDrops()
+        public void Tier_RejectsBadDefenseVarianceAndCounter()
         {
             Balance.Deposits.Tiers[0].Defense = 0;
             Balance.Deposits.Tiers[0].DefenseVariance = 1;
-            Balance.Deposits.Tiers[1].Drops.Clear();
-            Balance.Deposits.Tiers[2].Drops[0].Chance = 0;
+            Balance.Deposits.Tiers[1].CounterRatio = 0;
+            Balance.Deposits.Tiers[2].CounterRatio = 6;
 
             Assert.IsTrue(Failures.Any(f => f.Contains("Tiers[1]") && f.Contains("Defense deve ser maior")));
             Assert.IsTrue(Failures.Any(f => f.Contains("Tiers[1]") && f.Contains("DefenseVariance")));
-            Assert.IsTrue(Failures.Any(f => f.Contains("Tiers[2]") && f.Contains("Drops não pode ser vazio")));
-            Assert.IsTrue(Failures.Any(f => f.Contains("Tiers[3]") && f.Contains("Chance")));
+            Assert.IsTrue(Failures.Any(f => f.Contains("Tiers[2]") && f.Contains("CounterRatio")));
+            Assert.IsTrue(Failures.Any(f => f.Contains("Tiers[3]") && f.Contains("CounterRatio")));
         }
 
         [TestMethod]
-        public void Drops_CannotPayQuartz()
+        public void EveryTier_NeedsAtLeastOneOre()
         {
-            Balance.Deposits.Tiers[0].Drops.Add(new DropOptions { Ore = OreType.Quartz, Chance = 1 });
+            DepositOf(OreType.Emerald).Tier = 1; // a faixa 2 fica sem minério
+
+            Assert.IsTrue(Failures.Any(f => f.Contains("Tiers[2]") && f.Contains("nenhum minério")));
+        }
+
+        [TestMethod]
+        public void OreDeposit_RejectsBadValues()
+        {
+            DepositOf(OreType.Ruby).Weight = 0;
+            DepositOf(OreType.Sapphire).Value = 0;
+            DepositOf(OreType.Emerald).UnitsPerEnergy = 0;
+            DepositOf(OreType.Amethyst).Tier = 9;
+
+            Assert.IsTrue(Failures.Any(f => f.Contains("Ores[Ruby].Deposit") && f.Contains("Weight")));
+            Assert.IsTrue(Failures.Any(f => f.Contains("Ores[Sapphire].Deposit") && f.Contains("Value")));
+            Assert.IsTrue(Failures.Any(f => f.Contains("Ores[Emerald].Deposit") && f.Contains("UnitsPerEnergy")));
+            Assert.IsTrue(Failures.Any(f => f.Contains("Ores[Amethyst].Deposit") && f.Contains("faixa 9")));
+        }
+
+        [TestMethod]
+        public void TheCurrency_CannotBeADepositPrize()
+        {
+            Balance.Ores.Single(o => o.Ore == OreType.Quartz).Deposit = new OreDepositOptions { Tier = 1, Weight = 1, Value = 1 };
 
             Assert.IsTrue(Failures.Any(f => f.Contains("laço de quartzo")));
         }
@@ -203,39 +272,50 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        public void Unlock_MustBeWithinTheWorkshopLevels()
+        public void SlotsMaxOpenPrizeAndStacks_MustBePositive()
         {
-            Balance.Deposits.UnlockWorkshopLevel = 0;
-            Assert.IsTrue(Failures.Any(f => f.Contains("UnlockWorkshopLevel")));
+            Balance.Deposits.Slots = 0;
+            Balance.Deposits.MaxOpen = 0;
+            Balance.Deposits.PrizePerDefense = 0;
 
-            Balance.Deposits.UnlockWorkshopLevel = 3;
-            Assert.IsTrue(Failures.Any(f => f.Contains("UnlockWorkshopLevel")));
+            Assert.IsTrue(Failures.Any(f => f.Contains("Deposits.Slots")));
+            Assert.IsTrue(Failures.Any(f => f.Contains("MaxOpen")));
+            Assert.IsTrue(Failures.Any(f => f.Contains("PrizePerDefense")));
         }
 
         [TestMethod]
-        public void StockAndMaxOpen_MustBePositive()
+        public void SkillRequirements_RejectDuplicatesBeyondMaxAndSelfReference()
         {
-            Balance.Deposits.StockPerDefense = 0;
-            Balance.Deposits.MaxOpen = 0;
+            Balance.SkillRequirements.Add(new SkillRequirementOptions { Skill = SkillType.Workshop, Level = 1, MinPlayerLevel = 5 });
+            Balance.SkillRequirements.Add(new SkillRequirementOptions { Skill = SkillType.Deposits, Level = 4, MinPlayerLevel = 30 });
+            Balance.SkillRequirements.Add(new SkillRequirementOptions { Skill = SkillType.CartCapacity, Level = 1, MinPlayerLevel = 1, RequiresSkill = SkillType.CartCapacity, RequiresSkillLevel = 1 });
+            Balance.SkillRequirements.Add(new SkillRequirementOptions { Skill = SkillType.DoubleDrop, Level = 1, MinPlayerLevel = 1, RequiresSkillLevel = 2 });
+            Balance.SkillRequirements.Add(new SkillRequirementOptions { Skill = SkillType.MineSlots, Level = 1, MinPlayerLevel = -1 });
 
-            Assert.IsTrue(Failures.Any(f => f.Contains("StockPerDefense")));
-            Assert.IsTrue(Failures.Any(f => f.Contains("MaxOpen")));
+            Assert.IsTrue(Failures.Any(f => f.Contains("Workshop nível 1 está repetido")));
+            Assert.IsTrue(Failures.Any(f => f.Contains("Deposits 4") && f.Contains("passa do máximo")));
+            Assert.IsTrue(Failures.Any(f => f.Contains("CartCapacity 1") && f.Contains("ela mesma")));
+            Assert.IsTrue(Failures.Any(f => f.Contains("DoubleDrop 1") && f.Contains("RequiresSkillLevel só vale")));
+            Assert.IsTrue(Failures.Any(f => f.Contains("MineSlots 1") && f.Contains("MinPlayerLevel")));
         }
     }
 
     [TestClass]
     public class DepositStateTests : ShardsServiceTestBase
     {
+        private DepositService Deposits => new(Db, Rules, new ShardsMapper(Rules));
+
+        private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+
         // os records trazem listas (comparação por referência): compara pelo JSON
         private static string Json(object value) => JsonSerializer.Serialize(value);
 
-        private DepositService Deposits => new(Db, Rules, new ShardsMapper(Rules));
-
-        private async Task SetWorkshopAsync(int level, int uid = 7)
+        /// <summary>Define o nível da skill Deposits direto no banco, sem gastar pontos.</summary>
+        private async Task SetDepositsSkillAsync(int level, int uid = 7)
         {
             await using var ctx = Db.CreateDbContext();
             var player = await ctx.Player.SingleAsync(p => p.UserId == uid);
-            ctx.PlayerSkill.Add(new PlayerSkillDTO { PlayerId = player.Id, SkillType = SkillType.Workshop, Level = level });
+            ctx.PlayerSkill.Add(new PlayerSkillDTO { PlayerId = player.Id, SkillType = SkillType.Deposits, Level = level });
             await ctx.SaveChangesAsync();
         }
 
@@ -262,7 +342,7 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        public async Task State_WithoutWorkshop_HasNoDeposits_AndWritesNothing()
+        public async Task State_WithoutTheDepositsSkill_HasNoDeposits_AndWritesNothing()
         {
             await SeedPlayerAsync();
 
@@ -274,83 +354,82 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        public async Task State_WithWorkshop_CreatesThreeOffersOnFirstReadOfTheWeek()
+        public async Task State_WithTheSkill_CreatesThreeOffersOnFirstReadOfTheWeek()
         {
             await SeedPlayerAsync();
-            await SetWorkshopAsync(1);
+            await SetDepositsSkillAsync(3);
 
             var state = await Players.GetStateAsync(7);
 
             var deposits = state.Deposits!;
-            Assert.AreEqual("2026-10-05", deposits.WeekStart);
-            Assert.AreEqual(new DateTime(2026, 10, 12, 3, 0, 0, DateTimeKind.Utc), deposits.ResetsAtUtc);
+            Assert.AreEqual("2026-10-03", deposits.WeekStart);
+            Assert.AreEqual(new DateTime(2026, 10, 10, 3, 0, 0, DateTimeKind.Utc), deposits.ResetsAtUtc);
             Assert.AreEqual(0, deposits.OpenCount);
             Assert.AreEqual(3, deposits.MaxOpen);
+            Assert.AreEqual(3, deposits.UnlockedTier);
+            Assert.AreEqual(3, deposits.MaxTier);
             Assert.AreEqual(3, deposits.Items.Count);
-
             CollectionAssert.AreEqual(new[] { 1, 2, 3 }, deposits.Items.Select(i => i.Slot).ToArray());
-            CollectionAssert.AreEqual(new[] { "Light", "Medium", "Hard" }, deposits.Items.Select(i => i.Tier).ToArray());
 
             foreach (var item in deposits.Items)
             {
+                var tier = Balance.Deposits.Tiers.Single(t => t.Tier == item.Rarity);
+                Assert.AreEqual(tier.Name, item.Tier);
+                Assert.AreEqual(Rules.ElementOf(item.OreType), item.Element);
                 Assert.AreEqual(DepositStatus.Sealed, item.Status);
                 Assert.IsTrue(item.CanRotate);
                 Assert.AreEqual(deposits.ResetsAtUtc, item.ExpiresAtUtc);
                 Assert.AreEqual(item.DefenseMax, item.DefenseCurrent);
                 Assert.AreEqual(item.StockMax, item.StockRemaining);
-                Assert.AreEqual(OreType.Amethyst, item.Drops.Single().OreType);
-                Assert.AreEqual(1.0, item.Drops.Single().Chance, 1e-9);
+                Assert.AreEqual(Rules.StockFor(item.OreType, item.DefenseMax), item.StockMax);
+                Assert.IsTrue(item.DefenseMax >= tier.Defense * 0.8 - 1 && item.DefenseMax <= tier.Defense * 1.2 + 1, $"{item.OreType}: {item.DefenseMax}");
+                Assert.AreEqual(Rules.DepositOf(item.OreType)!.UnitsPerEnergy, item.UnitsPerEnergy);
+            }
+        }
+
+        [TestMethod]
+        public async Task State_TheSkillLevelLimitsTheRarityOfTheOffers()
+        {
+            await SeedPlayerAsync();
+            await SetDepositsSkillAsync(1);
+
+            var deposits = (await Players.GetStateAsync(7)).Deposits!;
+
+            Assert.AreEqual(1, deposits.UnlockedTier);
+            Assert.AreEqual(3, deposits.Items.Count);
+            Assert.IsTrue(deposits.Items.All(i => i.Rarity == 1 && i.OreType is OreType.Ruby or OreType.Sapphire));
+        }
+
+        [TestMethod]
+        public async Task State_WithAnOpenDepositButNoSkill_StillShowsTheBlock()
+        {
+            await SeedPlayerAsync();
+            int playerId;
+            await using (var ctx = Db.CreateDbContext())
+            {
+                playerId = (await ctx.Player.SingleAsync(p => p.UserId == 7)).Id;
+                ctx.Deposit.Add(new DepositDTO
+                {
+                    PlayerId = playerId, Slot = 1, Ore = OreType.Amethyst, WeekStart = new DateOnly(2026, 9, 26), Element = Element.Wind,
+                    DefenseMax = 100, DefenseCurrent = 10, StockMax = 100, StockRemaining = 100, Status = DepositStatus.Open, CreatedAt = Start,
+                });
+                await ctx.SaveChangesAsync();
             }
 
-            Assert.IsTrue(deposits.Items[0].DefenseMax is >= 160 and <= 240);
-            Assert.IsTrue(deposits.Items[1].DefenseMax is >= 320 and <= 480);
-            Assert.IsTrue(deposits.Items[2].DefenseMax is >= 640 and <= 960);
-        }
+            var deposits = (await Players.GetStateAsync(7)).Deposits!;
 
-        [TestMethod]
-        public async Task State_SerializesTheContractTheFrontExpects()
-        {
-            await SeedPlayerAsync();
-            await SetWorkshopAsync(1);
-
-            var state = await Players.GetStateAsync(7);
-            using var doc = JsonDocument.Parse(JsonSerializer.Serialize(state, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
-
-            var player = doc.RootElement.GetProperty("player");
-            Assert.AreEqual(Balance.Explore.MaxEnergy, player.GetProperty("exploreEnergy").GetInt32());
-            Assert.AreEqual(Balance.Explore.MaxEnergy, player.GetProperty("exploreMaxEnergy").GetInt32());
-            Assert.AreEqual(1200, player.GetProperty("exploreSecondsPerEnergy").GetInt32());
-            Assert.AreEqual(JsonValueKind.Null, player.GetProperty("nextExploreEnergyAtUtc").ValueKind);
-
-            var deposits = doc.RootElement.GetProperty("deposits");
-            Assert.AreEqual("2026-10-05", deposits.GetProperty("weekStart").GetString());
-            Assert.AreEqual(3, deposits.GetProperty("maxOpen").GetInt32());
-            Assert.AreEqual(JsonValueKind.Null, deposits.GetProperty("rerolls").GetProperty("nextCost").ValueKind);
-
-            var item = deposits.GetProperty("items")[0];
-            Assert.AreEqual("Light", item.GetProperty("tier").GetString());
-            Assert.AreEqual("Sealed", item.GetProperty("status").GetString());
-            Assert.IsTrue(new[] { "Fire", "Water", "Wind" }.Contains(item.GetProperty("element").GetString()));
-            Assert.AreEqual("Amethyst", item.GetProperty("drops")[0].GetProperty("oreType").GetString());
-            Assert.IsTrue(item.GetProperty("canRotate").GetBoolean());
-        }
-
-        [TestMethod]
-        public async Task State_WithoutWorkshop_SerializesDepositsAsNull()
-        {
-            await SeedPlayerAsync();
-
-            var state = await Players.GetStateAsync(7);
-            using var doc = JsonDocument.Parse(JsonSerializer.Serialize(state, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
-
-            Assert.AreEqual(JsonValueKind.Null, doc.RootElement.GetProperty("deposits").ValueKind);
+            Assert.AreEqual(0, deposits.UnlockedTier);
+            Assert.AreEqual(1, deposits.Items.Count, "o aberto de antes continua visível e usável");
+            Assert.AreEqual(1, deposits.OpenCount);
+            await using var verify = Db.CreateDbContext();
+            Assert.AreEqual(1, await verify.Deposit.CountAsync(), "sem a skill nenhuma oferta nova é criada");
         }
 
         [TestMethod]
         public async Task State_RepeatedReads_ReturnTheSameOffers_AndDoNotDuplicateRows()
         {
             await SeedPlayerAsync();
-            await SetWorkshopAsync(1);
+            await SetDepositsSkillAsync(3);
 
             var first = (await Players.GetStateAsync(7)).Deposits!;
             var second = (await Players.GetStateAsync(7)).Deposits!;
@@ -365,27 +444,27 @@ namespace ShardsTests
         {
             await SeedPlayerAsync(7);
             await SeedPlayerAsync(8);
-            await SetWorkshopAsync(1, 7);
-            await SetWorkshopAsync(1, 8);
+            await SetDepositsSkillAsync(3, 7);
+            await SetDepositsSkillAsync(3, 8);
 
             var a = (await Players.GetStateAsync(7)).Deposits!;
             var b = (await Players.GetStateAsync(8)).Deposits!;
 
-            Assert.IsFalse(a.Items.Select(i => (i.Element, i.DefenseMax)).SequenceEqual(b.Items.Select(i => (i.Element, i.DefenseMax))));
+            Assert.IsFalse(a.Items.Select(i => (i.OreType, i.DefenseMax)).SequenceEqual(b.Items.Select(i => (i.OreType, i.DefenseMax))));
         }
 
         [TestMethod]
         public async Task State_NewWeek_CreatesNewOffers_AndUntouchedOnesDisappear()
         {
             await SeedPlayerAsync();
-            await SetWorkshopAsync(1);
+            await SetDepositsSkillAsync(3);
             var week1 = (await Players.GetStateAsync(7)).Deposits!;
 
             Time.Advance(TimeSpan.FromDays(7));
             var week2 = (await Players.GetStateAsync(7)).Deposits!;
 
-            Assert.AreEqual("2026-10-12", week2.WeekStart);
-            Assert.AreEqual(3, week2.Items.Count, "as intocadas de ontem expiraram e não aparecem");
+            Assert.AreEqual("2026-10-10", week2.WeekStart);
+            Assert.AreEqual(3, week2.Items.Count, "as intocadas da semana passada expiraram e não aparecem");
             CollectionAssert.AreNotEqual(week1.Items.Select(i => i.Id).ToArray(), week2.Items.Select(i => i.Id).ToArray());
             Assert.IsTrue(week2.Items.All(i => i.Status == DepositStatus.Sealed));
 
@@ -394,10 +473,29 @@ namespace ShardsTests
         }
 
         [TestMethod]
+        public async Task State_TheOfferRenewsOnSaturday_NotOnMonday()
+        {
+            await SeedPlayerAsync();
+            await SetDepositsSkillAsync(3);
+            Time.Now = new DateTimeOffset(2026, 10, 9, 12, 0, 0, TimeSpan.Zero); // sexta
+            var friday = (await Players.GetStateAsync(7)).Deposits!;
+
+            Time.Now = new DateTimeOffset(2026, 10, 10, 2, 59, 0, TimeSpan.Zero); // ainda sexta no jogo
+            var stillFriday = (await Players.GetStateAsync(7)).Deposits!;
+
+            Time.Now = new DateTimeOffset(2026, 10, 10, 3, 0, 0, TimeSpan.Zero); // virou sábado
+            var saturday = (await Players.GetStateAsync(7)).Deposits!;
+
+            Assert.AreEqual(Json(friday), Json(stillFriday));
+            Assert.AreNotEqual(friday.Items[0].Id, saturday.Items[0].Id);
+            Assert.AreEqual("2026-10-10", saturday.WeekStart);
+        }
+
+        [TestMethod]
         public async Task State_AttackedDeposit_PersistsIntoTheNextWeek_AndCountsAsOpen()
         {
             await SeedPlayerAsync();
-            await SetWorkshopAsync(1);
+            await SetDepositsSkillAsync(3);
             var week1 = (await Players.GetStateAsync(7)).Deposits!;
             int attackedId = week1.Items[1].Id;
             await SetStatusAsync(attackedId, DepositStatus.Open);
@@ -412,7 +510,6 @@ namespace ShardsTests
             Assert.AreEqual(DepositStatus.Open, old.Status);
             Assert.IsFalse(old.CanRotate);
             Assert.IsNull(old.ExpiresAtUtc);
-            Assert.AreEqual("2026-10-12", week2.WeekStart);
             Assert.AreEqual(attackedId, week2.Items.Last().Id, "as da semana corrente vêm primeiro");
         }
 
@@ -420,7 +517,7 @@ namespace ShardsTests
         public async Task State_RerollsBlock_StartsFreeThenShowsTheNextCost()
         {
             await SeedPlayerAsync();
-            await SetWorkshopAsync(1);
+            await SetDepositsSkillAsync(1);
 
             var rerolls = (await Players.GetStateAsync(7)).Deposits!.Rerolls;
 
@@ -431,20 +528,66 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        public async Task Rotate_FirstIsFree_ThenQuartzDoubling_AndTheElementChanges()
+        public async Task State_SerializesTheContractTheFrontExpects()
         {
             await SeedPlayerAsync();
-            await SetWorkshopAsync(1);
+            await SetDepositsSkillAsync(3);
+
+            var state = await Players.GetStateAsync(7);
+            using var doc = JsonDocument.Parse(JsonSerializer.Serialize(state, Web));
+
+            var player = doc.RootElement.GetProperty("player");
+            Assert.AreEqual(Balance.Explore.MaxEnergy, player.GetProperty("exploreEnergy").GetInt32());
+            Assert.AreEqual(Balance.Explore.MaxEnergy, player.GetProperty("exploreMaxEnergy").GetInt32());
+            Assert.AreEqual(1200, player.GetProperty("exploreSecondsPerEnergy").GetInt32());
+            Assert.AreEqual(JsonValueKind.Null, player.GetProperty("nextExploreEnergyAtUtc").ValueKind);
+
+            var deposits = doc.RootElement.GetProperty("deposits");
+            Assert.AreEqual("2026-10-03", deposits.GetProperty("weekStart").GetString());
+            Assert.AreEqual(3, deposits.GetProperty("maxOpen").GetInt32());
+            Assert.AreEqual(3, deposits.GetProperty("unlockedTier").GetInt32());
+            Assert.AreEqual(3, deposits.GetProperty("maxTier").GetInt32());
+            Assert.AreEqual(JsonValueKind.Null, deposits.GetProperty("rerolls").GetProperty("nextCost").ValueKind);
+
+            var item = deposits.GetProperty("items")[0];
+            Assert.IsTrue(new[] { "Light", "Medium", "Hard" }.Contains(item.GetProperty("tier").GetString()));
+            Assert.AreEqual("Sealed", item.GetProperty("status").GetString());
+            Assert.IsTrue(new[] { "Ruby", "Sapphire", "Emerald", "Amethyst" }.Contains(item.GetProperty("oreType").GetString()));
+            Assert.IsTrue(new[] { "Fire", "Water", "Wind" }.Contains(item.GetProperty("element").GetString()));
+            Assert.IsTrue(item.GetProperty("rarity").GetInt32() is >= 1 and <= 3);
+            Assert.IsTrue(item.GetProperty("unitsPerEnergy").GetInt32() >= 1);
+            Assert.IsTrue(item.GetProperty("canRotate").GetBoolean());
+
+            var skills = doc.RootElement.GetProperty("skills");
+            Assert.IsTrue(skills.EnumerateArray().Any(s => s.GetProperty("type").GetString() == "Deposits" && s.GetProperty("maxLevel").GetInt32() == 3));
+        }
+
+        [TestMethod]
+        public async Task State_WithoutTheSkill_SerializesDepositsAsNull()
+        {
+            await SeedPlayerAsync();
+
+            var state = await Players.GetStateAsync(7);
+            using var doc = JsonDocument.Parse(JsonSerializer.Serialize(state, Web));
+
+            Assert.AreEqual(JsonValueKind.Null, doc.RootElement.GetProperty("deposits").ValueKind);
+        }
+
+        [TestMethod]
+        public async Task Rotate_FirstIsFree_ThenQuartzDoubling_AndTheOreChanges()
+        {
+            await SeedPlayerAsync();
+            await SetDepositsSkillAsync(3);
             await GiveOresAsync(OreType.Quartz, 1600);
-            var offers = (await Players.GetStateAsync(7)).Deposits!.Items;
-            var light = offers[0];
+            var light = (await Players.GetStateAsync(7)).Deposits!.Items[0];
 
             var first = await Deposits.RotateAsync(7, light.Id);
 
             Assert.IsNull(first.Spent, "troca grátis");
             Assert.AreEqual(light.Id, first.Deposit.Id, "a mesma linha é reescrita");
             Assert.AreEqual(1, first.Deposit.Slot);
-            Assert.AreNotEqual(light.Element, first.Deposit.Element);
+            Assert.AreNotEqual(light.OreType, first.Deposit.OreType);
+            Assert.AreEqual(Rules.ElementOf(first.Deposit.OreType), first.Deposit.Element);
             Assert.AreEqual(1, first.Deposits.Rerolls.Used);
             Assert.AreEqual(0, first.Deposits.Rerolls.FreeLeft);
             Assert.AreEqual(500, first.Deposits.Rerolls.NextCost!.Quantity);
@@ -453,7 +596,7 @@ namespace ShardsTests
             var second = await Deposits.RotateAsync(7, light.Id);
             Assert.AreEqual(500, second.Spent!.Quantity);
             Assert.AreEqual(OreType.Quartz, second.Spent.OreType);
-            Assert.AreNotEqual(first.Deposit.Element, second.Deposit.Element);
+            Assert.AreNotEqual(first.Deposit.OreType, second.Deposit.OreType);
             Assert.AreEqual(1100, await QuartzAsync());
             Assert.AreEqual(1000, second.Deposits.Rerolls.NextCost!.Quantity);
             Assert.AreEqual(1100, second.Inventory.Single(i => i.OreType == OreType.Quartz).Quantity);
@@ -465,10 +608,25 @@ namespace ShardsTests
         }
 
         [TestMethod]
+        public async Task Rotate_NeverDrawsAboveTheUnlockedRarity()
+        {
+            await SeedPlayerAsync();
+            await SetDepositsSkillAsync(1);
+            await GiveOresAsync(OreType.Quartz, 100000);
+            var item = (await Players.GetStateAsync(7)).Deposits!.Items[0];
+
+            for (int i = 0; i < 8; i++)
+            {
+                var res = await Deposits.RotateAsync(7, item.Id);
+                Assert.AreEqual(1, res.Deposit.Rarity, "com a skill no nível 1 só aparecem minérios da faixa 1");
+            }
+        }
+
+        [TestMethod]
         public async Task Rotate_LimitIsForTheWholeWeek_NotPerSlot()
         {
             await SeedPlayerAsync();
-            await SetWorkshopAsync(1);
+            await SetDepositsSkillAsync(3);
             await GiveOresAsync(OreType.Quartz, 500);
             var offers = (await Players.GetStateAsync(7)).Deposits!.Items;
 
@@ -481,17 +639,18 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        public async Task Rotate_Rewrites_DefenseAndStock_WithinTheTierRange()
+        public async Task Rotate_Rewrites_DefenseAndStock_ByTheNewOre()
         {
             await SeedPlayerAsync();
-            await SetWorkshopAsync(1);
-            var hard = (await Players.GetStateAsync(7)).Deposits!.Items[2];
+            await SetDepositsSkillAsync(3);
+            var item = (await Players.GetStateAsync(7)).Deposits!.Items[2];
 
-            var res = await Deposits.RotateAsync(7, hard.Id);
+            var res = await Deposits.RotateAsync(7, item.Id);
 
-            Assert.IsTrue(res.Deposit.DefenseMax is >= 640 and <= 960);
+            var tier = Balance.Deposits.Tiers.Single(t => t.Tier == res.Deposit.Rarity);
+            Assert.IsTrue(res.Deposit.DefenseMax >= tier.Defense * 0.8 - 1 && res.Deposit.DefenseMax <= tier.Defense * 1.2 + 1);
             Assert.AreEqual(res.Deposit.DefenseMax, res.Deposit.DefenseCurrent);
-            Assert.AreEqual((int)Math.Round(res.Deposit.DefenseMax * 2.5, MidpointRounding.AwayFromZero), res.Deposit.StockMax);
+            Assert.AreEqual(Rules.StockFor(res.Deposit.OreType, res.Deposit.DefenseMax), res.Deposit.StockMax);
             Assert.AreEqual(res.Deposit.StockMax, res.Deposit.StockRemaining);
         }
 
@@ -499,7 +658,7 @@ namespace ShardsTests
         public async Task Rotate_WithoutQuartz_Fails_AndChangesNothing()
         {
             await SeedPlayerAsync();
-            await SetWorkshopAsync(1);
+            await SetDepositsSkillAsync(3);
             await GiveOresAsync(OreType.Quartz, 499);
             var offers = (await Players.GetStateAsync(7)).Deposits!.Items;
 
@@ -518,7 +677,7 @@ namespace ShardsTests
         public async Task Rotate_AlreadyAttacked_IsRefused()
         {
             await SeedPlayerAsync();
-            await SetWorkshopAsync(1);
+            await SetDepositsSkillAsync(3);
             var offers = (await Players.GetStateAsync(7)).Deposits!.Items;
             await SetStatusAsync(offers[0].Id, DepositStatus.Open);
 
@@ -532,7 +691,7 @@ namespace ShardsTests
         public async Task Rotate_FromPastWeekUntouched_IsExpired()
         {
             await SeedPlayerAsync();
-            await SetWorkshopAsync(1);
+            await SetDepositsSkillAsync(3);
             var offers = (await Players.GetStateAsync(7)).Deposits!.Items;
 
             Time.Advance(TimeSpan.FromDays(7));
@@ -547,7 +706,7 @@ namespace ShardsTests
         {
             await SeedPlayerAsync(7);
             await SeedPlayerAsync(8);
-            await SetWorkshopAsync(1, 7);
+            await SetDepositsSkillAsync(3, 7);
             var offers = (await Players.GetStateAsync(7)).Deposits!.Items;
 
             var ex = await Assert.ThrowsExactlyAsync<ShardsException>(() => Deposits.RotateAsync(8, offers[0].Id));
@@ -570,7 +729,7 @@ namespace ShardsTests
         public async Task Rotate_NewWeek_ResetsTheFreeRotation()
         {
             await SeedPlayerAsync();
-            await SetWorkshopAsync(1);
+            await SetDepositsSkillAsync(3);
             var week1 = (await Players.GetStateAsync(7)).Deposits!.Items;
             await Deposits.RotateAsync(7, week1[0].Id);
 

@@ -45,6 +45,7 @@ namespace Shards.Errors
             ShardsErrorCode.DepositDepleted => "Este depósito já se esgotou.",
             ShardsErrorCode.TooManyOpenDeposits => "Você já tem o máximo de depósitos abertos. Esgote um antes de atacar outro.",
             ShardsErrorCode.NotEnoughExploreEnergy => "Energia de exploração insuficiente para o contra-ataque. Leve gemas de defesa ou espere regenerar.",
+            ShardsErrorCode.SkillLocked => "Esta habilidade ainda não está liberada: falta nível do jogador ou outra habilidade.",
             ShardsErrorCode.DepositDefenseActive => "Derrube a defesa do depósito antes de extrair.",
             ShardsErrorCode.InvalidAttack => "Ataque inválido: informe gemas atacantes que causem dano.",
             ShardsErrorCode.CartFull => "O vagonete está cheio. Colete antes de minerar.",

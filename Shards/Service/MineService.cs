@@ -286,7 +286,7 @@ namespace Shards.Service
 
             // Vagonete Ampliado
             List<PlayerMissionDTO> missions = await ShardsQueries.GetMissionsAsync(ctx, player.Id);
-            List<PlayerMissionDTO> changedMissions = MissionTracker.CompleteSatisfiedChanged(missions, [MissionType.CartUpgrade], new MissionFacts(Mines: [mine]), now);
+            List<PlayerMissionDTO> changedMissions = MissionTracker.CompleteSatisfiedChanged(missions, [MissionType.CartUpgrade, MissionType.CartLevel3], new MissionFacts(Mines: [mine]), now);
 
             await ctx.SaveChangesAsync();
 

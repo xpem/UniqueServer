@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Shards.Config;
 using Shards.Errors;
 using Shards.Model.DTO;
 using Shards.Model.Res;
@@ -29,6 +30,13 @@ namespace Shards.Service
 
                 PlayerSkillDTO? skill = skills.FirstOrDefault(s => s.SkillType == type);
                 if ((skill?.Level ?? 0) >= rules.MaxSkillLevel(type)) throw new ShardsException(ShardsErrorCode.SkillMaxLevel);
+
+                // pré-requisito do próximo nível (nível do jogador e outra skill), antes de olhar os pontos
+                int nextLevel = (skill?.Level ?? 0) + 1;
+                Dictionary<SkillType, int> owned = skills.ToDictionary(s => s.SkillType, s => s.Level);
+                if (rules.RequirementFor(type, nextLevel) is { } requirement && !GameRules.RequirementMet(requirement, player.Level, owned))
+                    throw new ShardsException(ShardsErrorCode.SkillLocked, DescribeRequirement(type, nextLevel, requirement));
+
                 if (player.SkillPoints < 1) throw new ShardsException(ShardsErrorCode.NoSkillPoints);
 
                 if (skill is null)
@@ -48,17 +56,24 @@ namespace Shards.Service
 
                 // missões de skill: CartTraining, OpenWorkshop e DoubleLuck concluem quando a skill chega ao nível pedido
                 changedMissions.AddRange(MissionTracker.CompleteSatisfiedChanged(
-                    missions, [MissionType.CartTraining, MissionType.OpenWorkshop, MissionType.DoubleLuck], new MissionFacts(Skills: skills), now));
+                    missions, [MissionType.CartTraining, MissionType.DoubleDropTraining, MissionType.OpenWorkshop, MissionType.DoubleLuck, MissionType.OpenDeposits], new MissionFacts(Skills: skills), now));
 
                 await ctx.SaveChangesAsync();
 
                 return new DistributeSkillRes
                 {
-                    Skills = mapper.ToSkillsRes(skills),
+                    Skills = mapper.ToSkillsRes(skills, player),
                     SkillPoints = player.SkillPoints,
                     Missions = changedMissions.Select(mapper.ToMissionRes).ToList(),
                 };
             });
+        }
+
+        private static string DescribeRequirement(SkillType skill, int level, SkillRequirementOptions requirement)
+        {
+            string text = $"{skill} nível {level} exige o nível {requirement.MinPlayerLevel} do jogador";
+            if (requirement.RequiresSkill is { } required) text += $" e {required} no nível {requirement.RequiresSkillLevel}";
+            return text + ".";
         }
     }
 }
