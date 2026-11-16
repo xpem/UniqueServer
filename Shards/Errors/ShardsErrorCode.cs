@@ -39,5 +39,7 @@ namespace Shards.Errors
         NotEnoughExploreEnergy = 34,
         InvalidAttack = 35,
         DepositDefenseActive = 36,
+        SkillLocked = 38,
+        CartFull = 37,
     }
 }

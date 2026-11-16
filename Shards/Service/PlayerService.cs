@@ -71,24 +71,26 @@ namespace Shards.Service
                 daily = mapper.ToDailyStateRes(player, today, day);
             }
 
-            // depósitos: ofertas da semana criadas de forma preguiçosa na primeira leitura da semana (oficina liberada)
+            // depósitos: a skill Deposits libera; as ofertas da semana nascem na primeira leitura da semana. Quem já tem depósito aberto
+            // (atacado) continua vendo e usando, mesmo sem a skill
             DepositsStateRes? deposits = null;
-            int workshopLevel = skills.Where(s => s.SkillType == SkillType.Workshop).Select(s => s.Level).FirstOrDefault();
-            if (DepositTracker.IsUnlocked(rules, workshopLevel))
-            {
-                DateOnly week = rules.GameWeek;
-                List<DepositDTO> rows = await ShardsQueries.GetDepositsAsync(ctx, player.Id, week);
+            int depositsLevel = skills.Where(s => s.SkillType == SkillType.Deposits).Select(s => s.Level).FirstOrDefault();
+            DateOnly week = rules.GameWeek;
+            List<DepositDTO> rows = await ShardsQueries.GetDepositsAsync(ctx, player.Id, week);
 
-                List<DepositDTO> createdDeposits = DepositTracker.CreateMissing(rows.Where(d => d.WeekStart == week).ToList(), player.Id, week, rules, rules.UtcNow);
+            if (DepositTracker.IsUnlocked(depositsLevel))
+            {
+                List<DepositDTO> createdDeposits = DepositTracker.CreateMissing(rows.Where(d => d.WeekStart == week).ToList(), player.Id, week, rules, rules.UtcNow, depositsLevel);
                 if (createdDeposits.Count > 0)
                 {
                     ctx.Deposit.AddRange(createdDeposits);
                     await ctx.SaveChangesAsync();
                     rows.AddRange(createdDeposits);
                 }
-
-                deposits = mapper.ToDepositsStateRes(rows, inventory);
             }
+
+            if (DepositTracker.IsUnlocked(depositsLevel) || rows.Any(d => d.Status == DepositStatus.Open))
+                deposits = mapper.ToDepositsStateRes(rows, inventory, depositsLevel);
 
             return mapper.ToStateRes(player, skills, inventory, mines, missions, daily, deposits);
         });

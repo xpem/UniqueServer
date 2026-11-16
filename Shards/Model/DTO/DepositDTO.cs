@@ -13,8 +13,11 @@ namespace Shards.Model.DTO
 
         public required int PlayerId { get; set; }
 
-        /// <summary>Faixa de dificuldade (1 = leve, 2 = média, 3 = difícil), de Deposits.Tiers.</summary>
+        /// <summary>Posição da oferta na semana (1 a Deposits.Slots). A dificuldade vem do minério, não do slot.</summary>
         public required int Slot { get; set; }
+
+        /// <summary>Minério que o depósito rende. A raridade dele define a defesa; o elemento do depósito é o do minério.</summary>
+        public required OreType Ore { get; set; }
 
         /// <summary>Segunda-feira da semana do jogo em que a oferta nasceu (a semana vira em Daily.ResetHourUtc).</summary>
         public required DateOnly WeekStart { get; set; }

@@ -50,6 +50,10 @@ namespace Shards.Service
                 MineDTO mine = await ShardsQueries.GetMineAsync(ctx, player.Id, mineNumber);
                 ProductionOptions production = rules.GetProduction(mine.ProductionType);
 
+                // cada mineração ocupa 1 espaço do vagonete (a produção automática divide o mesmo teto); sem espaço, nada é gasto
+                int space = rules.CartSpace(mine.CartCapacity, mine.OresPerMinute, mine.LastCartCollectionUtc, mine.StoredAmount);
+                if (times > space) throw new ShardsException(ShardsErrorCode.CartFull);
+
                 // energia: regenera e debita; o resto parcial do relógio é preservado
                 EnergyState energy = rules.RegenerateMainEnergy(player);
                 int cost = times * energyConfig.CostPerMine;
@@ -78,9 +82,11 @@ namespace Shards.Service
                     xpGained += drop.Xp;
                 }
 
-                List<InventoryItemDTO> inventory = await ShardsQueries.GetInventoryAsync(ctx, player.Id);
+                // os drops vão para o vagonete (inclusive o extra do drop em dobro); o inventário só os recebe na coleta
+                Dictionary<OreType, int> stored = new(mine.StoredOres);
                 foreach ((OreType ore, int quantity) in drops)
-                    InventoryItemService.Add(ctx, inventory, player.Id, ore, quantity);
+                    stored[ore] = stored.GetValueOrDefault(ore) + quantity;
+                mine.StoredOres = stored;
 
                 // experiência: cada nível ganho dá 1 ponto de habilidade
                 XpResult xp = rules.AddExperience(player.Level, player.Experience, xpGained);
@@ -93,13 +99,10 @@ namespace Shards.Service
                 List<PlayerMissionDTO> missions = await ShardsQueries.GetMissionsAsync(ctx, player.Id);
                 List<PlayerMissionDTO> changedMissions = MissionTracker.AdvanceChanged(missions, MissionType.FirstPickaxe, cost, now);
 
-                // Colecionador: a mineração de uma gema nova cria a linha dela no inventário
-                changedMissions.AddRange(MissionTracker.CompleteSatisfiedChanged(missions, [MissionType.Collector], new MissionFacts(Inventory: inventory, Gems: rules.GemOres), now));
-
-                // diárias: energia gasta e minérios obtidos (a skill DoubleDrop conta, já está em drops)
+                // diária: só a energia gasta. Minérios obtidos (diárias Quartz/Gems, missão Collector) contam na coleta,
+                // quando entram no inventário, para não contar duas vezes
                 List<DailyMissionDTO> today = await ShardsQueries.GetDailyAsync(ctx, player.Id, rules.DailyDay);
-                List<DailyMissionDTO> changedDaily = DailyTracker.AdvanceChanged(
-                    today, DailyTracker.OreProgress(drops, rules.GemOres).Append((DailyMissionType.Energy, cost)), now);
+                List<DailyMissionDTO> changedDaily = DailyTracker.AdvanceChanged(today, [(DailyMissionType.Energy, cost)], now);
 
                 await ctx.SaveChangesAsync();
 
@@ -110,6 +113,7 @@ namespace Shards.Service
                     XpGained = xpGained,
                     LevelUp = xp.LevelsGained > 0,
                     Player = mapper.ToPlayerRes(player),
+                    Cart = mapper.ToMineStateRes(mine),
                     Missions = changedMissions.Select(mapper.ToMissionRes).ToList(),
                     DailyMissions = changedDaily.Select(mapper.ToDailyMissionRes).ToList(),
                 };
@@ -172,7 +176,7 @@ namespace Shards.Service
             PlayerDTO player = await ShardsQueries.GetPlayerAsync(ctx, uid);
             MineDTO mine = await ShardsQueries.GetMineAsync(ctx, player.Id, mineNumber);
 
-            int amount = rules.CartAmount(mine.CartCapacity, mine.OresPerMinute, mine.LastCartCollectionUtc);
+            int amount = rules.CartAmount(mine.CartCapacity, mine.OresPerMinute, mine.LastCartCollectionUtc, mine.StoredAmount);
             if (amount <= 0) throw new ShardsException(ShardsErrorCode.CartEmpty);
 
             List<InventoryItemDTO> inventory = await ShardsQueries.GetInventoryAsync(ctx, player.Id);
@@ -282,7 +286,7 @@ namespace Shards.Service
 
             // Vagonete Ampliado
             List<PlayerMissionDTO> missions = await ShardsQueries.GetMissionsAsync(ctx, player.Id);
-            List<PlayerMissionDTO> changedMissions = MissionTracker.CompleteSatisfiedChanged(missions, [MissionType.CartUpgrade], new MissionFacts(Mines: [mine]), now);
+            List<PlayerMissionDTO> changedMissions = MissionTracker.CompleteSatisfiedChanged(missions, [MissionType.CartUpgrade, MissionType.CartLevel3], new MissionFacts(Mines: [mine]), now);
 
             await ctx.SaveChangesAsync();
 
@@ -297,18 +301,23 @@ namespace Shards.Service
         });
 
         /// <summary>
-        /// Passa os minérios acumulados no vagonete para o inventário (sorteando a tabela da produção atual da mina,
-        /// sem XP nem drop duplo) e zera o relógio dele. Se não há nada acumulado, não altera nada.
+        /// Passa o conteúdo do vagonete para o inventário e zera os dois lados dele: o minério guardado da mineração ativa
+        /// (por tipo, sem sortear de novo) e a produção automática (sorteando a tabela da produção atual da mina, sem XP
+        /// nem drop duplo). O relógio volta para agora. Se não há nada, não altera nada.
         /// </summary>
         private SortedDictionary<OreType, int> EmptyCart(ShardsDbctx ctx, MineDTO mine, int playerId, List<InventoryItemDTO> inventory, DateTime now)
         {
             SortedDictionary<OreType, int> collected = [];
 
-            int amount = rules.CartAmount(mine.CartCapacity, mine.OresPerMinute, mine.LastCartCollectionUtc);
-            if (amount <= 0) return collected;
+            int stored = mine.StoredAmount;
+            int auto = rules.AutoCartAmount(mine.CartCapacity, mine.OresPerMinute, mine.LastCartCollectionUtc, stored);
+            if (stored + auto <= 0) return collected;
+
+            foreach ((OreType ore, int quantity) in mine.StoredOres)
+                if (quantity > 0) collected[ore] = collected.GetValueOrDefault(ore) + quantity;
 
             ProductionOptions production = rules.GetProduction(mine.ProductionType);
-            for (int i = 0; i < amount; i++)
+            for (int i = 0; i < auto; i++)
             {
                 OreType ore = rules.RollDrop(production).Ore;
                 collected[ore] = collected.GetValueOrDefault(ore) + 1;
@@ -317,6 +326,7 @@ namespace Shards.Service
             foreach ((OreType ore, int quantity) in collected)
                 InventoryItemService.Add(ctx, inventory, playerId, ore, quantity);
 
+            mine.StoredOres = [];
             mine.LastCartCollectionUtc = now;
 
             return collected;

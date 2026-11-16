@@ -48,6 +48,21 @@ namespace Shards.Model.Res
         public int Level { get; set; }
 
         public int MaxLevel { get; set; }
+
+        /// <summary>O que falta para subir o próximo nível (nível do jogador e outra skill); nulo no nível máximo ou sem pré-requisito.</summary>
+        public SkillRequirementRes? NextRequirement { get; set; }
+    }
+
+    /// <summary>Pré-requisito do próximo nível de uma skill. Met = o jogador já atende e o ponto pode ser distribuído (se tiver pontos).</summary>
+    public record SkillRequirementRes
+    {
+        public int MinPlayerLevel { get; set; }
+
+        public SkillType? RequiresSkill { get; set; }
+
+        public int RequiresSkillLevel { get; set; }
+
+        public bool Met { get; set; }
     }
 
     public record MineStateRes

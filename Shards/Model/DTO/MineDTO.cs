@@ -27,6 +27,16 @@ namespace Shards.Model.DTO
         /// <summary>Minério em que a mina se especializa. Quartzo por padrão; mudar custa minério (ver Productions).</summary>
         public OreType ProductionType { get; set; } = OreType.Quartz;
 
+        /// <summary>
+        /// Minério da mineração ativa guardado no vagonete, por tipo, aguardando a coleta. Dividem o teto de CartCapacity com a produção automática.
+        /// Trate como imutável: para mudar, atribua um novo dicionário (o EF só detecta a troca da instância).
+        /// </summary>
+        public Dictionary<OreType, int> StoredOres { get; set; } = [];
+
+        /// <summary>Total de minérios guardados da mineração ativa.</summary>
+        [NotMapped]
+        public int StoredAmount => StoredOres.Values.Sum();
+
         public uint Version { get; set; }
     }
 }

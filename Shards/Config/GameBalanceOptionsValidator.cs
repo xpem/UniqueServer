@@ -37,6 +37,7 @@ namespace Shards.Config
             if (options.Explore.SecondsPerPoint <= 0) errors.Add("Explore.SecondsPerPoint deve ser maior que 0.");
 
             ValidateDeposits(options, errors);
+            ValidateSkillRequirements(options, errors);
 
             if (options.Daily.ResetHourUtc is < 0 or > 23) errors.Add("Daily.ResetHourUtc deve ficar entre 0 e 23.");
             if (options.Daily.MissionsPerDay is < 1 or > 7) errors.Add("Daily.MissionsPerDay deve ficar entre 1 e 7.");
@@ -168,21 +169,17 @@ namespace Shards.Config
         }
 
         /// <summary>
-        /// Depósitos: faixas de 1 a N sem buracos, defesa e variância válidas, troca coerente e tabela de drop só com minérios do catálogo
-        /// que não sejam a moeda (um depósito que paga quartzo cria um laço, já que a munição custa quartzo).
+        /// Depósitos: faixas (raridades) de 1 a N sem buracos, cada uma com ao menos um minério; os minérios de depósito precisam de
+        /// valores válidos e a moeda não pode ser prêmio (um depósito que paga quartzo cria um laço, já que a munição custa quartzo).
         /// </summary>
         private static void ValidateDeposits(GameBalanceOptions options, List<string> errors)
         {
             DepositsOptions deposits = options.Deposits;
 
-            int maxWorkshopLevel = options.Workshop.Select(s => s.Level).DefaultIfEmpty(0).Max();
-            if (deposits.UnlockWorkshopLevel < 1 || deposits.UnlockWorkshopLevel > maxWorkshopLevel)
-                errors.Add($"Deposits.UnlockWorkshopLevel deve ficar entre 1 e {maxWorkshopLevel} (nível máximo da oficina).");
-
+            if (deposits.Slots < 1) errors.Add("Deposits.Slots deve ser pelo menos 1.");
             if (deposits.MaxOpen < 1) errors.Add("Deposits.MaxOpen deve ser pelo menos 1.");
-            if (deposits.StockPerDefense <= 0) errors.Add("Deposits.StockPerDefense deve ser maior que 0.");
+            if (deposits.PrizePerDefense <= 0) errors.Add("Deposits.PrizePerDefense deve ser maior que 0.");
             if (deposits.MaxAttackStacks < 1) errors.Add("Deposits.MaxAttackStacks deve ser pelo menos 1.");
-            if (deposits.EnergyPerExtraction < 1) errors.Add("Deposits.EnergyPerExtraction deve ser pelo menos 1.");
 
             if (deposits.Reroll.FreePerWeek < 0) errors.Add("Deposits.Reroll.FreePerWeek não pode ser negativo.");
             if (deposits.Reroll.Cost.Quantity <= 0) errors.Add("Deposits.Reroll.Cost.Quantity deve ser maior que 0.");
@@ -192,32 +189,74 @@ namespace Shards.Config
 
             if (deposits.Tiers.Count == 0) errors.Add("Deposits.Tiers não pode ser vazio.");
 
-            List<DepositTierOptions> tiers = deposits.Tiers.OrderBy(t => t.Slot).ToList();
+            List<DepositTierOptions> tiers = deposits.Tiers.OrderBy(t => t.Tier).ToList();
             for (int i = 0; i < tiers.Count; i++)
             {
                 DepositTierOptions tier = tiers[i];
-                string at = $"Deposits.Tiers[{tier.Slot}]";
+                string at = $"Deposits.Tiers[{tier.Tier}]";
 
-                if (tier.Slot != i + 1) errors.Add($"Deposits.Tiers: os slots devem ir de 1 a {tiers.Count} sem repetir nem pular (encontrado {tier.Slot}).");
+                if (tier.Tier != i + 1) errors.Add($"Deposits.Tiers: as faixas devem ir de 1 a {tiers.Count} sem repetir nem pular (encontrado {tier.Tier}).");
                 if (string.IsNullOrWhiteSpace(tier.Name)) errors.Add($"{at}: Name é obrigatório.");
                 if (tier.Defense <= 0) errors.Add($"{at}: Defense deve ser maior que 0.");
                 if (tier.DefenseVariance is < 0 or >= 1) errors.Add($"{at}: DefenseVariance deve ficar entre 0 (inclusive) e 1 (exclusive).");
-                if (tier.CounterRatio is <= 0 or > 5) errors.Add($"{at}: CounterRatio deve ficar entre 0 (exclusive) e 5 (o contra-ataque já existe na faixa leve).");
+                if (tier.CounterRatio is <= 0 or > 5) errors.Add($"{at}: CounterRatio deve ficar entre 0 (exclusive) e 5 (o contra-ataque já existe na faixa mais fácil).");
 
-                if (tier.Drops.Count == 0) errors.Add($"{at}: Drops não pode ser vazio.");
-                if (tier.Drops.Any(d => d.Chance <= 0)) errors.Add($"{at}: toda Chance de Drops deve ser maior que 0.");
-                if (tier.Drops.Any(d => d.Xp < 0)) errors.Add($"{at}: Xp de Drops não pode ser negativo.");
-
-                foreach (DropOptions drop in tier.Drops)
-                {
-                    OreOptions? ore = options.Ores.FirstOrDefault(o => o.Ore == drop.Ore);
-                    if (ore is null) errors.Add($"{at}: o minério {drop.Ore} dos Drops não está no catálogo.");
-                    else if (ore.Kind == OreKind.Currency) errors.Add($"{at}: a moeda ({drop.Ore}) não pode ser recompensa de depósito (criaria um laço de quartzo).");
-                }
+                if (!options.Ores.Any(o => o.Deposit?.Tier == tier.Tier))
+                    errors.Add($"{at}: nenhum minério do catálogo aparece nesta faixa (Ores[].Deposit.Tier).");
             }
 
-            // o elemento de uma oferta sai das gemas do catálogo; sem nenhuma, o sorteio não teria o que escolher
-            if (!options.Ores.Any(o => o.Kind == OreKind.Gem)) errors.Add("Deposits: o catálogo precisa de ao menos uma gema (Kind Gem) para sortear o elemento das ofertas.");
+            foreach (OreOptions ore in options.Ores.Where(o => o.Deposit is not null))
+            {
+                OreDepositOptions deposit = ore.Deposit!;
+                string at = $"Ores[{ore.Ore}].Deposit";
+
+                if (ore.Kind == OreKind.Currency) errors.Add($"{at}: a moeda ({ore.Ore}) não pode ser prêmio de depósito (criaria um laço de quartzo).");
+                if (!tiers.Any(t => t.Tier == deposit.Tier)) errors.Add($"{at}: a faixa {deposit.Tier} não existe em Deposits.Tiers.");
+                if (deposit.Weight <= 0) errors.Add($"{at}: Weight deve ser maior que 0.");
+                if (deposit.Value <= 0) errors.Add($"{at}: Value deve ser maior que 0.");
+                if (deposit.UnitsPerEnergy < 1) errors.Add($"{at}: UnitsPerEnergy deve ser pelo menos 1.");
+                if (deposit.XpPerEnergy < 0) errors.Add($"{at}: XpPerEnergy não pode ser negativo.");
+            }
+        }
+
+        /// <summary>
+        /// Pré-requisitos de skill: níveis sem repetir, dentro do máximo da skill (quando o máximo vem da configuração), nível do jogador
+        /// não negativo e a skill exigida diferente da própria e com nível maior que 0.
+        /// </summary>
+        private static void ValidateSkillRequirements(GameBalanceOptions options, List<string> errors)
+        {
+            foreach (var duplicated in options.SkillRequirements.GroupBy(r => (r.Skill, r.Level)).Where(g => g.Count() > 1))
+                errors.Add($"SkillRequirements: {duplicated.Key.Skill} nível {duplicated.Key.Level} está repetido.");
+
+            foreach (SkillRequirementOptions requirement in options.SkillRequirements)
+            {
+                string at = $"SkillRequirements[{requirement.Skill} {requirement.Level}]";
+
+                if (!Enum.IsDefined(requirement.Skill)) errors.Add($"{at}: skill inexistente.");
+                if (requirement.Level < 1) errors.Add($"{at}: Level deve ser pelo menos 1.");
+                if (requirement.MinPlayerLevel < 0) errors.Add($"{at}: MinPlayerLevel não pode ser negativo.");
+
+                int? max = requirement.Skill switch
+                {
+                    SkillType.Workshop => options.Workshop.Select(s => s.Level).DefaultIfEmpty(0).Max(),
+                    SkillType.Deposits => options.Deposits.Tiers.Select(t => t.Tier).DefaultIfEmpty(0).Max(),
+                    SkillType.CartCapacity => options.CartUpgrades.Select(u => u.Level).DefaultIfEmpty(0).Max(),
+                    SkillType.MineSlots => options.MineSlots.MaxLevel,
+                    SkillType.DoubleDrop => options.DoubleDrop.MaxLevel,
+                    _ => null,
+                };
+                if (max is { } limit && requirement.Level > limit) errors.Add($"{at}: o nível passa do máximo da skill ({limit}).");
+
+                if (requirement.RequiresSkill is { } required)
+                {
+                    if (required == requirement.Skill) errors.Add($"{at}: uma skill não pode exigir ela mesma.");
+                    if (requirement.RequiresSkillLevel < 1) errors.Add($"{at}: RequiresSkillLevel deve ser pelo menos 1 quando há RequiresSkill.");
+                }
+                else if (requirement.RequiresSkillLevel != 0)
+                {
+                    errors.Add($"{at}: RequiresSkillLevel só vale com RequiresSkill.");
+                }
+            }
         }
 
         /// <summary>Toda mina nasce produzindo Quartzo; as demais produções (gemas) são opções que o jogador compra por mina.</summary>

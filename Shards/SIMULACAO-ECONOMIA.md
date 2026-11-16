@@ -1,11 +1,11 @@
 # Ancestral Shards — Simulação da economia
 
 Simulação com **valores esperados** (sem sorteio), em passos de 1 hora, sobre o balanceamento **real** do jogo (`Shards:Balance` do `appsettings.json`).
-Serve para dimensionar as **minas finitas** (defesa, estoque, energia de exploração) antes de implementá-las. Ferramenta: `Shards/tools/simulate_economy.py`.
+Serve para dimensionar as **minas finitas** (defesa por raridade, estoque, energia de exploração) e o desbloqueio por nível. Ferramenta: `Shards/tools/simulate_economy.py`.
 
 ```bash
 python Shards/tools/simulate_economy.py --days 90 --markdown     # regenera as tabelas desta página
-python Shards/tools/simulate_economy.py --raw-gem-value 2.5 --explore-max 30 --explore-minutes-per-point 20
+python Shards/tools/simulate_economy.py --raw-gem-value 2.5 --explore-minutes-per-point 20   # o teto da barra de exploração vem da configuração
 ```
 
 > **Como ler:** é um jogador "otimizador" que compra tudo assim que pode (minas, produção em gema, vagonete) e lapida só com o que **sobra**. Não é a média dos jogadores:
@@ -20,52 +20,36 @@ python Shards/tools/simulate_economy.py --raw-gem-value 2.5 --explore-max 30 --e
 3. **As gemas brutas sobram (~95%).** Uma mina em gema rende ~427 gemas por dia; uma facetada gasta só 15 brutas. O que limita o ataque é o **quartzo** da lapidação (700 por facetada), não as gemas. Sem mercado, a gema bruta vale ~0.
 4. **A estratégia mista é a mais forte.** Gemas só em 2 minas, com a mineração ativa e as outras minas em quartzo: ~2.200 quartzos e ~850 gemas por dia, o que sustenta **~100 pontos de ataque por dia** (≈ 3 facetadas de Rubi, de 32 pontos cada), contra ~33 de quem converte tudo. O jogo premia **equilibrar** quartzo e gema, o que é bom.
 5. **O vagonete é a progressão de quem visita pouco; só o nível 5 sobra.** Para o assíduo o nível 1 já basta; para o **diário** o nível 4 é o último que rende (+130 minérios por dia por mina, retorno em ~38 dias) e o nível 5 rende só +25 por dia (~240 dias de retorno com o custo atual de 6.000), porque o vagonete já passa de um dia de produção (475); para quem visita **a cada 2 dias** todos os níveis rendem (o nível 5 dá +75 por dia, ~80 dias com o custo atual). O nível 5 só serve a quem passa mais de 1 dia fora (tabela 3.6).
-6. **Quem visita pouco produz bem menos, e o gargalo muda.** O jogador "misto" faz ~101 pontos de ataque por dia visitando 4x por dia, **~75 visitando 1x** e **~23 visitando a cada 2 dias** (tabela 2b). Para o diário, a mineração ativa são ~100 minérios por dia (a energia normal só acumula 100), contra ~475 do vagonete de UMA mina: o vagonete pesa muito mais que a energia normal. Na energia de exploração, o teto de 30 limita o diário a **30 unidades por dia** (e o casual a 15), contra os 72 por dia que o assíduo regenera (tabela 3.6): com estoque de 2,5 por ponto, a faixa leve levaria ~17 dias para o diário e ~33 para o casual.
-7. **Os pontos de habilidade acabam na primeira semana.** As 4 skills somam 16 pontos (nível 16 = 2.040 XP) e o jogador ganha ~400 XP por dia: em ~5 dias todas estão no máximo. Depois disso o nível não tem efeito. Skills novas (por exemplo, de depósitos) ou uma curva de XP mais íngreme dariam sentido ao nível por mais tempo.
+6. **Quem visita pouco produz bem menos, e o gargalo muda.** O jogador "misto" faz ~101 pontos de ataque por dia visitando 4x por dia, **~75 visitando 1x** e **~23 visitando a cada 2 dias** (tabela 2b). Para o diário, a mineração ativa são ~100 minérios por dia (a energia normal só acumula 100), contra ~475 do vagonete de UMA mina: o vagonete pesa muito mais que a energia normal. Na energia de exploração, o teto de **72** (um dia cheio de regeneração, valor atual) deixa o diário aproveitar tudo o que acumula (72 por dia) e o casual 36 por dia; com o teto antigo de 30, o diário extrairia só 30 por dia (tabela 3.6).
+7. **Os pontos de habilidade agora duram até o dia ~29 (diário).** As 5 skills somam **19 pontos** (1 por nível do jogador): o assíduo chega ao nível 19 no dia ~8, o **diário no dia ~29** e quem visita a cada 2 dias no dia ~57 (tabela 3.7). A skill de depósitos e a oficina por nível dão sentido ao nível por mais tempo (antes, as 4 skills acabavam em ~5 dias).
+8. **O início do jogo agora é protegido.** A oficina exige o nível 10 do jogador e a skill de depósitos o nível 14 (e a oficina); o diário libera a oficina no dia ~9 e os depósitos no dia ~16, com a renda de quartzo já montada. O primeiro depósito (faixa mais fácil) custa ~2 facetadas (1.400 quartzos e 30 gemas brutas), cerca de **3 dias de renda do diário** (1 dia do assíduo, 5 do casual): cabe sem travar minas e vagonetes (tabela 3.7).
 
-## Dimensionamento sugerido para os depósitos (a validar)
+## Depósitos por raridade do minério (revisão da Evolução 13)
 
-Com os **perfis das gemas** (polida; a facetada multiplica por 8): Rubi 4 de ataque e 2 de defesa, Safira 2 e 4, Esmeralda 3 e 3, Ametista 1 e 5.
-Base: o jogador "misto" produz **~100 pontos de ataque por dia** visitando 4x por dia, **~75 visitando 1x por dia** (a referência) e **~23 a cada 2 dias**, com a lapidação (Rubi facetado); quem converte todas as minas, ~33 (4x por dia). Os "dias de produção" abaixo valem para o assíduo; para o diário multiplique por ~1,3 (leve ~2,7 dias, média ~5,3, difícil ~10,6) e para o casual por ~4,3.
+Os depósitos passaram a render **qualquer minério de depósito** (Rubi, Safira, Esmeralda ou Ametista), sorteado por peso entre os que a skill de depósitos já libera. **A raridade do minério define a defesa**:
 
-| Faixa | Defesa | Dias de produção do jogador misto (sem vantagem) | Com vantagem ×1,5 | Estoque de ametista (2,5 por ponto de defesa desde a fatia 4; era 1,44) |
-|---|---|---|---|---|
-| Leve | 200 | ~2 dias | ~1,3 dia | ~500 (7 dias de energia de exploração) |
-| Média | 400 | ~4 dias | ~2,7 dias | ~1.000 (14 dias) |
-| Difícil | 800 | ~8 dias | ~5,3 dias | ~2.000 (28 dias) |
+| Raridade (faixa) | Minérios | Defesa | Contra-ataque | Estoque (unid.) | Unid. por energia | Dias de energia p/ esgotar (diário, 72/dia) |
+|---|---|---|---|---|---|---|
+| 1 Light | Safira, Rubi | 50 | 5% | 1.000 / 667 | 6 / 4 | 2,3 |
+| 2 Medium | Esmeralda | 100 | 10% | 667 | 2 | 4,6 |
+| 3 Hard | Ametista | 200 | 20% | 667 | 1 | 9,3 |
 
-- **Defesa e estoque proporcionais** mantêm a "eficiência" igual nas três faixas; a difícil só rende mais no total e leva mais tempo.
-- **A faixa difícil não cabe numa semana** de produção (~8 dias). Tudo bem: um depósito já atacado **persiste** (decisão do plano), então o progresso atravessa a semana. A difícil vira meta de longo prazo, não tarefa semanal.
-- **Energia de exploração (1 ponto a cada 20 minutos = 72 por dia, se o jogador usar tudo):** com teto de 30 só o assíduo aproveita os 72 por dia; o diário extrai 30 e o casual 15. Com o **teto de 72 (valor atual desde a revisão por perfil)** o diário extrai 72 por dia e a faixa leve (500) leva ~7 dias, a média ~14 e a difícil ~28; o casual extrai 36 por dia (leve em ~14 dias). Ver a tabela 3.6.
-- **Valor mínimo da ametista** para o depósito empatar com o custo da munição: ~11 a 13 quartzos-equivalentes por unidade (tabela 3.2). **A ametista agora é o minério defensivo** (ataque 1 e defesa 5), então o valor dela vem do papel de defesa, e o valor foi **decidido em 12 quartzos-equivalentes** (decisão 18 de `PLANO-MINAS-FINITAS.md`). Com 100% de ametista na recompensa (decisão 19), o estoque de ~1,44 por ponto de defesa continua valendo como foi simulado.
+- **Estoque em unidades = defesa x `Deposits.PrizePerDefense` (40) / valor do minério**, então o prêmio em quartzo-equivalente é o mesmo por ponto de defesa (~40) em qualquer minério. **Cada ponto de energia de exploração rende as unidades por energia do minério** (valor x unidades = ~12 q-eq. por ponto), senão um depósito de minério barato nunca valeria a energia.
+- **Prêmio/custo (tabela 3.5):** de **1,21x a 1,36x** sem vantagem elemental e até **1,81x** com vantagem, calculado com o jogador escolhendo a opção mais barata contra o contra-ataque (defender com ametista facetada ou tomar o dano na energia). Com `PrizePerDefense` 30 o prêmio empatava ou perdia sem vantagem (0,91x a 1,02x), por isso subiu para 40.
+- **Defesas ~4x menores que antes** (200/400/800 viraram 50/100/200), por pedido do dono do projeto ("fortes e difíceis demais"). Contra o que o jogador produz (~75 pontos de ataque por dia no diário): a faixa 1 cai em ~0,7 dia de produção, a 2 em ~1,3 e a 3 em ~2,7.
+- **Contra-ataque (tabela 3.4):** a faixa 1 custa só ~0,1 barra de exploração sem defesa (nem vale defender: tomar o dano é mais barato que 1 facetada); a faixa 2 custa ~0,4 barra; a faixa 3 custa ~1,7 barras (defender com ametista compensa).
+- **Ciclo semanal começando no sábado** (00:00 de Brasília); o depósito atacado persiste até se esgotar.
 
 ## Contra-ataque: defender com gemas ou tomar o dano na energia?
 
-Regra aprovada: o contra-ataque que as gemas de defesa **não absorvem** tira **energia de exploração**; o ataque é recusado se faltar energia (com prévia). As gemas de defesa só são gastas na medida do que absorvem.
-
-Para o jogador **usar** defesa, tomar o dano na energia tem que custar mais que defender. Pela tabela 3.3, cada ponto de defesa custa **de 18 a 56 quartzos-equivalentes**, e um ponto de energia vale ~12, ou seja, **empata com 1,5 a 4,7 pontos de energia por ponto de contra-ataque**:
-
-| Gema | Empata com (energia por ponto) | Leitura |
-|---|---|---|
-| Ametista | 1,5 a 1,9 | A defesa mais barata |
-| Safira | 1,9 a 2,3 | Defensora especializada |
-| Esmeralda | 2,6 a 3,1 | Equilibrada |
-| Rubi | 3,8 a 4,7 | Atacante: defender com ela é caro (de propósito) |
-
-**Conversão sugerida: ~3 pontos de energia por ponto de contra-ataque não absorvido.** Com 3, defender com Safira e Ametista compensa, com Esmeralda fica no limite e com Rubi não compensa, o que **preserva os papéis**. É um parâmetro de configuração (`Combat.EnergyPerCounterPoint`, hoje 3, com a ametista a 12 quartzos-equivalentes).
-
-**Implementado na fatia 3 (Evolução 11):** o contra-ataque é proporcional ao dano causado, com razão por faixa (**leve 5%, média 10%, difícil 20%**, `Deposits.Tiers[].CounterRatio`). A tabela 3.4 abaixo confirma a calibração: a faixa leve cabe numa barra de exploração (tomar o dano na energia sai mais barato que defender); a média empata; na difícil defender compensa. O custo da defesa fica entre 8% e 20% do custo de atacar.
-
-**Achado da fatia 4 (tabela 3.5), já corrigido:** com a ametista a 12 quartzos-equivalentes e estoque de 1,44 por ponto de defesa o prêmio da extração NÃO pagava a munição (de 0,59x a 0,94x do custo de atacar mais defender). O estoque foi subido para **2,5 por ponto de defesa** (`Deposits.StockPerDefense`): o depósito neutro passa a empatar e, com vantagem elemental, rende cerca de 1,4x. Contrapartida: a extração leva mais tempo (leve ~7 dias de energia de exploração, média ~14, difícil ~28), o que reforça a escolha de onde gastar a energia.
+Regra: o contra-ataque que as gemas de defesa **não absorvem** tira **energia de exploração** (3 pontos por ponto, `Combat.EnergyPerCounterPoint`); o ataque é recusado se faltar energia (com prévia). As gemas de defesa só são gastas na medida do que absorvem. Pela tabela 3.3, cada ponto de defesa custa de 18 a 56 quartzos-equivalentes e um ponto de energia vale ~12: com 3 de energia por ponto, defender com Safira e Ametista compensa nas faixas altas, com Esmeralda fica no limite e com Rubi não compensa, o que **preserva os papéis das gemas**. A razão de contra-ataque por faixa (5% / 10% / 20%) fica em `Deposits.Tiers[].CounterRatio`.
 
 ## Recomendações
 
-1. **Definir o valor da ametista antes de fixar defesa e estoque** (ela é o minério defensivo; precisa valer ≥ ~12 quartzos-equivalentes para os depósitos compensarem).
-2. **Decidir se a gema bruta deve importar.** Hoje a lapidação é pesada em quartzo (100 por polida, 400 por facetada) e leve em gemas (5 e 3). Se as gemas brutas devem ter peso como munição, inverter o balanço (mais gemas, menos quartzo por receita) é uma mudança de configuração, não de código. **Rodar de novo a simulação** depois de decidir.
-3. **Nível 5 do vagonete: ajustado** de 12.000 para 6.000 quartzos (só serve a quem passa mais de 1 dia fora; retorno de ~80 dias para quem visita a cada 2 dias). O nível 4 está bom para o diário. Ver a tabela 3.6.
-4. **Dar mais profundidade às skills** (pontos acabam em ~5 dias): novas skills de depósito/exploração ou uma curva de XP mais íngreme.
-5. **Fixar a conversão de energia do contra-ataque em ~3 por ponto** (e recalibrar quando o valor da ametista for definido).
-6. **Manter a simulação** como parte do fluxo: toda mudança de balanceamento (mercado, ametista, depósitos) deve rodar de novo antes de ir para a configuração.
+1. **Revisar com jogadores reais** o ritmo de desbloqueio (níveis 10, 14, 17 e 20), o prêmio dos depósitos (`PrizePerDefense`) e as defesas das faixas: tudo é configuração e a simulação roda de novo em segundos.
+2. **Decidir se a gema bruta deve importar.** A lapidação é pesada em quartzo (100 por polida, 400 por facetada) e leve em gemas (5 e 3); com os depósitos rendendo gemas de graça, a gema bruta passa a ter fonte extra. O **mercado** (`PLANO-MERCADO.md`) é o lugar de dar valor a ela.
+3. **Nível 5 do vagonete:** custo de 6.000 (só serve a quem passa mais de 1 dia fora). Nível 4 bom para o diário.
+4. **Manter a simulação** como parte do fluxo: toda mudança de balanceamento (mercado, minérios novos, depósitos) deve rodar de novo antes de ir para a configuração.
 
 ## O que NÃO está modelado
 Recompensas de missões e diárias (estimativa: cerca de 3.600 quartzos em missões únicas e algumas centenas por dia nas diárias), o mercado (não existe), os depósitos (só a análise paramétrica da seção 3), o tempo que o jogador demora para decidir, a variância (tudo é valor esperado) e jogadores que não seguem a estratégia otimizadora.
@@ -267,7 +251,7 @@ Valor de referência de 1 gema bruta: 2.5 quartzos (hipótese; o mercado não ex
 
 ### 3.2 Estoque e energia de exploração
 
-Energia de exploração: máximo 30, 1 ponto a cada 20 min = 72 pontos por dia (enche em 10 h). Supondo 1 ametista por ponto.
+Energia de exploração: máximo 72, 1 ponto a cada 20 min = 72 pontos por dia (enche em 24 h). Supondo 1 ametista por ponto.
 | estoque | valor mínimo da ametista (quartzo-eq. por unidade) para defesa 200 | defesa 400 | defesa 800 |
 |---|---|---|---|
 | 2 dias de energia = 144 ametistas | 25.6 | 46.1 | 87.1 |
@@ -293,33 +277,31 @@ Custo de 1 gema lapidada (quartzo-equivalente, bruta a 2.5): polida 112, facetad
 
 Leitura: se cada ponto de contra-ataque não absorvido custar menos energia que a coluna da direita, é mais barato tomar o dano que se defender (ninguém usa defesa). Com defesa ~1.5 a 4.7 de energia por ponto, uma conversão de ~3 por ponto deixa as duas opções equivalentes na média.
 
-### 3.4 Contra-ataque por faixa (implementado): quebrar a defesa inteira de uma vez
+### 3.4 Contra-ataque por raridade: quebrar a defesa inteira de uma vez
 
-O depósito contra-ataca com (dano efetivo x razão da faixa) pontos; o que as gemas defensoras não absorvem tira 3 de energia de exploração por ponto (barra de 30). A gema defensora absorve defesa / multiplicador (depósito contra gema; aqui, elemento neutro, x1). Um ponto de energia vale ~12 quartzos-equivalentes (hipótese).
+O depósito contra-ataca com (dano efetivo x razão da faixa) pontos; o que as gemas defensoras não absorvem tira 3 de energia de exploração por ponto (barra de 72). A gema defensora absorve defesa / multiplicador (aqui, elemento neutro, x1). Um ponto de energia vale ~12 quartzos-equivalentes (hipótese).
 | faixa | defesa | razão | contra-ataque total | energia se ninguém defender | defesa necessária | custo da defesa (q-eq.) | a energia equivale a (q-eq.) | custo da defesa / custo de atacar |
 |---|---|---|---|---|---|---|---|---|
-| 1 Light | 200 | 5% | 10 | 30 (1.0 barras) | Sapphire facetada x1 | 738 | 360 | 14% |
-| 1 Light | 200 | 5% | 10 | 30 (1.0 barras) | Amethyst facetada x1 | 738 | 360 | 14% |
-| 2 Medium | 400 | 10% | 40 | 120 (4.0 barras) | Sapphire facetada x2 | 1.475 | 1.440 | 15% |
-| 2 Medium | 400 | 10% | 40 | 120 (4.0 barras) | Amethyst facetada x1 | 738 | 1.440 | 8% |
-| 3 Hard | 800 | 20% | 160 | 480 (16.0 barras) | Sapphire facetada x5 | 3.688 | 5.760 | 20% |
-| 3 Hard | 800 | 20% | 160 | 480 (16.0 barras) | Amethyst facetada x4 | 2.950 | 5.760 | 16% |
+| 1 Light | 50 | 5% | 2.5 | 8 (0.11 barras) | Sapphire facetada x1 | 738 | 96 | 50% |
+| 1 Light | 50 | 5% | 2.5 | 8 (0.11 barras) | Amethyst facetada x1 | 738 | 96 | 50% |
+| 2 Medium | 100 | 10% | 10.0 | 30 (0.42 barras) | Sapphire facetada x1 | 738 | 360 | 25% |
+| 2 Medium | 100 | 10% | 10.0 | 30 (0.42 barras) | Amethyst facetada x1 | 738 | 360 | 25% |
+| 3 Hard | 200 | 20% | 40.0 | 120 (1.67 barras) | Sapphire facetada x2 | 1.475 | 1.440 | 29% |
+| 3 Hard | 200 | 20% | 40.0 | 120 (1.67 barras) | Amethyst facetada x1 | 738 | 1.440 | 14% |
 
-Leitura: a faixa leve cabe na barra de exploração (nem precisa de defesa); a média e a difícil custam mais energia do que a barra comporta de uma vez, então o jogador defende com gemas (barato perto do custo de atacar) ou divide o ataque em vários dias.
+Leitura: a faixa mais fácil cabe na barra de exploração (nem precisa de defesa); as mais raras custam mais energia do que a barra comporta, então o jogador defende com gemas ou divide o ataque em vários dias.
 
-### 3.5 Fechamento do ciclo: o prêmio da extração paga a munição? (implementado)
+### 3.5 Fechamento do ciclo por minério: o prêmio da extração paga a munição?
 
-Cada ponto de energia de exploração (1 por unidade) rende 1 ametista, que vale ~12 quartzos-equivalentes. Estoque = defesa x 2.5. Custo = atacar com facetadas de Rubi (elemento neutro, x1; com vantagem x1.5 sai mais barato) mais a defesa que cobre o contra-ataque (ametista facetada, a melhor defensora). Dias = estoque / (72 pontos por dia).
-| faixa | elemento | estoque (ametistas) | dias de energia | valor do prêmio (q-eq.) | custo (atacar + defender) | saldo | prêmio / custo | estoque por ponto de defesa para empatar |
-|---|---|---|---|---|---|---|---|---|
-| 1 Light | neutro | 500 | 6.9 | 6.000 | 5.900 | 100 | 1.02x | 2.46 |
-| 1 Light | vantagem | 500 | 6.9 | 6.000 | 4.425 | 1.575 | 1.36x | 1.84 |
-| 2 Medium | neutro | 1.000 | 13.9 | 12.000 | 10.325 | 1.675 | 1.16x | 2.15 |
-| 2 Medium | vantagem | 1.000 | 13.9 | 12.000 | 7.375 | 4.625 | 1.63x | 1.54 |
-| 3 Hard | neutro | 2.000 | 27.8 | 24.000 | 21.388 | 2.612 | 1.12x | 2.23 |
-| 3 Hard | vantagem | 2.000 | 27.8 | 24.000 | 15.488 | 8.512 | 1.55x | 1.61 |
+A defesa vem da raridade do minério; o estoque (em unidades) = defesa x 40 / valor do minério, então o prêmio em quartzo-equivalente é o mesmo por ponto de defesa. Cada ponto de energia de exploração rende as unidades por energia do minério (o prêmio por energia fica parecido). Custo = atacar com facetadas de Rubi (elemento neutro, x1; com vantagem x1.5) mais o contra-ataque (o mais barato entre defender com ametista facetada e tomar o dano na energia, a ~12 q-eq. por ponto). Dias = pontos de energia / (72 por dia, se usar tudo).
+| minério | faixa | defesa | estoque (unid.) | unid. por energia | pontos de energia p/ esgotar | dias (72/dia) | prêmio (q-eq.) | prêmio / custo (neutro) | prêmio / custo (vantagem) | q-eq. por ponto de energia |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Ruby | Light | 50 | 667 | 4 | 167 | 2.3 | 2.001 | 1.27x | 1.27x | 12 |
+| Sapphire | Light | 50 | 1.000 | 6 | 167 | 2.3 | 2.000 | 1.27x | 1.27x | 12 |
+| Emerald | Medium | 100 | 667 | 2 | 334 | 4.6 | 4.002 | 1.21x | 1.56x | 12 |
+| Amethyst | Hard | 200 | 667 | 1 | 667 | 9.3 | 8.004 | 1.36x | 1.81x | 12 |
 
-Leitura: o prêmio paga o custo em todas as combinações (de 1.02x a 1.63x). A energia de exploração limita o ritmo da extração e o laço "ametista vira munição" só fecha se o prêmio superar a munição.
+Leitura: o prêmio paga o custo em todas as combinações (de 1.21x a 1.81x). O ajuste é só configuração (`Deposits.PrizePerDefense`, defesas das faixas, `Value` e `UnitsPerEnergy` dos minérios).
 
 ### 3.6 Perfis de visita: vagonete, energia normal e energia de exploração
 
@@ -347,26 +329,53 @@ Leitura: para o diário o nível 4 é o último que rende (o vagonete já enche 
 
 Leitura: a mineração ativa rende 1 minério por ponto. Para o diário são ~100 por dia, contra ~475 do vagonete de UMA mina: o vagonete pesa muito mais que a energia normal para quem visita pouco.
 
-**Energia de exploração: dias para extrair um depósito inteiro** (estoque = defesa x 2.5, 1 ponto por unidade, 1 ponto a cada 20 min):
+**Energia de exploração: dias para esgotar um depósito inteiro, por minério** (pontos de energia = estoque / unidades por ponto; 1 ponto a cada 20 min):
 
-| teto da barra | perfil | unidades por visita | por dia | dias p/ faixa Light (500) | dias p/ faixa Medium (1.000) | dias p/ faixa Hard (2.000) |
-|---|---|---|---|---|---|---|
-| 30 | assíduo (4x por dia) | 18 | 72 | 6.9 | 13.9 | 27.8 |
-| 30 | diário (1x por dia) | 30 | 30 | 16.7 | 33.3 | 66.7 |
-| 30 | a cada 2 dias | 30 | 15 | 33.3 | 66.7 | 133.3 |
-| 72 | assíduo (4x por dia) | 18 | 72 | 6.9 | 13.9 | 27.8 |
-| 72 | diário (1x por dia) | 72 | 72 | 6.9 | 13.9 | 27.8 |
-| 72 | a cada 2 dias | 72 | 36 | 13.9 | 27.8 | 55.6 |
-| 144 | assíduo (4x por dia) | 18 | 72 | 6.9 | 13.9 | 27.8 |
-| 144 | diário (1x por dia) | 72 | 72 | 6.9 | 13.9 | 27.8 |
-| 144 | a cada 2 dias | 144 | 72 | 6.9 | 13.9 | 27.8 |
+| teto da barra | perfil | pontos por visita | por dia | dias p/ Ruby (faixa 1) | dias p/ Sapphire (faixa 1) | dias p/ Emerald (faixa 2) | dias p/ Amethyst (faixa 3) |
+|---|---|---|---|---|---|---|---|
+| 30 | assíduo (4x por dia) | 18 | 72 | 2.3 | 2.3 | 4.6 | 9.3 |
+| 30 | diário (1x por dia) | 30 | 30 | 5.6 | 5.6 | 11.1 | 22.2 |
+| 30 | a cada 2 dias | 30 | 15 | 11.1 | 11.1 | 22.3 | 44.5 |
+| 72 | assíduo (4x por dia) | 18 | 72 | 2.3 | 2.3 | 4.6 | 9.3 |
+| 72 | diário (1x por dia) | 72 | 72 | 2.3 | 2.3 | 4.6 | 9.3 |
+| 72 | a cada 2 dias | 72 | 36 | 4.6 | 4.6 | 9.3 | 18.5 |
+| 144 | assíduo (4x por dia) | 18 | 72 | 2.3 | 2.3 | 4.6 | 9.3 |
+| 144 | diário (1x por dia) | 72 | 72 | 2.3 | 2.3 | 4.6 | 9.3 |
+| 144 | a cada 2 dias | 144 | 72 | 2.3 | 2.3 | 4.6 | 9.3 |
 
 **Contra-ataque sem defesa, em barras de exploração** (quebrar a defesa inteira de uma vez, sem gemas defensoras):
 
 | faixa | energia perdida | barras com teto 30 | barras com teto 72 | barras com teto 144 |
 |---|---|---|---|---|
-| 1 Light | 30 | 1.00 | 0.42 | 0.21 |
-| 2 Medium | 120 | 4.00 | 1.67 | 0.83 |
-| 3 Hard | 480 | 16.00 | 6.67 | 3.33 |
+| 1 Light | 8 | 0.27 | 0.11 | 0.06 |
+| 2 Medium | 30 | 1.00 | 0.42 | 0.21 |
+| 3 Hard | 120 | 4.00 | 1.67 | 0.83 |
 
 Leitura: o teto da barra decide quanto o jogador extrai por visita. Com 30, o diário extrai 30 por dia; com 72 (um dia cheio de regeneração) aproveita tudo o que acumulou. O contra-ataque da faixa leve passa a caber folgado na barra maior.
+
+### 3.7 Desbloqueio por nível e o primeiro depósito (início do jogo)
+
+A oficina e a skill de depósitos exigem um nível mínimo do jogador (`SkillRequirements`), para o jogador montar a renda de quartzo antes de gastar em munição. Perfil "misto" (gemas só nas minas 2 e 3), o que mais se parece com um jogador que lapida.
+| skill e nível | nível do jogador | assíduo (4x por dia) | diário (1x por dia) | a cada 2 dias |
+|---|---|---|---|---|
+| Workshop nível 1 | 10 | dia 3 | dia 9 | dia 17 |
+| Deposits nível 1 (exige Workshop 1) | 14 | dia 4 | dia 16 | dia 31 |
+| Workshop nível 2 | 14 | dia 4 | dia 16 | dia 31 |
+| Deposits nível 2 (exige Workshop 1) | 17 | dia 6 | dia 23 | dia 45 |
+| Deposits nível 3 (exige Workshop 2) | 20 | dia 8 | dia 32 | dia 63 |
+
+**Pontos de habilidade:** as 5 skills somam 19 pontos (1 por nível do jogador).
+
+| skill e nível | nível do jogador | assíduo (4x por dia) | diário (1x por dia) | a cada 2 dias |
+|---|---|---|---|---|
+| todos os pontos (19) | 19 | dia 8 | dia 29 | dia 57 |
+
+**Custo do primeiro depósito** (faixa Light, defesa 50, só facetadas de Rubi, elemento neutro): 2 facetadas = 1.400 quartzos + 30 gemas brutas.
+
+| perfil | libera os depósitos (nível 14) no | renda de quartzo/dia (média 7d) | dias de renda para o 1º depósito |
+|---|---|---|---|
+| assíduo (4x por dia) | dia 4 | 1.317 | 1.1 |
+| diário (1x por dia) | dia 16 | 487 | 2.9 |
+| a cada 2 dias | dia 31 | 277 | 5.0 |
+
+Leitura: o custo do primeiro depósito deve caber em poucos dias da renda do perfil quando ele libera os depósitos, sem competir com minas e vagonetes (que já estão de pé pelo nível exigido).

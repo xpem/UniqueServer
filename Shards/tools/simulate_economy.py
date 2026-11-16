@@ -56,9 +56,11 @@ class Cfg:
         self.advantage = max([m for m in matrix if m > 1] or [1.0])     # maior vantagem da matriz de efetividade
         self.disadvantage = min([m for m in matrix if 0 < m < 1] or [1.0])  # maior desvantagem (ignora imunidade)
         self.epc = raw.get('Combat', {}).get('EnergyPerCounterPoint', 3)  # energia de exploração por ponto de contra-ataque não absorvido
-        self.tiers = sorted(raw.get('Deposits', {}).get('Tiers', []), key=lambda t: t['Slot'])
-        self.stock_per_defense = raw.get('Deposits', {}).get('StockPerDefense', 2.5)
-        self.energy_per_extraction = raw.get('Deposits', {}).get('EnergyPerExtraction', 1)
+        self.tiers = sorted(raw.get('Deposits', {}).get('Tiers', []), key=lambda t: t['Tier'])
+        self.prize_per_defense = raw.get('Deposits', {}).get('PrizePerDefense', 30)
+        # minérios que aparecem em depósitos: raridade, peso, valor (q-eq.) e unidades por ponto de energia de exploração
+        self.deposit_ores = {o['Ore']: o['Deposit'] for o in raw.get('Ores', []) if o.get('Deposit')}
+        self.skill_requirements = raw.get('SkillRequirements', [])
         self.cart_max_level = len(self.cart_upgrades)
         self.workshop_max_level = len(self.workshop)
 
@@ -459,75 +461,82 @@ def report_deposits(cfg, md, raw_value, explore_max, explore_hours_per_point, am
     report_loop_closure(cfg, md, raw_value, amethyst_value, 24 / explore_hours_per_point)
 
 
-def report_loop_closure(cfg, md, raw_value, amethyst_value, explore_per_day):
-    if not cfg.tiers:
-        return
-    print('\n### 3.5 Fechamento do ciclo: o prêmio da extração paga a munição? (implementado)\n' if md else '\n-- 3.5 Fechamento do ciclo --')
-    print(f'Cada ponto de energia de exploração ({cfg.energy_per_extraction} por unidade) rende 1 ametista, que vale ~{amethyst_value:g} quartzos-equivalentes. '
-          f'Estoque = defesa x {cfg.stock_per_defense:g}. Custo = atacar com facetadas de Rubi (elemento neutro, x1; com vantagem x{cfg.advantage:g} sai mais barato) '
-          f'mais a defesa que cobre o contra-ataque (ametista facetada, a melhor defensora). Dias = estoque / ({explore_per_day:.0f} pontos por dia).')
+def tier_of(cfg, number):
+    return next(t for t in cfg.tiers if t['Tier'] == number)
+
+
+def stock_of(cfg, ore):
+    d = cfg.deposit_ores[ore]
+    return max(1, round(tier_of(cfg, d['Tier'])['Defense'] * cfg.prize_per_defense / d['Value']))
+
+
+def facet_cost_qeq(cfg, raw_value):
     pol, fac = cfg.workshop['Polished'], cfg.workshop['Faceted']
     pol_q = sum(c['Quantity'] for c in pol['Cost'])
-    fac_cost = fac['InputQuantity'] * pol['InputQuantity'] * raw_value + fac['InputQuantity'] * pol_q + sum(c['Quantity'] for c in fac['Cost'])
+    return fac['InputQuantity'] * pol['InputQuantity'] * raw_value + fac['InputQuantity'] * pol_q + sum(c['Quantity'] for c in fac['Cost'])
+
+
+def report_loop_closure(cfg, md, raw_value, amethyst_value, explore_per_day):
+    if not cfg.deposit_ores:
+        return
+    print('\n### 3.5 Fechamento do ciclo por minério: o prêmio da extração paga a munição?\n' if md else '\n-- 3.5 Fechamento do ciclo por minério --')
+    print(f'A defesa vem da raridade do minério; o estoque (em unidades) = defesa x {cfg.prize_per_defense:g} / valor do minério, então o prêmio em quartzo-equivalente é o mesmo por ponto de defesa. '
+          f'Cada ponto de energia de exploração rende as unidades por energia do minério (o prêmio por energia fica parecido). Custo = atacar com facetadas de Rubi '
+          f'(elemento neutro, x1; com vantagem x{cfg.advantage:g}) mais o contra-ataque (o mais barato entre defender com ametista facetada e tomar o dano na energia, a ~{amethyst_value:g} q-eq. por ponto). Dias = pontos de energia / ({explore_per_day:.0f} por dia, se usar tudo).')
+    fac_cost = facet_cost_qeq(cfg, raw_value)
     rows = []
     ratios = []
-    needed = []
-    for t in cfg.tiers:
-        defense = t['Defense']
-        stock = defense * cfg.stock_per_defense
-        reward = stock / cfg.energy_per_extraction * amethyst_value
-        days = stock * cfg.energy_per_extraction / explore_per_day
-        counter = defense * t['CounterRatio']
-        def_cost = math.ceil(counter / cfg.defense['Amethyst']['Faceted']) * fac_cost
-        for mult, label in ((1.0, 'neutro'), (cfg.advantage, 'vantagem')):
-            _, _, _, attack = ammo_cost(cfg, defense, mult, raw_value)['facetadas']
-            cost = attack + def_cost
-            ratios.append(reward / cost)
-            break_even = cost / (defense * amethyst_value / cfg.energy_per_extraction)
-            needed.append((label, break_even))
-            rows.append([f"{t['Slot']} {t['Name']}", label, fmt(stock), f'{days:.1f}', fmt(reward), fmt(cost), fmt(reward - cost),
-                         f'{reward / cost:.2f}x', f'{break_even:.2f}'])
-    print(table(rows, ['faixa', 'elemento', 'estoque (ametistas)', 'dias de energia', 'valor do prêmio (q-eq.)', 'custo (atacar + defender)', 'saldo',
-                       'prêmio / custo', 'estoque por ponto de defesa para empatar'], md))
-    even_adv = max(b for label, b in needed if label == 'vantagem')
-    even_neu = max(b for label, b in needed if label == 'neutro')
-    if max(ratios) < 1:
-        verdict = (f'**o prêmio NÃO paga o custo em nenhuma combinação** (de {min(ratios):.2f}x a {max(ratios):.2f}x). Para empatar seria preciso estoque de ~{even_adv:.1f} por ponto de defesa '
-                   f'(com vantagem elemental) ou ~{even_neu:.1f} (neutro), contra {cfg.stock_per_defense:g} hoje; ou a ametista valer proporcionalmente mais. É decisão de balanceamento (só configuração).')
-    elif min(ratios) < 1:
-        verdict = f'o prêmio paga o custo só em parte das combinações (de {min(ratios):.2f}x a {max(ratios):.2f}x); sem vantagem elemental o depósito dá prejuízo.'
-    else:
+    for ore, d in cfg.deposit_ores.items():
+        tier = tier_of(cfg, d['Tier'])
+        defense = tier['Defense']
+        stock = stock_of(cfg, ore)
+        points = math.ceil(stock / d['UnitsPerEnergy'])
+        reward = stock * d['Value']
+        counter = defense * tier['CounterRatio']
+        # o jogador escolhe o mais barato: defender com ametista facetada ou tomar o dano na energia de exploração
+        def_cost = min(math.ceil(counter / cfg.defense['Amethyst']['Faceted']) * fac_cost, math.ceil(counter * cfg.epc) * amethyst_value)
+        row = [ore, tier['Name'], defense, fmt(stock), d['UnitsPerEnergy'], fmt(points), f'{points / explore_per_day:.1f}', fmt(reward)]
+        for mult in (1.0, cfg.advantage):
+            attack = ammo_cost(cfg, defense, mult, raw_value)['facetadas'][3]
+            ratios.append(reward / (attack + def_cost))
+            row.append(f'{reward / (attack + def_cost):.2f}x')
+        row.append(f'{d["UnitsPerEnergy"] * d["Value"]:.0f}')
+        rows.append(row)
+    print(table(rows, ['minério', 'faixa', 'defesa', 'estoque (unid.)', 'unid. por energia', 'pontos de energia p/ esgotar', 'dias (72/dia)', 'prêmio (q-eq.)',
+                       'prêmio / custo (neutro)', 'prêmio / custo (vantagem)', 'q-eq. por ponto de energia'], md))
+    if min(ratios) >= 1:
         verdict = f'o prêmio paga o custo em todas as combinações (de {min(ratios):.2f}x a {max(ratios):.2f}x).'
-    print(f'\nLeitura: {verdict} A energia de exploração limita o ritmo da extração e o laço "ametista vira munição" só fecha se o prêmio superar a munição.')
+    elif max(ratios) < 1:
+        verdict = f'**o prêmio NÃO paga o custo em nenhuma combinação** (de {min(ratios):.2f}x a {max(ratios):.2f}x).'
+    else:
+        verdict = f'o prêmio paga o custo só em parte das combinações (de {min(ratios):.2f}x a {max(ratios):.2f}x); sem vantagem elemental alguns depósitos dão prejuízo.'
+    print(f'\nLeitura: {verdict} O ajuste é só configuração (`Deposits.PrizePerDefense`, defesas das faixas, `Value` e `UnitsPerEnergy` dos minérios).')
 
 
 def report_tier_counterattack(cfg, md, raw_value, amethyst_value, explore_max):
     if not cfg.tiers:
         return
-    print('\n### 3.4 Contra-ataque por faixa (implementado): quebrar a defesa inteira de uma vez\n' if md else '\n-- 3.4 Contra-ataque por faixa --')
+    print('\n### 3.4 Contra-ataque por raridade: quebrar a defesa inteira de uma vez\n' if md else '\n-- 3.4 Contra-ataque por raridade --')
     print(f'O depósito contra-ataca com (dano efetivo x razão da faixa) pontos; o que as gemas defensoras não absorvem tira {cfg.epc:g} de energia de exploração '
-          f'por ponto (barra de {explore_max}). A gema defensora absorve defesa / multiplicador (depósito contra gema; aqui, elemento neutro, x1). '
+          f'por ponto (barra de {explore_max}). A gema defensora absorve defesa / multiplicador (aqui, elemento neutro, x1). '
           f'Um ponto de energia vale ~{amethyst_value:g} quartzos-equivalentes (hipótese).')
-    pol, fac = cfg.workshop['Polished'], cfg.workshop['Faceted']
-    pol_q = sum(c['Quantity'] for c in pol['Cost'])
-    fac_cost = fac['InputQuantity'] * pol['InputQuantity'] * raw_value + fac['InputQuantity'] * pol_q + sum(c['Quantity'] for c in fac['Cost'])
+    fac_cost = facet_cost_qeq(cfg, raw_value)
     rows = []
     for t in cfg.tiers:
         defense = t['Defense']
         counter = defense * t['CounterRatio']
         energy = math.ceil(counter * cfg.epc)
-        _, _, _, attack_cost = ammo_cost(cfg, defense, 1.0, raw_value)['facetadas']
+        attack_cost = ammo_cost(cfg, defense, 1.0, raw_value)['facetadas'][3]
         for ore in ('Sapphire', 'Amethyst'):
             per_unit = cfg.defense[ore]['Faceted']
             units = math.ceil(counter / per_unit)
             def_cost = units * fac_cost
-            rows.append([f"{t['Slot']} {t['Name']}", defense, f"{t['CounterRatio'] * 100:g}%", f'{counter:.0f}',
-                         f'{energy} ({energy / explore_max:.1f} barras)', f'{ore} facetada x{units}', fmt(def_cost),
-                         fmt(energy * amethyst_value), f'{def_cost / attack_cost * 100:.0f}%'])
+            rows.append([f"{t['Tier']} {t['Name']}", defense, f"{t['CounterRatio'] * 100:g}%", f'{counter:.1f}', f'{energy} ({energy / explore_max:.2f} barras)',
+                         f'{ore} facetada x{units}', fmt(def_cost), fmt(energy * amethyst_value), f'{def_cost / attack_cost * 100:.0f}%'])
     print(table(rows, ['faixa', 'defesa', 'razão', 'contra-ataque total', 'energia se ninguém defender', 'defesa necessária',
                        'custo da defesa (q-eq.)', 'a energia equivale a (q-eq.)', 'custo da defesa / custo de atacar'], md))
-    print('\nLeitura: a faixa leve cabe na barra de exploração (nem precisa de defesa); a média e a difícil custam mais energia do que a barra comporta de uma vez, '
-          'então o jogador defende com gemas (barato perto do custo de atacar) ou divide o ataque em vários dias.')
+    print('\nLeitura: a faixa mais fácil cabe na barra de exploração (nem precisa de defesa); as mais raras custam mais energia do que a barra comporta, '
+          'então o jogador defende com gemas ou divide o ataque em vários dias.')
 
 
 def report_counterattack(cfg, md, raw_value, amethyst_value):
@@ -589,26 +598,83 @@ def report_visit_profiles(cfg, md, explore_options, explore_minutes_per_point, r
     print('\nLeitura: a mineração ativa rende 1 minério por ponto. Para o diário são ~100 por dia, contra ~475 do vagonete de UMA mina: o vagonete pesa muito mais que a energia normal para quem visita pouco.')
 
     per_hour = 60 / explore_minutes_per_point
-    print('\n**Energia de exploração: dias para extrair um depósito inteiro** (estoque = defesa x ' + f'{cfg.stock_per_defense:g}' + f', {cfg.energy_per_extraction} ponto por unidade, 1 ponto a cada {explore_minutes_per_point:g} min):\n' if md else '\nExtracao por perfil:')
+    ores = list(cfg.deposit_ores)
+    print('\n**Energia de exploração: dias para esgotar um depósito inteiro, por minério** (pontos de energia = estoque / unidades por ponto; 1 ponto a cada ' + f'{explore_minutes_per_point:g} min):\n' if md else '\nExtracao por perfil:')
     rows = []
     for mx in explore_options:
         for name, gap in PROFILES:
             per_visit = min(mx, gap * per_hour)
-            per_day = per_visit * 24 / gap / cfg.energy_per_extraction
+            per_day = per_visit * 24 / gap
             row = [mx, name, f'{per_visit:.0f}', f'{per_day:.0f}']
-            for t in cfg.tiers:
-                row.append(f'{t["Defense"] * cfg.stock_per_defense / per_day:.1f}')
+            for ore in ores:
+                points = math.ceil(stock_of(cfg, ore) / cfg.deposit_ores[ore]['UnitsPerEnergy'])
+                row.append(f'{points / per_day:.1f}')
             rows.append(row)
-    print(table(rows, ['teto da barra', 'perfil', 'unidades por visita', 'por dia'] + [f'dias p/ faixa {t["Name"]} ({fmt(t["Defense"] * cfg.stock_per_defense)})' for t in cfg.tiers], md))
+    print(table(rows, ['teto da barra', 'perfil', 'pontos por visita', 'por dia'] + [f'dias p/ {ore} (faixa {cfg.deposit_ores[ore]["Tier"]})' for ore in ores], md))
 
     print('\n**Contra-ataque sem defesa, em barras de exploração** (quebrar a defesa inteira de uma vez, sem gemas defensoras):\n' if md else '\nContra-ataque em barras:')
     rows = []
     for t in cfg.tiers:
         energy = math.ceil(t['Defense'] * t['CounterRatio'] * cfg.epc)
-        rows.append([f"{t['Slot']} {t['Name']}", energy] + [f'{energy / mx:.2f}' for mx in explore_options])
+        rows.append([f"{t['Tier']} {t['Name']}", energy] + [f'{energy / mx:.2f}' for mx in explore_options])
     print(table(rows, ['faixa', 'energia perdida'] + [f'barras com teto {mx}' for mx in explore_options], md))
     print('\nLeitura: o teto da barra decide quanto o jogador extrai por visita. Com 30, o diário extrai 30 por dia; com 72 (um dia cheio de regeneração) aproveita tudo o que acumulou. '
           'O contra-ataque da faixa leve passa a caber folgado na barra maior.')
+
+
+def day_reaching(tl, level):
+    return next((t['day'] for t in tl if t['level'] >= level), None)
+
+
+def report_unlocks(cfg, days, md, raw_value):
+    """Seção 3.7: quando cada perfil libera a oficina e os depósitos (nível do jogador) e quanto custa o primeiro depósito."""
+    print('\n### 3.7 Desbloqueio por nível e o primeiro depósito (início do jogo)\n' if md else '\n-- 3.7 Desbloqueio e primeiro depósito --')
+    print('A oficina e a skill de depósitos exigem um nível mínimo do jogador (`SkillRequirements`), para o jogador montar a renda de quartzo antes de gastar em munição. '
+          'Perfil "misto" (gemas só nas minas 2 e 3), o que mais se parece com um jogador que lapida.')
+    profiles = [('assíduo (4x por dia)', 4), ('diário (1x por dia)', 1), ('a cada 2 dias', 0.5)]
+    runs = []
+    for name, visits in profiles:
+        strategy = Strategy(name, visits, gems=True, craft=True, gem_mines=(2, 3), active_on_gem=False)
+        _, tl = simulate(cfg, strategy, days)
+        runs.append((name, tl))
+
+    reqs = sorted(cfg.skill_requirements, key=lambda r: (r['MinPlayerLevel'], r['Skill'], r['Level']))
+    rows = []
+    for r in reqs:
+        label = f"{r['Skill']} nível {r['Level']}" + (f" (exige {r['RequiresSkill']} {r['RequiresSkillLevel']})" if r.get('RequiresSkill') else '')
+        row = [label, r['MinPlayerLevel']]
+        for _, tl in runs:
+            d = day_reaching(tl, r['MinPlayerLevel'])
+            row.append(f'dia {d}' if d else f'depois do dia {days}')
+        rows.append(row)
+    print(table(rows, ['skill e nível', 'nível do jogador'] + [name for name, _ in runs], md))
+
+    total_points = (cfg.slots_max + cfg.dd_max + cfg.cart_max_level + cfg.workshop_max_level + (max(t['Tier'] for t in cfg.tiers) if cfg.tiers else 0))
+    row = [f'todos os pontos ({total_points})', total_points]
+    for _, tl in runs:
+        d = day_reaching(tl, total_points)
+        row.append(f'dia {d}' if d else f'depois do dia {days}')
+    print('\n**Pontos de habilidade:** as 5 skills somam ' + str(total_points) + ' pontos (1 por nível do jogador).\n' if md else f'\nPontos de habilidade: {total_points} no total.')
+    print(table([row], ['skill e nível', 'nível do jogador'] + [name for name, _ in runs], md))
+
+    if cfg.tiers and cfg.deposit_ores:
+        first_req = next((r for r in cfg.skill_requirements if r['Skill'] == 'Deposits' and r['Level'] == 1), None)
+        level = first_req['MinPlayerLevel'] if first_req else 1
+        tier1 = tier_of(cfg, 1)
+        units, raw, q, tot = ammo_cost(cfg, tier1['Defense'], 1.0, raw_value)['facetadas']
+        print(f'\n**Custo do primeiro depósito** (faixa {tier1["Name"]}, defesa {tier1["Defense"]}, só facetadas de Rubi, elemento neutro): {units} facetadas = {fmt(q)} quartzos + {fmt(raw)} gemas brutas.\n' if md
+              else f'\nPrimeiro deposito: {units} facetadas = {fmt(q)} q + {fmt(raw)} brutas')
+        rows = []
+        for name, tl in runs:
+            d = day_reaching(tl, level)
+            if not d:
+                rows.append([name, f'depois do dia {days}', '-', '-'])
+                continue
+            window = tl[max(0, d - 7):d]
+            income = sum(x['income_q'] for x in window) / len(window)
+            rows.append([name, f'dia {d}', fmt(income), f'{q / income:.1f}' if income else '-'])
+        print(table(rows, ['perfil', f'libera os depósitos (nível {level}) no', 'renda de quartzo/dia (média 7d)', 'dias de renda para o 1º depósito'], md))
+        print('\nLeitura: o custo do primeiro depósito deve caber em poucos dias da renda do perfil quando ele libera os depósitos, sem competir com minas e vagonetes (que já estão de pé pelo nível exigido).')
 
 
 def main():
@@ -617,7 +683,7 @@ def main():
     ap.add_argument('--markdown', action='store_true')
     ap.add_argument('--raw-gem-value', type=float, default=2.5, help='valor hipotético de 1 gema bruta em quartzos (padrão 2,5)')
     ap.add_argument('--amethyst-value', type=float, default=12, help='valor hipotético de 1 ametista (= 1 ponto de energia de exploração), em quartzos')
-    ap.add_argument('--explore-max', type=int, default=30)
+    ap.add_argument('--explore-max', type=int, default=None, help='teto da barra de exploração (padrão: o da configuração)')
     ap.add_argument('--explore-minutes-per-point', type=float, default=20)
     ap.add_argument('--explore-max-options', default='30,72,144', help='tetos da barra de exploração a comparar na seção 3.6')
     ap.add_argument('--config', default=CONFIG)
@@ -625,7 +691,10 @@ def main():
     sys.stdout.reconfigure(encoding='utf-8')
 
     global cfg
-    cfg = Cfg(load_config(a.config))
+    raw_config = load_config(a.config)
+    cfg = Cfg(raw_config)
+    if a.explore_max is None:
+        a.explore_max = raw_config.get('Explore', {}).get('MaxEnergy', 30)
     if a.markdown:
         print(f'# Simulação da economia do Shards\n\nGerado por `Shards/tools/simulate_economy.py` a partir do `appsettings.json` ({a.days} dias).')
     report_static(cfg, a.markdown)
@@ -633,6 +702,7 @@ def main():
     report_capacity(cfg, results, a.markdown)
     report_deposits(cfg, a.markdown, a.raw_gem_value, a.explore_max, a.explore_minutes_per_point / 60, a.amethyst_value)
     report_visit_profiles(cfg, a.markdown, [int(x) for x in a.explore_max_options.split(',')], a.explore_minutes_per_point, a.raw_gem_value, a.amethyst_value)
+    report_unlocks(cfg, a.days, a.markdown, a.raw_gem_value)
 
 
 if __name__ == '__main__':

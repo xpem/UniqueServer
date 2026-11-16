@@ -43,6 +43,9 @@ namespace Shards.Config
 
         /// <summary>Depósitos (minas finitas): oferta semanal, faixas de dificuldade e rotação.</summary>
         public DepositsOptions Deposits { get; set; } = new();
+
+        /// <summary>Pré-requisitos (nível do jogador e outra skill) para subir cada nível de uma skill.</summary>
+        public List<SkillRequirementOptions> SkillRequirements { get; set; } = [];
     }
 
     /// <summary>Energia de exploração. Mesma regra da energia normal (regenera sem perder o resto parcial), com máximo e ritmo próprios.</summary>
@@ -55,29 +58,31 @@ namespace Shards.Config
     }
 
     /// <summary>
-    /// Depósitos. A semana começa na segunda-feira, na hora de virada das diárias (Daily.ResetHourUtc). Cada semana o jogador recebe
-    /// uma oferta por faixa (Tiers). Um depósito intocado expira no fim da semana; um já atacado persiste até se esgotar.
+    /// Depósitos (minas finitas). A semana começa em WeekStartDay, na hora de virada das diárias (Daily.ResetHourUtc). Cada semana o
+    /// jogador recebe Slots ofertas, cada uma de um minério sorteado entre os que a skill Deposits já libera (Ores[].Deposit.Tier).
+    /// A defesa vem da raridade do minério (Tiers); o estoque, do valor dele. Um depósito intocado expira no fim da semana;
+    /// um já atacado persiste até se esgotar.
     /// </summary>
     public class DepositsOptions
     {
-        /// <summary>Nível mínimo da skill Workshop para receber depósitos.</summary>
-        public int UnlockWorkshopLevel { get; set; } = 1;
+        /// <summary>Dia em que a semana (e a oferta) recomeça. A hora é a das diárias.</summary>
+        public DayOfWeek WeekStartDay { get; set; } = DayOfWeek.Saturday;
+
+        /// <summary>Quantas ofertas por semana (slots de 1 a N).</summary>
+        public int Slots { get; set; } = 3;
 
         /// <summary>Máximo de depósitos já atacados (abertos) ao mesmo tempo. Quem recusa é o ataque; aqui só o limite.</summary>
         public int MaxOpen { get; set; } = 3;
 
-        /// <summary>Estoque inicial = defesa sorteada x este valor (mina mais difícil, mais rica).</summary>
-        public double StockPerDefense { get; set; } = 2.5;
+        /// <summary>Valor do prêmio (quartzo-equivalente) por ponto de defesa. Estoque em unidades = defesa x este valor / valor do minério.</summary>
+        public double PrizePerDefense { get; set; } = 40;
 
         /// <summary>Máximo de pilhas distintas (minério + estágio) por lista (atacantes e defensores) numa chamada de ataque.</summary>
         public int MaxAttackStacks { get; set; } = 10;
 
-        /// <summary>Energia de exploração gasta por unidade extraída (cada unidade sorteia a tabela de drop da faixa).</summary>
-        public int EnergyPerExtraction { get; set; } = 1;
-
         public DepositRerollOptions Reroll { get; set; } = new();
 
-        /// <summary>Uma faixa por slot, de 1 a N (leve, média, difícil).</summary>
+        /// <summary>Faixas de dificuldade por raridade do minério (Tier 1 a N). O nível da skill Deposits libera as faixas.</summary>
         public List<DepositTierOptions> Tiers { get; set; } = [];
     }
 
@@ -94,10 +99,11 @@ namespace Shards.Config
         public int CostMultiplier { get; set; } = 2;
     }
 
-    /// <summary>Uma faixa de dificuldade: defesa (sorteada em Defense +- DefenseVariance) e a tabela do que o depósito rende.</summary>
+    /// <summary>Uma faixa de dificuldade (raridade): a defesa dos depósitos de minérios desta raridade e o contra-ataque deles.</summary>
     public class DepositTierOptions
     {
-        public int Slot { get; set; }
+        /// <summary>Raridade, de 1 a N. O nível da skill Deposits libera as faixas até este número.</summary>
+        public int Tier { get; set; }
 
         public string Name { get; set; } = "";
 
@@ -108,12 +114,43 @@ namespace Shards.Config
 
         /// <summary>
         /// Contra-ataque do depósito por ponto de dano causado (0,05 = 5%). O que as gemas de defesa não absorvem
-        /// tira energia de exploração (Combat.EnergyPerCounterPoint). Cresce nas faixas mais difíceis.
+        /// tira energia de exploração (Combat.EnergyPerCounterPoint). Cresce nas faixas mais raras.
         /// </summary>
         public double CounterRatio { get; set; }
+    }
 
-        /// <summary>Tabela de drop da extração (pesos normalizados pela soma). Quartzo e moeda não entram.</summary>
-        public List<DropOptions> Drops { get; set; } = [];
+    /// <summary>
+    /// Como um minério aparece como depósito: raridade (Tier), peso do sorteio, valor (quartzo-equivalente, base do estoque),
+    /// unidades extraídas por ponto de energia de exploração (o prêmio por energia fica parecido entre minérios) e XP por ponto de energia.
+    /// </summary>
+    public class OreDepositOptions
+    {
+        public int Tier { get; set; }
+
+        public double Weight { get; set; }
+
+        public double Value { get; set; }
+
+        public int UnitsPerEnergy { get; set; } = 1;
+
+        public int XpPerEnergy { get; set; } = 1;
+    }
+
+    /// <summary>
+    /// Pré-requisito para subir uma skill ao nível Level: nível mínimo do jogador e, opcionalmente, outra skill num nível mínimo.
+    /// Skill ou nível sem entrada aqui não tem pré-requisito.
+    /// </summary>
+    public class SkillRequirementOptions
+    {
+        public SkillType Skill { get; set; }
+
+        public int Level { get; set; }
+
+        public int MinPlayerLevel { get; set; }
+
+        public SkillType? RequiresSkill { get; set; }
+
+        public int RequiresSkillLevel { get; set; }
     }
 
     public class EnergyOptions
@@ -264,6 +301,9 @@ namespace Shards.Config
 
         /// <summary>Defesa por estágio (Polished e Faceted): quanto a gema absorve do contra-ataque. Gema bruta (Raw) não defende.</summary>
         public Dictionary<ItemStage, int> Defense { get; set; } = new();
+
+        /// <summary>Como o minério aparece em depósitos; nulo se não aparece (quartzo, a moeda).</summary>
+        public OreDepositOptions? Deposit { get; set; }
     }
 
     /// <summary>

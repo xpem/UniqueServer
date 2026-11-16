@@ -85,8 +85,11 @@ namespace Shards.Rules
 
         #region Vagonete
 
-        /// <summary>Minérios acumulados no vagonete: min(capacidade, minutos * taxa), arredondado para baixo.</summary>
-        public int CartAmount(int capacity, double oresPerMinute, DateTime lastCollectionUtc)
+        /// <summary>
+        /// Produção automática acumulada: min(espaço livre, minutos * taxa), arredondado para baixo. O espaço livre é a capacidade
+        /// menos o minério já guardado da mineração ativa (<paramref name="stored"/>), então o tempo com o vagonete cheio não rende.
+        /// </summary>
+        public int AutoCartAmount(int capacity, double oresPerMinute, DateTime lastCollectionUtc, int stored = 0)
         {
             double minutes = (UtcNow - lastCollectionUtc).TotalMinutes;
             if (minutes <= 0 || oresPerMinute <= 0) return 0;
@@ -94,12 +97,23 @@ namespace Shards.Rules
             // pequena tolerância para não perder 1 minério por erro de ponto flutuante (ex.: 100 * 0.33)
             double generated = Math.Floor(minutes * oresPerMinute + 1e-9);
 
-            return (int)Math.Min(capacity, generated);
+            return (int)Math.Min(Math.Max(0, capacity - stored), generated);
         }
 
-        /// <summary>Instante em que o vagonete enche; null se a mina não gera minérios.</summary>
-        public DateTime? CartFullAtUtc(int capacity, double oresPerMinute, DateTime lastCollectionUtc) =>
-            oresPerMinute <= 0 ? null : lastCollectionUtc.AddMinutes(capacity / oresPerMinute);
+        /// <summary>
+        /// Minérios no vagonete: guardados da mineração ativa + produção automática. O automático respeita a capacidade, mas
+        /// o guardado pode passar dela (o extra do drop em dobro não ocupa espaço).
+        /// </summary>
+        public int CartAmount(int capacity, double oresPerMinute, DateTime lastCollectionUtc, int stored = 0) =>
+            stored + AutoCartAmount(capacity, oresPerMinute, lastCollectionUtc, stored);
+
+        /// <summary>Espaço livre no vagonete para novas minerações ativas (1 por mineração); nunca negativo.</summary>
+        public int CartSpace(int capacity, double oresPerMinute, DateTime lastCollectionUtc, int stored = 0) =>
+            Math.Max(0, capacity - CartAmount(capacity, oresPerMinute, lastCollectionUtc, stored));
+
+        /// <summary>Instante em que o vagonete enche (a produção automática completa o espaço que o guardado deixou); null se a mina não gera minérios.</summary>
+        public DateTime? CartFullAtUtc(int capacity, double oresPerMinute, DateTime lastCollectionUtc, int stored = 0) =>
+            oresPerMinute <= 0 ? null : lastCollectionUtc.AddMinutes(Math.Max(0, capacity - stored) / oresPerMinute);
 
         #endregion
 
@@ -164,19 +178,46 @@ namespace Shards.Rules
         #region Depósitos
 
         /// <summary>
-        /// Semana do jogo atual: a segunda-feira da semana a que o DailyDay pertence. Vira na segunda, na mesma hora das diárias
-        /// (domingo 02:59 UTC ainda é a semana anterior com reset às 03:00 UTC).
+        /// Semana do jogo atual: o dia de início da semana (Deposits.WeekStartDay, sábado) da semana a que o DailyDay pertence.
+        /// Vira na hora das diárias (com reset às 03:00 UTC, sábado 02:59 UTC ainda é a semana anterior).
         /// </summary>
         public DateOnly GameWeek => WeekOf(DailyDay);
 
-        /// <summary>Segunda-feira da semana de um dia do jogo.</summary>
-        public static DateOnly WeekOf(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
+        /// <summary>Dia de início da semana (Deposits.WeekStartDay) em que um dia do jogo cai.</summary>
+        public DateOnly WeekOf(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek - (int)_balance.Deposits.WeekStartDay + 7) % 7));
 
-        /// <summary>Instante da próxima virada de semana (a próxima segunda-feira, na hora de reset das diárias).</summary>
+        /// <summary>Instante da próxima virada de semana (o próximo dia de início, na hora de reset das diárias).</summary>
         public DateTime NextWeekResetUtc =>
             DateTime.SpecifyKind(GameWeek.AddDays(7).ToDateTime(TimeOnly.MinValue).AddHours(_balance.Daily.ResetHourUtc), DateTimeKind.Utc);
 
-        public DepositTierOptions? FindTier(int slot) => _balance.Deposits.Tiers.FirstOrDefault(t => t.Slot == slot);
+        /// <summary>Faixa de dificuldade pela raridade (Tier).</summary>
+        public DepositTierOptions? FindTier(int tier) => _balance.Deposits.Tiers.FirstOrDefault(t => t.Tier == tier);
+
+        /// <summary>Como o minério aparece em depósitos; nulo se não aparece (quartzo).</summary>
+        public OreDepositOptions? DepositOf(OreType ore) => FindOre(ore)?.Deposit;
+
+        /// <summary>A faixa de um depósito, pela raridade do minério dele.</summary>
+        public DepositTierOptions? TierOf(DepositDTO deposit) => DepositOf(deposit.Ore) is { } d ? FindTier(d.Tier) : null;
+
+        /// <summary>Minérios que podem aparecer em ofertas para quem tem a skill Deposits neste nível (raridade até o nível).</summary>
+        public IReadOnlyList<OreOptions> DepositOres(int maxTier) =>
+            _balance.Ores.Where(o => o.Deposit is { } d && d.Tier <= maxTier).ToList();
+
+        /// <summary>Estoque inicial, em unidades do minério: defesa x PrizePerDefense / valor do minério (no mínimo 1).</summary>
+        public int StockFor(OreType ore, int defense)
+        {
+            OreDepositOptions deposit = DepositOf(ore) ?? throw new KeyNotFoundException($"{ore} não aparece em depósitos.");
+            return Math.Max(1, (int)Math.Round(defense * _balance.Deposits.PrizePerDefense / deposit.Value, MidpointRounding.AwayFromZero));
+        }
+
+        /// <summary>O jogador atende o pré-requisito (nível mínimo e, se houver, a outra skill no nível exigido)?</summary>
+        public static bool RequirementMet(SkillRequirementOptions requirement, int playerLevel, IReadOnlyDictionary<SkillType, int> skillLevels) =>
+            playerLevel >= requirement.MinPlayerLevel
+            && (requirement.RequiresSkill is not { } required || skillLevels.GetValueOrDefault(required) >= requirement.RequiresSkillLevel);
+
+        /// <summary>Pré-requisito para subir a skill ao nível informado; nulo se não houver.</summary>
+        public SkillRequirementOptions? RequirementFor(SkillType skill, int level) =>
+            _balance.SkillRequirements.FirstOrDefault(r => r.Skill == skill && r.Level == level);
 
         /// <summary>
         /// Custo da próxima troca, dado quantas já foram feitas na semana (somando todos os slots).
@@ -240,6 +281,7 @@ namespace Shards.Rules
             Model.DTO.SkillType.MineSlots => _balance.MineSlots.MaxLevel,
             Model.DTO.SkillType.CartCapacity => _balance.CartUpgrades.Select(u => u.Level).DefaultIfEmpty(0).Max(),
             Model.DTO.SkillType.Workshop => _balance.Workshop.Select(s => s.Level).DefaultIfEmpty(0).Max(),
+            Model.DTO.SkillType.Deposits => _balance.Deposits.Tiers.Select(t => t.Tier).DefaultIfEmpty(0).Max(),
             _ => 0,
         };
 

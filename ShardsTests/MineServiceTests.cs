@@ -45,6 +45,36 @@ namespace ShardsTests
             await Missions.ClaimAsync(uid, "FirstPickaxe");
         }
 
+        /// <summary>
+        /// Atalho de teste: marca como resgatadas todas as missões da cadeia ANTES da missão alvo e deixa a alvo com o status dado
+        /// (ativa, por padrão), sem percorrer o jogo. Para testar uma missão do meio da cadeia sem depender da ordem do catálogo.
+        /// </summary>
+        protected async Task SeedChainAsync(MissionType target, MissionStatus status = MissionStatus.Active, int uid = 7)
+        {
+            await using var ctx = Db.CreateDbContext();
+            var player = await ctx.Player.SingleAsync(p => p.UserId == uid);
+            var rows = await ctx.PlayerMission.Where(m => m.PlayerId == player.Id).ToListAsync();
+
+            foreach (var definition in Shards.Rules.MissionCatalog.All)
+            {
+                var row = rows.FirstOrDefault(m => m.MissionType == definition.Type);
+                bool isTarget = definition.Type == target;
+                var wanted = isTarget ? status : MissionStatus.Claimed;
+
+                if (row is null)
+                {
+                    row = new PlayerMissionDTO { PlayerId = player.Id, MissionType = definition.Type };
+                    ctx.PlayerMission.Add(row);
+                }
+
+                row.Status = wanted;
+                row.Progress = wanted == MissionStatus.Active ? 0 : definition.Goal;
+                if (isTarget) break;
+            }
+
+            await ctx.SaveChangesAsync();
+        }
+
         /// <summary>Cria o jogador pelo serviço (Mina 1 e Missão 1) e ajusta a energia.</summary>
         protected async Task<int> SeedPlayerAsync(int uid = 7, int? energy = null, DateTime? lastEnergyUpdate = null)
         {
@@ -102,7 +132,8 @@ namespace ShardsTests
             Assert.AreEqual(99, res.Player.Energy);
             Assert.AreEqual(Start.AddSeconds(216), res.Player.NextEnergyAtUtc, "gastar com a energia cheia recomeça a contagem agora");
             Assert.AreEqual(216, res.Player.SecondsPerEnergy, "as respostas das ações também trazem o intervalo");
-            Assert.AreEqual(1, await InventoryOf(OreType.Quartz));
+            Assert.AreEqual(0, await InventoryOf(OreType.Quartz), "o drop vai para o vagonete, não para o inventário");
+            Assert.AreEqual(1, res.Cart.CartAmount);
         }
 
         [TestMethod]
@@ -116,7 +147,8 @@ namespace ShardsTests
             Assert.AreEqual(10, res.Drops.Single().Quantity);
             Assert.AreEqual(10, res.XpGained);
             Assert.AreEqual(90, res.Player.Energy);
-            Assert.AreEqual(10, await InventoryOf(OreType.Quartz));
+            Assert.AreEqual(10, res.Cart.CartAmount);
+            Assert.AreEqual(0, await InventoryOf(OreType.Quartz));
         }
 
         [TestMethod]
@@ -128,7 +160,7 @@ namespace ShardsTests
             var res = await Mines.MineAsync(7, 1, 100);
 
             Assert.AreEqual(0, res.Player.Energy);
-            Assert.AreEqual(100, await InventoryOf(OreType.Quartz));
+            Assert.AreEqual(100, res.Cart.CartAmount, "100 minerações enchem o vagonete de 100");
         }
 
         [TestMethod]
@@ -238,6 +270,7 @@ namespace ShardsTests
 
             await Mines.MineAsync(7, 1, 3);
             await Mines.MineAsync(7, 1, 4);
+            await Mines.CollectCartAsync(7, 1);
 
             Assert.AreEqual(7, await InventoryOf(OreType.Quartz));
             await using var ctx = Db.CreateDbContext();

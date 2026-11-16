@@ -230,10 +230,10 @@ namespace ShardsTests
 
             var res = await Missions.ClaimAsync(7, "OperationalExpansion");
 
-            Assert.AreEqual(2, res.Missions.Count, "a missão resgatada e a Primeira Gema");
+            Assert.AreEqual(2, res.Missions.Count, "a missão resgatada e o Treinamento de Vagonete");
             Assert.AreEqual(MissionStatus.Claimed, res.Missions.Single(m => m.Type == MissionType.OperationalExpansion).Status);
-            Assert.AreEqual(MissionStatus.Active, res.Missions.Single(m => m.Type == MissionType.FirstGem).Status);
-            Assert.AreEqual(MissionType.FirstGem, (await Players.GetStateAsync(7)).Missions.Single().Type);
+            Assert.AreEqual(MissionStatus.Active, res.Missions.Single(m => m.Type == MissionType.CartTraining).Status);
+            Assert.AreEqual(MissionType.CartTraining, (await Players.GetStateAsync(7)).Missions.Single().Type);
         }
 
         [TestMethod]
@@ -344,7 +344,7 @@ namespace ShardsTests
             var cart1 = (await Players.GetStateAsync(7)).Mines.Single(m => m.MineNumber == 1);
 
             Assert.AreEqual(1, mined.Drops.Single().Quantity);
-            Assert.AreEqual(3, collected.Total);
+            Assert.AreEqual(4, collected.Total, "3 da produção automática + 1 minerado");
             Assert.AreEqual(3, cart1.CartAmount, "a Mina 1 continua acumulando por conta própria");
         }
 
@@ -360,7 +360,7 @@ namespace ShardsTests
 
             var state = await Players.GetStateAsync(7);
             Assert.AreEqual(3, state.NextMine!.MineNumber);
-            Assert.AreEqual(600, state.NextMine.Cost.Single().Quantity);
+            Assert.AreEqual(300, state.NextMine.Cost.Single().Quantity);
             Assert.IsFalse(state.NextMine.HasSlot, "o único espaço já foi usado pela Mina 2");
             Assert.AreEqual(2, state.Mines.Count);
         }
@@ -406,7 +406,7 @@ namespace ShardsTests
             state = await Players.GetStateAsync(7);
             Assert.AreEqual(2, state.Mines.Count);
             Assert.AreEqual(3, state.NextMine!.MineNumber, "a Mina 3 é a próxima, mas sem espaço livre");
-            Assert.AreEqual(MissionType.FirstGem, state.Missions.Single().Type, "depois da Mina 2, o próximo objetivo é a primeira gema");
+            Assert.AreEqual(MissionType.CartTraining, state.Missions.Single().Type, "depois da Mina 2, o próximo objetivo é o vagonete");
         }
     }
 }

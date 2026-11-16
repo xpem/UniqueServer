@@ -71,6 +71,7 @@ namespace ShardsTests
             Random.Value = 0.0;
 
             await Mines.MineAsync(7, 1, 3);
+            await Mines.CollectCartAsync(7, 1);
 
             await using var ctx = Db.CreateDbContext();
             var rows = await ctx.InventoryItem.ToListAsync();

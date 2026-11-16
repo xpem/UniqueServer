@@ -157,6 +157,13 @@ namespace ShardsTests
             await ctx.SaveChangesAsync();
         }
 
+        private async Task SetPlayerLevelAsync(int level, int uid = 7)
+        {
+            await using var ctx = Db.CreateDbContext();
+            (await ctx.Player.SingleAsync(p => p.UserId == uid)).Level = level;
+            await ctx.SaveChangesAsync();
+        }
+
         private static void AssertCompleted(IEnumerable<MissionRes> missions, MissionType type) =>
             Assert.AreEqual(MissionStatus.Completed, missions.Single(m => m.Type == type).Status, type.ToString());
 
@@ -181,6 +188,7 @@ namespace ShardsTests
             await SeedPlayerAsync();
             await ActivateAsync(MissionType.OpenWorkshop);
             await GivePointsAsync(1);
+            await SetPlayerLevelAsync(Balance.SkillRequirements.Single(r => r.Skill == SkillType.Workshop && r.Level == 1).MinPlayerLevel);
 
             var res = await Skills.DistributeAsync(7, "Workshop");
 
@@ -275,7 +283,7 @@ namespace ShardsTests
             await ActivateAsync(MissionType.FacetBatch);
             await SetSkillAsync(SkillType.Workshop, 2);
             await GiveStagedAsync(OreType.Sapphire, ItemStage.Polished, 15);
-            await GiveOresAsync(OreType.Quartz, 2000);
+            await GiveOresAsync(OreType.Quartz, 5 * 625);
 
             var res = await Workshop.CraftAsync(7, "Sapphire", "Faceted", 5);
 
@@ -292,7 +300,7 @@ namespace ShardsTests
             await GiveStagedAsync(OreType.Ruby, ItemStage.Faceted, 1);
             await GiveStagedAsync(OreType.Sapphire, ItemStage.Faceted, 1);
             await GiveStagedAsync(OreType.Emerald, ItemStage.Polished, 3);
-            await GiveOresAsync(OreType.Quartz, 400);
+            await GiveOresAsync(OreType.Quartz, 625);
 
             var res = await Workshop.CraftAsync(7, "Emerald", "Faceted", 1);
 
@@ -300,7 +308,7 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        public async Task Collector_CompletesWhenMiningBringsTheLastGem()
+        public async Task Collector_DoesNotCompleteOnMining_OnlyWhenTheGemReachesTheInventory()
         {
             await SeedPlayerAsync();
             await ActivateAsync(MissionType.Collector);
@@ -309,9 +317,11 @@ namespace ShardsTests
             await SetProductionDirectAsync(1, OreType.Emerald);
             Random.Value = 0.0; // primeiro item da tabela: a Esmeralda
 
-            var res = await Mines.MineAsync(7, 1, 1);
+            var mined = await Mines.MineAsync(7, 1, 1);
+            Assert.IsFalse(mined.Missions.Any(m => m.Type == MissionType.Collector), "a esmeralda ainda está no vagonete");
 
-            AssertCompleted(res.Missions, MissionType.Collector);
+            var collected = await Mines.CollectCartAsync(7, 1);
+            AssertCompleted(collected.Missions, MissionType.Collector);
         }
 
         [TestMethod]
@@ -388,7 +398,7 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        public async Task ClaimingFirstGem_UnlocksCartTraining_AlreadyCompletedWhenTheSkillIsThere()
+        public async Task ClaimingFirstGem_UnlocksDiversification_AlreadyCompletedWhenTwoGemMinesExist()
         {
             await SeedPlayerAsync();
             await ActivateAsync(MissionType.FirstGem);
@@ -397,39 +407,40 @@ namespace ShardsTests
                 (await ctx.PlayerMission.SingleAsync(m => m.MissionType == MissionType.FirstGem)).Status = MissionStatus.Completed;
                 await ctx.SaveChangesAsync();
             }
-            await SetSkillAsync(SkillType.CartCapacity, 1);
+            await AddMineAsync(2, OreType.Ruby);
+            await SetProductionDirectAsync(1, OreType.Sapphire);
 
             var res = await Missions.ClaimAsync(7, "FirstGem");
 
-            AssertCompleted(res.Missions, MissionType.CartTraining);
+            AssertCompleted(res.Missions, MissionType.Diversification);
         }
 
         [TestMethod]
-        public async Task ClaimingFirstPolish_UnlocksFirstFacet_AlreadyCompletedWhenAFacetedGemExists()
+        public async Task ClaimingPolishBatch_UnlocksFirstFacet_AlreadyCompletedWhenAFacetedGemExists()
         {
             await SeedPlayerAsync();
-            await ActivateAsync(MissionType.FirstPolish);
+            await ActivateAsync(MissionType.PolishBatch);
             await using (var ctx = Db.CreateDbContext())
             {
-                (await ctx.PlayerMission.SingleAsync(m => m.MissionType == MissionType.FirstPolish)).Status = MissionStatus.Completed;
+                (await ctx.PlayerMission.SingleAsync(m => m.MissionType == MissionType.PolishBatch)).Status = MissionStatus.Completed;
                 await ctx.SaveChangesAsync();
             }
             await GiveStagedAsync(OreType.Ruby, ItemStage.Faceted, 1);
 
-            var res = await Missions.ClaimAsync(7, "FirstPolish");
+            var res = await Missions.ClaimAsync(7, "PolishBatch");
 
             AssertCompleted(res.Missions, MissionType.FirstFacet);
         }
 
         [TestMethod]
-        public async Task State_CreatesTheNewMissionsForPlayersWhoAlreadyClaimedFirstGem()
+        public async Task State_CreatesTheNextMission_ForPlayersWhoAlreadyClaimedTheMineExpansion()
         {
             await SeedPlayerAsync();
             await using (var ctx = Db.CreateDbContext())
             {
                 var player = await ctx.Player.SingleAsync();
                 ctx.PlayerMission.RemoveRange(await ctx.PlayerMission.ToListAsync());
-                foreach (var type in new[] { MissionType.FirstPickaxe, MissionType.Specialization, MissionType.OperationalExpansion, MissionType.FirstGem })
+                foreach (var type in new[] { MissionType.FirstPickaxe, MissionType.Specialization, MissionType.OperationalExpansion })
                     ctx.PlayerMission.Add(new PlayerMissionDTO { PlayerId = player.Id, MissionType = type, Status = MissionStatus.Claimed });
                 await ctx.SaveChangesAsync();
             }

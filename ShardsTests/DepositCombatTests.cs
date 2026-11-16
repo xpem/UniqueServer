@@ -12,14 +12,15 @@ namespace ShardsTests
     [TestClass]
     public class DepositCombatRulesTests : GameRulesTestBase
     {
-        private DepositDTO Deposit(Element element, int defense, int slot = 1) => new()
+        // a raridade (e o contra-ataque) vêm do minério do depósito; o elemento é uma coluna própria, fixada nos testes
+        private DepositDTO Deposit(Element element, int defense, OreType ore = OreType.Ruby) => new()
         {
-            PlayerId = 1, Slot = slot, WeekStart = new DateOnly(2026, 10, 5), Element = element,
+            PlayerId = 1, Slot = 1, Ore = ore, WeekStart = new DateOnly(2026, 10, 3), Element = element,
             DefenseMax = defense, DefenseCurrent = defense, StockMax = 100, StockRemaining = 100, CreatedAt = Start,
         };
 
         private AttackOutcome Resolve(DepositDTO deposit, GemStack[] attackers, params GemStack[] defenders) =>
-            DepositCombat.Resolve(Rules, deposit, Rules.FindTier(deposit.Slot)!, attackers, defenders);
+            DepositCombat.Resolve(Rules, deposit, Rules.TierOf(deposit)!, attackers, defenders);
 
         private static GemStack Stack(OreType ore, ItemStage stage, int quantity) => new(ore, stage, quantity);
 
@@ -27,7 +28,7 @@ namespace ShardsTests
         public void AppSettings_CombatNumbers_MatchTheDecisions()
         {
             Assert.AreEqual(3, Balance.Combat.EnergyPerCounterPoint, 1e-9);
-            CollectionAssert.AreEqual(new[] { 0.05, 0.1, 0.2 }, Balance.Deposits.Tiers.OrderBy(t => t.Slot).Select(t => t.CounterRatio).ToArray());
+            CollectionAssert.AreEqual(new[] { 0.05, 0.1, 0.2 }, Balance.Deposits.Tiers.OrderBy(t => t.Tier).Select(t => t.CounterRatio).ToArray());
             Assert.AreEqual(10, Balance.Deposits.MaxAttackStacks);
         }
 
@@ -110,12 +111,12 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        [DataRow(1, 5.0, 15)]
-        [DataRow(2, 10.0, 30)]
-        [DataRow(3, 20.0, 60)]
-        public void Counter_IsProportionalToTheDamage_AndPerTier(int slot, double counter, int energy)
+        [DataRow(OreType.Ruby, 5.0, 15)]
+        [DataRow(OreType.Emerald, 10.0, 30)]
+        [DataRow(OreType.Amethyst, 20.0, 60)]
+        public void Counter_IsProportionalToTheDamage_AndPerRarity(OreType ore, double counter, int energy)
         {
-            var outcome = Resolve(Deposit(Element.Fire, 100, slot), [Stack(OreType.Ruby, ItemStage.Faceted, 10)]);
+            var outcome = Resolve(Deposit(Element.Fire, 100, ore), [Stack(OreType.Ruby, ItemStage.Faceted, 10)]);
 
             Assert.AreEqual(counter, outcome.CounterAttack, 1e-9);
             Assert.AreEqual(counter, outcome.Unabsorbed, 1e-9, "sem defensores nada é absorvido");
@@ -183,7 +184,7 @@ namespace ShardsTests
         {
             Balance.Combat.Effectiveness.First(e => e.Attacker == Element.Fire && e.Defender == Element.Wind).Multiplier = 0;
 
-            var outcome = Resolve(Deposit(Element.Fire, 800, 3), [Stack(OreType.Ruby, ItemStage.Faceted, 30)], Stack(OreType.Emerald, ItemStage.Polished, 5));
+            var outcome = Resolve(Deposit(Element.Fire, 800, OreType.Amethyst), [Stack(OreType.Ruby, ItemStage.Faceted, 30)], Stack(OreType.Emerald, ItemStage.Polished, 5));
 
             Assert.AreEqual(1, outcome.DefendersUsed.Single().Quantity);
             Assert.AreEqual(0, outcome.EnergyCost);
@@ -244,11 +245,12 @@ namespace ShardsTests
         private static AttackDepositReq Attack(GemStackReq[] attackers, GemStackReq[]? defenders = null, bool preview = false) =>
             new() { Attackers = [.. attackers], Defenders = defenders is null ? null : [.. defenders], Preview = preview };
 
-        private async Task SetWorkshopAsync(int level, int uid = 7)
+        /// <summary>Libera os depósitos: a skill Deposits no nível 3 (todas as raridades), direto no banco, sem gastar pontos.</summary>
+        private async Task UnlockDepositsAsync(int uid = 7)
         {
             await using var ctx = Db.CreateDbContext();
             var player = await ctx.Player.SingleAsync(p => p.UserId == uid);
-            ctx.PlayerSkill.Add(new PlayerSkillDTO { PlayerId = player.Id, SkillType = SkillType.Workshop, Level = level });
+            ctx.PlayerSkill.Add(new PlayerSkillDTO { PlayerId = player.Id, SkillType = SkillType.Deposits, Level = 3 });
             await ctx.SaveChangesAsync();
         }
 
@@ -271,12 +273,12 @@ namespace ShardsTests
         }
 
         /// <summary>Cria as ofertas e fixa elemento e defesa de um slot, para o cálculo ser previsível nos testes.</summary>
-        private async Task<int> SeedDepositAsync(int slot = 1, Element element = Element.Fire, int defense = 100, int uid = 7)
+        private async Task<int> SeedDepositAsync(int slot = 1, Element element = Element.Fire, int defense = 100, int uid = 7, OreType ore = OreType.Ruby)
         {
             await SeedPlayerAsync(uid);
-            await SetWorkshopAsync(1, uid);
+            await UnlockDepositsAsync(uid);
             var id = (await Players.GetStateAsync(uid)).Deposits!.Items.Single(i => i.Slot == slot).Id;
-            await UpdateDepositAsync(id, d => { d.Element = element; d.DefenseMax = defense; d.DefenseCurrent = defense; });
+            await UpdateDepositAsync(id, d => { d.Ore = ore; d.Element = element; d.DefenseMax = defense; d.DefenseCurrent = defense; });
             return id;
         }
 
@@ -516,7 +518,7 @@ namespace ShardsTests
             Balance.Deposits.MaxOpen = 1;
             int light = await SeedDepositAsync(slot: 1);
             int medium = (await Players.GetStateAsync(7)).Deposits!.Items.Single(i => i.Slot == 2).Id;
-            await UpdateDepositAsync(medium, d => { d.Element = Element.Fire; d.DefenseMax = 400; d.DefenseCurrent = 400; });
+            await UpdateDepositAsync(medium, d => { d.Ore = OreType.Ruby; d.Element = Element.Fire; d.DefenseMax = 400; d.DefenseCurrent = 400; });
             await GiveStagedAsync(OreType.Ruby, ItemStage.Polished, 100);
 
             await Deposits.AttackAsync(7, light, Attack([Req("Ruby", "Polished", 10)]));
@@ -640,12 +642,12 @@ namespace ShardsTests
         public async Task State_ShowsCanAttackCounterRatioAndTheEnergyConversion()
         {
             await SeedPlayerAsync();
-            await SetWorkshopAsync(1);
+            await UnlockDepositsAsync();
 
             var state = await Players.GetStateAsync(7);
 
             Assert.AreEqual(3, state.Combat.EnergyPerCounterPoint, 1e-9);
-            CollectionAssert.AreEqual(new[] { 0.05, 0.1, 0.2 }, state.Deposits!.Items.Select(i => i.CounterRatio).ToArray());
+            Assert.IsTrue(state.Deposits!.Items.All(i => i.CounterRatio == Balance.Deposits.Tiers.Single(t => t.Tier == i.Rarity).CounterRatio), "o contra-ataque vem da raridade do minério");
             Assert.IsTrue(state.Deposits.Items.All(i => i.CanAttack));
         }
 

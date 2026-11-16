@@ -31,7 +31,7 @@ namespace ShardsTests
             Assert.AreEqual(1, Balance.MineSlots.BaseSlots);
             Assert.AreEqual(4, Balance.MineSlots.MaxLevel);
 
-            int[] expected = [200, 600, 1800, 5000];
+            int[] expected = [200, 300, 700, 1500];
             for (int i = 0; i < expected.Length; i++)
             {
                 var cost = Rules.GetMine(i + 2).UnlockCost.Single();
@@ -139,9 +139,9 @@ namespace ShardsTests
         {
             await SeedPlayerAsync();
             await GrantMineSlotAsync(levels: 4);
-            await GiveOresAsync(OreType.Quartz, 200 + 600 + 1800 + 5000 + 7);
+            await GiveOresAsync(OreType.Quartz, 200 + 300 + 700 + 1500 + 7);
 
-            int[] costs = [200, 600, 1800, 5000];
+            int[] costs = [200, 300, 700, 1500];
             for (int i = 0; i < costs.Length; i++)
             {
                 int before = await InventoryOf(OreType.Quartz);
@@ -187,7 +187,7 @@ namespace ShardsTests
                 ctx.PlayerSkill.RemoveRange(ctx.PlayerSkill);
                 await ctx.SaveChangesAsync();
             }
-            await GiveOresAsync(OreType.Quartz, 600);
+            await GiveOresAsync(OreType.Quartz, 300);
 
             var state = await Players.GetStateAsync(7);
 

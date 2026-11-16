@@ -31,16 +31,30 @@ namespace Shards.Service
         }
 
         /// <summary>Todas as skills do jogo, com nível 0 para as que o jogador ainda não tem.</summary>
-        public List<SkillRes> ToSkillsRes(IEnumerable<PlayerSkillDTO> skills)
+        public List<SkillRes> ToSkillsRes(IEnumerable<PlayerSkillDTO> skills, PlayerDTO player)
         {
             Dictionary<SkillType, int> owned = skills.ToDictionary(s => s.SkillType, s => s.Level);
 
             return Enum.GetValues<SkillType>()
-                .Select(type => new SkillRes
+                .Select(type =>
                 {
-                    Type = type,
-                    Level = owned.GetValueOrDefault(type),
-                    MaxLevel = rules.MaxSkillLevel(type),
+                    int level = owned.GetValueOrDefault(type);
+                    int max = rules.MaxSkillLevel(type);
+                    SkillRequirementOptions? next = level < max ? rules.RequirementFor(type, level + 1) : null;
+
+                    return new SkillRes
+                    {
+                        Type = type,
+                        Level = level,
+                        MaxLevel = max,
+                        NextRequirement = next is null ? null : new SkillRequirementRes
+                        {
+                            MinPlayerLevel = next.MinPlayerLevel,
+                            RequiresSkill = next.RequiresSkill,
+                            RequiresSkillLevel = next.RequiresSkillLevel,
+                            Met = GameRules.RequirementMet(next, player.Level, owned),
+                        },
+                    };
                 })
                 .ToList();
         }
@@ -74,8 +88,8 @@ namespace Shards.Service
             Production = mine.ProductionType,
             CartLevel = mine.CartLevel,
             CartCapacity = mine.CartCapacity,
-            CartAmount = rules.CartAmount(mine.CartCapacity, mine.OresPerMinute, mine.LastCartCollectionUtc),
-            CartFullAtUtc = rules.CartFullAtUtc(mine.CartCapacity, mine.OresPerMinute, mine.LastCartCollectionUtc),
+            CartAmount = rules.CartAmount(mine.CartCapacity, mine.OresPerMinute, mine.LastCartCollectionUtc, mine.StoredAmount),
+            CartFullAtUtc = rules.CartFullAtUtc(mine.CartCapacity, mine.OresPerMinute, mine.LastCartCollectionUtc, mine.StoredAmount),
             OresPerMinute = mine.OresPerMinute,
         };
 
@@ -278,14 +292,16 @@ namespace Shards.Service
         /// <summary>canOpenMore: ainda cabe mais um depósito aberto (MaxOpen). Só importa para o intocado, que precisaria se abrir para ser atacado.</summary>
         public DepositRes ToDepositRes(DepositDTO deposit, bool canOpenMore = true)
         {
-            DepositTierOptions? tier = rules.FindTier(deposit.Slot);
+            OreDepositOptions? ore = rules.DepositOf(deposit.Ore);
+            DepositTierOptions? tier = rules.TierOf(deposit);
             DepositStatus status = rules.EffectiveStatus(deposit);
-            double total = tier?.Drops.Sum(d => d.Chance) ?? 0;
 
             return new DepositRes
             {
                 Id = deposit.Id,
                 Slot = deposit.Slot,
+                OreType = deposit.Ore,
+                Rarity = ore?.Tier ?? 0,
                 Tier = tier?.Name ?? "",
                 Element = deposit.Element,
                 DefenseCurrent = deposit.DefenseCurrent,
@@ -298,7 +314,8 @@ namespace Shards.Service
                 CanAttack = deposit.DefenseCurrent > 0 && (status == DepositStatus.Open || (status == DepositStatus.Sealed && canOpenMore)),
                 CounterRatio = tier?.CounterRatio ?? 0,
                 ExpiresAtUtc = status == DepositStatus.Sealed ? rules.NextWeekResetUtc : null,
-                Drops = tier is null ? [] : tier.Drops.Select(d => new DropRes { OreType = d.Ore, Chance = d.Chance / total, Xp = d.Xp }).ToList(),
+                UnitsPerEnergy = ore?.UnitsPerEnergy ?? 1,
+                XpPerEnergy = ore?.XpPerEnergy ?? 0,
             };
         }
 
@@ -306,7 +323,7 @@ namespace Shards.Service
         /// Bloco de depósitos: as ofertas da semana (por slot) e os já atacados de semanas anteriores. Intocado de semana passada some.
         /// As trocas somam as linhas da semana corrente.
         /// </summary>
-        public DepositsStateRes ToDepositsStateRes(IEnumerable<DepositDTO> deposits, IEnumerable<InventoryItemDTO> inventory)
+        public DepositsStateRes ToDepositsStateRes(IEnumerable<DepositDTO> deposits, IEnumerable<InventoryItemDTO> inventory, int unlockedTier)
         {
             DateOnly week = rules.GameWeek;
             List<DepositDTO> rows = deposits.ToList();
@@ -324,7 +341,8 @@ namespace Shards.Service
                 ResetsAtUtc = rules.NextWeekResetUtc,
                 OpenCount = openCount,
                 MaxOpen = rules.Balance.Deposits.MaxOpen,
-                EnergyPerExtraction = rules.Balance.Deposits.EnergyPerExtraction,
+                UnlockedTier = unlockedTier,
+                MaxTier = rules.MaxSkillLevel(SkillType.Deposits),
                 Rerolls = new DepositRerollsRes
                 {
                     Used = used,
@@ -352,7 +370,7 @@ namespace Shards.Service
         {
             ServerTimeUtc = rules.UtcNow,
             Player = ToPlayerRes(player),
-            Skills = ToSkillsRes(skills),
+            Skills = ToSkillsRes(skills, player),
             Inventory = ToInventoryRes(inventory),
             Mines = mines.OrderBy(m => m.MineNumber).Select(ToMineStateRes).ToList(),
             Missions = ToVisibleMissionsRes(missions),

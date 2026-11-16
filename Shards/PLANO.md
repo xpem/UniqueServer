@@ -114,16 +114,17 @@ Recalcula e persiste a energia. Resposta `ShardsStateRes`:
 
 ### 2. `POST /shards/mines/{mineNumber}/mine`
 Body opcional `{ "times": N }` (padrão 1, máximo 100, validado no servidor).
-1. Regenera energia; exige energia para N, senão `NotEnoughEnergy`.
-2. Debita N e ajusta o timestamp.
-3. Sorteia N drops; com `DoubleDrop`, chance (nível × 15%) de 2 minérios pelo custo de 1.
-4. Soma XP e sobe nível(is); atualiza inventário.
-5. Incrementa a Missão 1 em N e marca `Completed` ao atingir a meta, tudo na mesma transação.
+1. Cada mineração ocupa 1 espaço do vagonete (espaço livre = `cartCapacity − cartAmount`; a produção automática e a ativa dividem o teto). `times` maior que o espaço → `CartFull` (400), sem gastar energia nem gravar nada.
+2. Regenera energia; exige energia para N, senão `NotEnoughEnergy`.
+3. Debita N e ajusta o timestamp.
+4. Sorteia N drops; com `DoubleDrop`, chance (nível × 15%) de 2 minérios pelo custo de 1. O extra do drop em dobro não ocupa espaço (o vagonete pode passar da capacidade, para não perder minério já sorteado).
+5. Os drops vão para o **vagonete** (`Mine.StoredOres`, por tipo), não para o inventário.
+6. Soma XP e sobe nível(is). Incrementa a Missão 1 em N e a diária `Energy`, tudo na mesma transação. Minério obtido (diárias `Quartz`/`Gems`, missão `Collector`) só conta na coleta.
 
-Resposta `MineRes`: `drops` (`{ oreType, quantity }[]`), `doubleDrops` (quantidade), `xpGained`, `levelUp`, `player`, `missions` (os que mudaram).
+Resposta `MineRes`: `drops` (`{ oreType, quantity }[]`), `doubleDrops` (quantidade), `xpGained`, `levelUp`, `player`, `cart` (`MineState` do vagonete depois da mineração, `cartAmount` já com os drops), `missions` e `dailyMissions` (os que mudaram). O inventário não muda e não vem na resposta.
 
 ### 3. `POST /shards/mines/{mineNumber}/collect-cart`
-Calcula o pendente; se for 0, `CartEmpty`. Sorteia, soma ao inventário e define `LastCartCollectionUtc = agora`. Resposta `CollectCartRes`: `collected`, `total`, `cart`, `inventory`.
+`cartAmount` = minério guardado da mineração ativa + produção automática; se for 0, `CartEmpty`. A produção automática só cresce até `capacidade − guardado`. Entrega ao inventário o guardado (por tipo, sem sortear de novo) e o automático (sorteado com a produção da mina), zera os dois e define `LastCartCollectionUtc = agora`. `production` e `upgrade-cart` esvaziam o vagonete do mesmo jeito. Resposta `CollectCartRes`: `collected`, `total` (soma das duas partes), `cart`, `inventory`.
 
 ### 4. `POST /shards/skills/distribute`
 Body `{ "skillType": "DoubleDrop" }`. Exige `SkillPoints ≥ 1` e nível abaixo do máximo. Debita 1 ponto, cria ou incrementa `PlayerSkill`, conclui a Missão 2 se ativa. Resposta: `skills`, `skillPoints`, `missions` (os que mudaram).
@@ -305,7 +306,7 @@ Transforma gema bruta em polida e polida em facetada, usando o estágio do inven
 
 - **Decisões:** instantânea (sem fila de tempo), **determinística** (sem chance de falha), custo em **gemas do estágio anterior + quartzo bruto**, liberada pela skill nova `Workshop`.
 - **Skill `Workshop`** (`SkillType` = 4, nível máximo = número de receitas, hoje 2): nível 1 libera Polished, nível 2 libera Faceted. Sem permissão, `WorkshopLocked` **antes de cobrar**. Compete por pontos com DoubleDrop (5), MineSlots (4) e CartCapacity (5): ~16 pontos no total.
-- **Receitas (`Shards:Balance:Workshop`, ajustáveis sem recompilar):** `Polished` = 5 gemas brutas + 100 Quartz → 1 polida; `Faceted` = 3 polidas + 400 Quartz → 1 facetada (1 facetada = 15 brutas + 700 quartzo). O validador exige níveis de 1 a N sem buracos, `Stage` de mesmo número do nível, `InputQuantity > 0` e custos positivos.
+- **Receitas (`Shards:Balance:Workshop`, ajustáveis sem recompilar):** `Polished` = 5 gemas brutas + 25 Quartz → 1 polida; `Faceted` = 3 polidas + 625 Quartz → 1 facetada (1 facetada = 15 brutas + 700 quartzo; o total não mudou ao baixar a polida, para manter a calibração dos depósitos). O validador exige níveis de 1 a N sem buracos, `Stage` de mesmo número do nível, `InputQuantity > 0` e custos positivos.
 - **API:** `POST /Shards/workshop/craft` com `{ "gem": "Ruby", "stage": "Polished", "times": 1 }` (`times` 1 a 100, padrão 1). Resposta: `crafted`, `spent` (gemas + quartzo) e `inventory` completo (por estágio). Tudo numa transação, com `ConcurrencyRetry`.
 - **Erros novos:** `InvalidGem` (20; inclui Quartz, que não tem estágios), `InvalidStage` (21; inclui Raw, que não se fabrica) e `WorkshopLocked` (22). Total: 22 códigos. Ordem: entradas inválidas → `InvalidTimes` → jogador → skill → recursos.
 - **Regras mantidas:** o custo em quartzo sai só do estágio **Raw** (quartzo polido não paga nada); faltando gema **ou** quartzo, nada é gravado.
@@ -327,7 +328,7 @@ A cadeia de missões passou de 4 para **17**, cobrindo as skills `CartCapacity`,
 | 8 | `FirstPolish` | Polir uma gema | existe linha `Polished` ou `Faceted` (`craft`) | 50 XP + 600 Quartz |
 | 9 | `FirstFacet` | Facetar uma gema | existe linha `Faceted` (`craft`) | 100 XP |
 | 10 | `Diversification` | Duas minas em gemas **diferentes** | 2 produções de gema distintas (`production`) | 30 XP + 300 Quartz |
-| 11 | `Collector` | Obter Rubi, Safira e Esmeralda (qualquer estágio) | linhas das 3 gemas (`mine`, `collect-cart`, `production`) | 20 XP + 200 Quartz |
+| 11 | `Collector` | Obter Rubi, Safira e Esmeralda (qualquer estágio) | linhas das 3 gemas no inventário (`collect-cart`, `production`) | 20 XP + 200 Quartz |
 | 12 | `PolishBatch` | Polir 10 gemas | contagem (meta 10), soma o `times` de crafts `Polished` | 40 XP + 500 Quartz |
 | 13 | `FullSet` | Uma gema facetada de cada tipo | linhas `Faceted` das 3 gemas (`craft`) | 60 XP + 500 Quartz |
 | 14 | `FacetBatch` | Facetar 5 gemas | contagem (meta 5), soma o `times` de crafts `Faceted` | 80 XP + 1000 Quartz |
@@ -362,8 +363,8 @@ Sistema à parte da cadeia do tutorial, para dar motivo de voltar todo dia: 3 ta
 | `Login` | Entrar no jogo | 1 | sempre | criação do dia | 5 XP + 20 Quartz |
 | `Energy` | Gastar energia minerando | 50 | sempre | `mine` | 10 XP + 40 Quartz |
 | `Cart` | Esvaziar um vagonete | 1 | sempre | `collect-cart` | 5 XP + 40 Quartz |
-| `Quartz` | Obter quartzo | 100 | sempre | `mine`, `collect-cart` | 10 XP + 40 Quartz |
-| `Gems` | Obter gemas brutas | 20 | tem mina em gema | `mine`, `collect-cart` | 10 XP + 60 Quartz |
+| `Quartz` | Obter quartzo | 100 | sempre | `collect-cart` (o minério minerado só entra no inventário na coleta) | 10 XP + 40 Quartz |
+| `Gems` | Obter gemas brutas | 20 | tem mina em gema | `collect-cart` (idem) | 10 XP + 60 Quartz |
 | `Polish` | Polir gemas | 2 | Workshop >= 1 | `craft` (por `times`) | 15 XP + 100 Quartz |
 | `Facet` | Facetar uma gema | 1 | Workshop >= 2 | `craft` (por `times`) | 20 XP + 150 Quartz |
 
@@ -482,3 +483,22 @@ A maioria dos jogadores visita 1 vez por dia ou a cada 2 dias (só alguns, vári
 - **Mantidos:** estoque de 2,5 por ponto de defesa, razões de contra-ataque (5/10/20%), conversão de 3 de energia, energia normal (100).
 - **Migration de dados `RaiseExploreMaxEnergy`** (a `AddDepositsAndExploreEnergy` já estava aplicada no banco): `UPDATE` do `ExploreMaxEnergy` de 30 para 72 em quem já joga e o default das colunas passa a 72. **O dono aplica no banco.**
 - **Testes:** os que fixavam o teto 30 passam a derivar o valor da configuração (`Balance.Explore.MaxEnergy`).
+
+---
+
+## 20. Evolução 13 — Revisão das minas finitas e do início do jogo  ✅ pronta (482 testes)
+
+Pedido do dono do projeto antes de o front integrar: as minas finitas estavam **fortes e difíceis demais**, e o início do jogo deixava atacar cedo demais (gastando o quartzo que deveria liberar minas e vagonetes). Contrato final do front reescrito em `PLANO-FRONT-DEPOSITOS.md`, `-ATAQUE.md` e `-EXTRACAO.md`.
+
+- **Ciclo de sábado:** a semana dos depósitos começa no **sábado, 00:00 de Brasília** (`Deposits.WeekStartDay`, `GameRules.GameWeek`/`WeekOf`/`NextWeekResetUtc`). Intocado expira no fim da semana; atacado persiste (inalterado).
+- **Minério aleatório por raridade:** cada oferta sorteia um **minério** (ponderado por `Weight`) entre os de raridade até o nível da skill `Deposits`. Catálogo (`Ores[].Deposit`): `Tier` (raridade), `Weight`, `Value` (q-eq.), `UnitsPerEnergy` e `XpPerEnergy`. Safira e Rubi raridade 1, Esmeralda 2, Ametista 3; quartzo fora. O elemento do depósito é o do minério.
+  - **Defesa pela raridade** (`Deposits.Tiers[]` por `Tier`): **50 / 100 / 200** (antes 200/400/800), contra-ataque 5% / 10% / 20%.
+  - **Estoque em unidades** = defesa x `PrizePerDefense` (40) / valor do minério; a extração rende `UnitsPerEnergy` por ponto de energia (prêmio por energia ~12 q-eq. em qualquer minério). `times` da rota `mine` passou a ser **pontos de energia**.
+  - **Geração:** `DepositTracker.Roll` (semente determinística por jogador, semana, slot e nº de trocas); a troca sorteia **outro minério**. `Deposits.Slots` (3) ofertas por semana. `DepositDTO` ganhou `Ore`.
+- **Skill `Deposits`** (`SkillType.Deposits = 5`, níveis 1 a 3, 1 ponto por nível): cada nível libera uma raridade. `state.deposits` fica `null` sem a skill (quem já tem depósito atacado continua vendo e usando). Substitui `Deposits.UnlockWorkshopLevel`.
+- **Pré-requisitos de skill** (`Shards:Balance:SkillRequirements`): nível mínimo do jogador e, opcionalmente, outra skill. **Oficina** nível 1 = jogador 10, nível 2 = 14; **Depósitos** nível 1 = 14 e oficina 1, nível 2 = 17 e oficina 1, nível 3 = 20 e oficina 2. `PlayerSkillService` responde **`SkillLocked` (38)** (checa antes dos pontos); `SkillRes.nextRequirement` mostra o que falta. Skills de renda (MineSlots, CartCapacity, DoubleDrop) sem pré-requisito.
+- **Missões:** cadeia **reordenada** (renda primeiro, oficina e depósitos depois) e 3 missões novas: `DoubleDropTraining`, `CartLevel3` e `OpenDeposits`. Ordem em `PLANO-FRONT-EXTRACAO.md`, §5.
+- **Migration** `AddDepositOre`: coluna `Ore` em `Deposit` (default Amethyst para as linhas antigas). **O dono aplica no banco.**
+- **Simulação:** seções 3.4 (contra-ataque por raridade), 3.5 (fechamento do ciclo por minério: prêmio/custo de 1,21x a 1,81x), 3.6 (perfis) e 3.7 (desbloqueio por nível: o diário libera a oficina no dia ~9 e os depósitos no dia ~16; o 1º depósito custa ~3 dias de renda do diário; os 19 pontos de habilidade duram até o dia ~29).
+- **Testes:** fixtures de depósitos reescritas para o minério vir do depósito; testes novos de sorteio ponderado e por nível, pré-requisitos (`SkillRequirementTests`), `GameWeek` no sábado e a cadeia nova. Atalho de teste `SeedChainAsync`.
+- **Observação:** a migration `AddMineStoredOres` (armazenamento do vagonete) diverge do modelo (`StoredOres` nullable na migration, não nulo no modelo); a `AddDepositOre` deixa isso de fora de propósito.
