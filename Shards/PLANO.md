@@ -306,7 +306,7 @@ Transforma gema bruta em polida e polida em facetada, usando o estágio do inven
 
 - **Decisões:** instantânea (sem fila de tempo), **determinística** (sem chance de falha), custo em **gemas do estágio anterior + quartzo bruto**, liberada pela skill nova `Workshop`.
 - **Skill `Workshop`** (`SkillType` = 4, nível máximo = número de receitas, hoje 2): nível 1 libera Polished, nível 2 libera Faceted. Sem permissão, `WorkshopLocked` **antes de cobrar**. Compete por pontos com DoubleDrop (5), MineSlots (4) e CartCapacity (5): ~16 pontos no total.
-- **Receitas (`Shards:Balance:Workshop`, ajustáveis sem recompilar):** `Polished` = 5 gemas brutas + 100 Quartz → 1 polida; `Faceted` = 3 polidas + 400 Quartz → 1 facetada (1 facetada = 15 brutas + 700 quartzo). O validador exige níveis de 1 a N sem buracos, `Stage` de mesmo número do nível, `InputQuantity > 0` e custos positivos.
+- **Receitas (`Shards:Balance:Workshop`, ajustáveis sem recompilar):** `Polished` = 5 gemas brutas + 25 Quartz → 1 polida; `Faceted` = 3 polidas + 625 Quartz → 1 facetada (1 facetada = 15 brutas + 700 quartzo; o total não mudou ao baixar a polida, para manter a calibração dos depósitos). O validador exige níveis de 1 a N sem buracos, `Stage` de mesmo número do nível, `InputQuantity > 0` e custos positivos.
 - **API:** `POST /Shards/workshop/craft` com `{ "gem": "Ruby", "stage": "Polished", "times": 1 }` (`times` 1 a 100, padrão 1). Resposta: `crafted`, `spent` (gemas + quartzo) e `inventory` completo (por estágio). Tudo numa transação, com `ConcurrencyRetry`.
 - **Erros novos:** `InvalidGem` (20; inclui Quartz, que não tem estágios), `InvalidStage` (21; inclui Raw, que não se fabrica) e `WorkshopLocked` (22). Total: 22 códigos. Ordem: entradas inválidas → `InvalidTimes` → jogador → skill → recursos.
 - **Regras mantidas:** o custo em quartzo sai só do estágio **Raw** (quartzo polido não paga nada); faltando gema **ou** quartzo, nada é gravado.
@@ -363,8 +363,8 @@ Sistema à parte da cadeia do tutorial, para dar motivo de voltar todo dia: 3 ta
 | `Login` | Entrar no jogo | 1 | sempre | criação do dia | 5 XP + 20 Quartz |
 | `Energy` | Gastar energia minerando | 50 | sempre | `mine` | 10 XP + 40 Quartz |
 | `Cart` | Esvaziar um vagonete | 1 | sempre | `collect-cart` | 5 XP + 40 Quartz |
-| `Quartz` | Obter quartzo | 100 | sempre | `mine`, `collect-cart` | 10 XP + 40 Quartz |
-| `Gems` | Obter gemas brutas | 20 | tem mina em gema | `mine`, `collect-cart` | 10 XP + 60 Quartz |
+| `Quartz` | Obter quartzo | 100 | sempre | `collect-cart` (o minério minerado só entra no inventário na coleta) | 10 XP + 40 Quartz |
+| `Gems` | Obter gemas brutas | 20 | tem mina em gema | `collect-cart` (idem) | 10 XP + 60 Quartz |
 | `Polish` | Polir gemas | 2 | Workshop >= 1 | `craft` (por `times`) | 15 XP + 100 Quartz |
 | `Facet` | Facetar uma gema | 1 | Workshop >= 2 | `craft` (por `times`) | 20 XP + 150 Quartz |
 

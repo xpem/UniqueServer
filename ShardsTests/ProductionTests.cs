@@ -14,15 +14,15 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        public async Task SwitchToSapphire_PaysFiveHundredQuartz_AndChangesTheProduction()
+        public async Task SwitchToSapphire_PaysTheSwitchCost_AndChangesTheProduction()
         {
             await SeedPlayerAsync();
-            await GiveOresAsync(OreType.Quartz, 500);
+            await GiveOresAsync(OreType.Quartz, 150);
 
             var res = await Mines.SetProductionAsync(7, 1, "Sapphire");
 
             Assert.AreEqual(OreType.Sapphire, res.Mine.Production);
-            Assert.AreEqual(500, res.Spent.Single().Quantity);
+            Assert.AreEqual(150, res.Spent.Single().Quantity);
             Assert.AreEqual(OreType.Quartz, res.Spent.Single().OreType);
             Assert.AreEqual(0, res.Inventory.Count, "o quartzo zerado some da lista");
             Assert.AreEqual(OreType.Sapphire, (await MineRow()).ProductionType);
@@ -79,7 +79,7 @@ namespace ShardsTests
         public async Task Switch_EmptiesTheCartWithTheOldProduction_First()
         {
             await SeedPlayerAsync();
-            await GiveOresAsync(OreType.Quartz, 500);
+            await GiveOresAsync(OreType.Quartz, 150);
             Time.Advance(TimeSpan.FromMinutes(10)); // 3 minérios acumulados em Quartzo
             Random.Value = 0.0;
 
@@ -87,7 +87,7 @@ namespace ShardsTests
 
             Assert.AreEqual(OreType.Quartz, res.Collected.Single().OreType);
             Assert.AreEqual(3, res.Collected.Single().Quantity);
-            Assert.AreEqual(3, res.Inventory.Single().Quantity, "503 de quartzo menos 500 do custo");
+            Assert.AreEqual(3, res.Inventory.Single().Quantity, "153 de quartzo menos 150 do custo");
             Assert.AreEqual(Time.Now.UtcDateTime, (await MineRow()).LastCartCollectionUtc);
             Assert.AreEqual(0, res.Mine.CartAmount);
         }
@@ -96,8 +96,8 @@ namespace ShardsTests
         public async Task WhatTheCartDelivers_CanCompleteThePayment()
         {
             await SeedPlayerAsync();
-            await GiveOresAsync(OreType.Quartz, 498);
-            Time.Advance(TimeSpan.FromMinutes(10)); // +3 = 501
+            await GiveOresAsync(OreType.Quartz, 148);
+            Time.Advance(TimeSpan.FromMinutes(10)); // +3 = 151
             Random.Value = 0.0;
 
             var res = await Mines.SetProductionAsync(7, 1, "Sapphire");
@@ -111,7 +111,7 @@ namespace ShardsTests
         {
             await SeedPlayerAsync();
             await GiveOresAsync(OreType.Quartz, 100);
-            Time.Advance(TimeSpan.FromMinutes(10)); // 103 < 500
+            Time.Advance(TimeSpan.FromMinutes(10)); // 103 < 150
 
             var ex = await Assert.ThrowsExactlyAsync<ShardsException>(() => Mines.SetProductionAsync(7, 1, "Sapphire"));
 
@@ -126,7 +126,7 @@ namespace ShardsTests
         public async Task BackToQuartz_IsFree()
         {
             await SeedPlayerAsync();
-            await GiveOresAsync(OreType.Quartz, 500);
+            await GiveOresAsync(OreType.Quartz, 150);
             await Mines.SetProductionAsync(7, 1, "Sapphire");
 
             var res = await Mines.SetProductionAsync(7, 1, "quartz");
@@ -140,13 +140,13 @@ namespace ShardsTests
         public async Task SwitchingBetweenGems_PaysTheNewOne()
         {
             await SeedPlayerAsync();
-            await GiveOresAsync(OreType.Quartz, 500 + 1200);
+            await GiveOresAsync(OreType.Quartz, 150 + 400);
             await Mines.SetProductionAsync(7, 1, "Sapphire");
 
             var res = await Mines.SetProductionAsync(7, 1, "Ruby");
 
             Assert.AreEqual(OreType.Ruby, res.Mine.Production);
-            Assert.AreEqual(1200, res.Spent.Single().Quantity);
+            Assert.AreEqual(400, res.Spent.Single().Quantity);
             Assert.AreEqual(0, await InventoryOf(OreType.Quartz));
         }
 
@@ -205,7 +205,7 @@ namespace ShardsTests
             await GiveOresAsync(OreType.Quartz, 200);
             await GrantMineSlotAsync();
             await Mines.UnlockNextAsync(7);
-            await GiveOresAsync(OreType.Quartz, 1200);
+            await GiveOresAsync(OreType.Quartz, 400);
 
             await Mines.SetProductionAsync(7, 2, "Ruby");
 
@@ -218,7 +218,7 @@ namespace ShardsTests
         public async Task PayingForOneMine_DoesNotUnlockTheGemForTheOthers()
         {
             await SeedPlayerAsync();
-            await GiveOresAsync(OreType.Quartz, 200 + 500);
+            await GiveOresAsync(OreType.Quartz, 200 + 150);
             await GrantMineSlotAsync();
             await Mines.UnlockNextAsync(7);
             await Mines.SetProductionAsync(7, 1, "Sapphire");
@@ -244,7 +244,7 @@ namespace ShardsTests
             Assert.IsTrue(quartz.CanAfford);
 
             var sapphire = state.Productions.Single(p => p.Focus == OreType.Sapphire);
-            Assert.AreEqual(500, sapphire.SwitchCost.Single().Quantity);
+            Assert.AreEqual(150, sapphire.SwitchCost.Single().Quantity);
             Assert.AreEqual(0.9, sapphire.Drops.Single(d => d.OreType == OreType.Sapphire).Chance, 1e-9);
             Assert.AreEqual(0.1, sapphire.Drops.Single(d => d.OreType == OreType.Quartz).Chance, 1e-9);
             Assert.IsFalse(sapphire.CanAfford);
@@ -255,7 +255,7 @@ namespace ShardsTests
         public async Task State_CanAfford_FollowsTheInventory()
         {
             await SeedPlayerAsync();
-            await GiveOresAsync(OreType.Quartz, 1200);
+            await GiveOresAsync(OreType.Quartz, 700);
 
             var state = await Players.GetStateAsync(7);
 

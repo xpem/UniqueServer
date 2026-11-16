@@ -185,14 +185,14 @@ namespace ShardsTests
         public async Task SetProduction_DeliversTheStoredOre_AndPaysWithIt()
         {
             await SeedPlayerAsync();
-            await GiveOresAsync(OreType.Quartz, 498);
+            await GiveOresAsync(OreType.Quartz, 148);
             Random.Value = 0.0;
-            await Mines.MineAsync(7, 1, 5); // 5 quartzos guardados: 498 + 5 = 503
+            await Mines.MineAsync(7, 1, 5); // 5 quartzos guardados: 148 + 5 = 153
 
             var res = await Mines.SetProductionAsync(7, 1, "Sapphire");
 
             Assert.AreEqual(5, res.Collected.Single().Quantity);
-            Assert.AreEqual(3, res.Inventory.Single().Quantity, "503 menos 500 do custo");
+            Assert.AreEqual(3, res.Inventory.Single().Quantity, "153 menos 150 do custo");
             Assert.AreEqual(0, res.Mine.CartAmount);
             Assert.AreEqual(0, (await MineRow()).StoredAmount);
         }

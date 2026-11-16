@@ -16,12 +16,12 @@ namespace ShardsTests
             var polished = Rules.FindWorkshopStep(ItemStage.Polished)!;
             Assert.AreEqual(1, polished.Level);
             Assert.AreEqual(5, polished.InputQuantity);
-            Assert.AreEqual(100, polished.Cost.Single().Quantity);
+            Assert.AreEqual(25, polished.Cost.Single().Quantity);
 
             var faceted = Rules.FindWorkshopStep(ItemStage.Faceted)!;
             Assert.AreEqual(2, faceted.Level);
             Assert.AreEqual(3, faceted.InputQuantity);
-            Assert.AreEqual(400, faceted.Cost.Single().Quantity);
+            Assert.AreEqual(625, faceted.Cost.Single().Quantity);
 
             Assert.IsNull(Rules.FindWorkshopStep(ItemStage.Raw));
         }
@@ -111,7 +111,7 @@ namespace ShardsTests
             Assert.AreEqual(ItemStage.Polished, res.Crafted.Stage);
             Assert.AreEqual(2, await StageQuantity(OreType.Ruby, ItemStage.Polished));
             Assert.AreEqual(2, await StageQuantity(OreType.Ruby, ItemStage.Raw), "12 - 2*5");
-            Assert.AreEqual(50, await StageQuantity(OreType.Quartz, ItemStage.Raw), "250 - 2*100");
+            Assert.AreEqual(200, await StageQuantity(OreType.Quartz, ItemStage.Raw), "250 - 2*25");
             Assert.AreEqual(2, res.Spent.Count);
             Assert.IsTrue(res.Inventory.Items.Any(i => i.OreType == OreType.Ruby && i.Stage == ItemStage.Polished && i.Quantity == 2));
         }
@@ -122,7 +122,7 @@ namespace ShardsTests
             await SeedPlayerAsync();
             await SetWorkshopSkillAsync(2);
             await GiveStagedAsync(OreType.Sapphire, ItemStage.Polished, 3);
-            await GiveOresAsync(OreType.Quartz, 400);
+            await GiveOresAsync(OreType.Quartz, 625);
 
             await Workshop.CraftAsync(7, "Sapphire", "Faceted", 1);
 
@@ -214,7 +214,7 @@ namespace ShardsTests
             var polished = state.Workshop[0];
             Assert.AreEqual(ItemStage.Polished, polished.Stage);
             Assert.AreEqual(5, polished.InputQuantity);
-            Assert.AreEqual(100, polished.Cost.Single().Quantity);
+            Assert.AreEqual(25, polished.Cost.Single().Quantity);
             Assert.IsFalse(polished.SkillAllows, "sem a skill");
             Assert.AreEqual(4, polished.Gems.Count, "Ruby, Sapphire, Emerald e Amethyst (sem Quartz)");
             Assert.IsTrue(polished.Gems.Single(g => g.OreType == OreType.Ruby).CanAfford);
@@ -223,7 +223,7 @@ namespace ShardsTests
 
             var faceted = state.Workshop[1];
             Assert.AreEqual(3, faceted.Gems.Single(g => g.OreType == OreType.Sapphire).Available, "conta o estágio Polished");
-            Assert.IsFalse(faceted.Gems.Single(g => g.OreType == OreType.Sapphire).CanAfford, "falta quartzo (400)");
+            Assert.IsFalse(faceted.Gems.Single(g => g.OreType == OreType.Sapphire).CanAfford, "falta quartzo (625)");
 
             await SetWorkshopSkillAsync(1);
             state = await Players.GetStateAsync(7);

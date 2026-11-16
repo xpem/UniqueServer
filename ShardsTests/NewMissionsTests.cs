@@ -283,7 +283,7 @@ namespace ShardsTests
             await ActivateAsync(MissionType.FacetBatch);
             await SetSkillAsync(SkillType.Workshop, 2);
             await GiveStagedAsync(OreType.Sapphire, ItemStage.Polished, 15);
-            await GiveOresAsync(OreType.Quartz, 2000);
+            await GiveOresAsync(OreType.Quartz, 5 * 625);
 
             var res = await Workshop.CraftAsync(7, "Sapphire", "Faceted", 5);
 
@@ -300,7 +300,7 @@ namespace ShardsTests
             await GiveStagedAsync(OreType.Ruby, ItemStage.Faceted, 1);
             await GiveStagedAsync(OreType.Sapphire, ItemStage.Faceted, 1);
             await GiveStagedAsync(OreType.Emerald, ItemStage.Polished, 3);
-            await GiveOresAsync(OreType.Quartz, 400);
+            await GiveOresAsync(OreType.Quartz, 625);
 
             var res = await Workshop.CraftAsync(7, "Emerald", "Faceted", 1);
 

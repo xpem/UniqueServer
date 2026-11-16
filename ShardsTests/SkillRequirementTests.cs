@@ -40,8 +40,8 @@ namespace ShardsTests
         {
             int Min(SkillType skill, int level) => Rules.RequirementFor(skill, level)!.MinPlayerLevel;
 
-            Assert.AreEqual(10, Min(SkillType.Workshop, 1));
-            Assert.AreEqual(14, Min(SkillType.Workshop, 2));
+            Assert.AreEqual(4, Min(SkillType.Workshop, 1));
+            Assert.AreEqual(7, Min(SkillType.Workshop, 2));
             Assert.AreEqual(14, Min(SkillType.Deposits, 1));
             Assert.AreEqual(17, Min(SkillType.Deposits, 2));
             Assert.AreEqual(20, Min(SkillType.Deposits, 3));
@@ -60,15 +60,15 @@ namespace ShardsTests
         public async Task Workshop_IsLockedBelowTheRequiredPlayerLevel_ThenOpens()
         {
             await SeedPlayerAsync();
-            await SetPlayerAsync(level: 9, points: 3);
+            await SetPlayerAsync(level: 3, points: 3);
 
             var ex = await LockedAsync("Workshop");
 
             Assert.AreEqual(ShardsErrorCode.SkillLocked, ex.Code);
-            StringAssert.Contains(ex.ToResponse().Message, "nível 10");
+            StringAssert.Contains(ex.ToResponse().Message, "nível 4");
             Assert.AreEqual(3, (await PlayerRowAsync()).SkillPoints, "o ponto não é gasto");
 
-            await SetPlayerAsync(level: 10, points: 3);
+            await SetPlayerAsync(level: 4, points: 3);
             var res = await Skills.DistributeAsync(7, "Workshop");
 
             Assert.AreEqual(1, res.Skills.Single(s => s.Type == SkillType.Workshop).Level);
@@ -79,12 +79,12 @@ namespace ShardsTests
         public async Task Workshop_LevelTwoNeedsAHigherPlayerLevel()
         {
             await SeedPlayerAsync();
-            await SetPlayerAsync(level: 13, points: 3);
+            await SetPlayerAsync(level: 6, points: 3);
             await SetSkillAsync(SkillType.Workshop, 1);
 
             Assert.AreEqual(ShardsErrorCode.SkillLocked, (await LockedAsync("Workshop")).Code);
 
-            await SetPlayerAsync(level: 14, points: 3);
+            await SetPlayerAsync(level: 7, points: 3);
             var res = await Skills.DistributeAsync(7, "Workshop");
             Assert.AreEqual(2, res.Skills.Single(s => s.Type == SkillType.Workshop).Level);
         }
@@ -159,14 +159,14 @@ namespace ShardsTests
         public async Task State_ShowsTheNextRequirementOfEachSkill()
         {
             await SeedPlayerAsync();
-            await SetPlayerAsync(level: 10, points: 0);
+            await SetPlayerAsync(level: 4, points: 0);
 
             var skills = (await Players.GetStateAsync(7)).Skills;
 
             var workshop = skills.Single(s => s.Type == SkillType.Workshop).NextRequirement!;
-            Assert.AreEqual(10, workshop.MinPlayerLevel);
+            Assert.AreEqual(4, workshop.MinPlayerLevel);
             Assert.IsNull(workshop.RequiresSkill);
-            Assert.IsTrue(workshop.Met, "nível 10 atende a oficina 1");
+            Assert.IsTrue(workshop.Met, "nível 4 atende a oficina 1");
 
             var deposits = skills.Single(s => s.Type == SkillType.Deposits).NextRequirement!;
             Assert.AreEqual(14, deposits.MinPlayerLevel);

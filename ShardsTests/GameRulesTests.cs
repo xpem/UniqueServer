@@ -314,9 +314,9 @@ namespace ShardsTests
             }
 
             Assert.AreEqual(0, Rules.GetProduction(OreType.Quartz).SwitchCost.Count, "voltar ao quartzo é de graça");
-            Assert.AreEqual(500, Rules.GetProduction(OreType.Sapphire).SwitchCost.Single().Quantity);
-            Assert.AreEqual(1200, Rules.GetProduction(OreType.Ruby).SwitchCost.Single().Quantity);
-            Assert.AreEqual(3000, Rules.GetProduction(OreType.Emerald).SwitchCost.Single().Quantity);
+            Assert.AreEqual(150, Rules.GetProduction(OreType.Sapphire).SwitchCost.Single().Quantity);
+            Assert.AreEqual(400, Rules.GetProduction(OreType.Ruby).SwitchCost.Single().Quantity);
+            Assert.AreEqual(1000, Rules.GetProduction(OreType.Emerald).SwitchCost.Single().Quantity);
 
             var cost = Rules.GetMine(2).UnlockCost;
             Assert.AreEqual(200, cost.Single(c => c.Ore == OreType.Quartz).Quantity);

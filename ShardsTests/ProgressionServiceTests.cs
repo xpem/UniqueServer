@@ -360,7 +360,7 @@ namespace ShardsTests
 
             var state = await Players.GetStateAsync(7);
             Assert.AreEqual(3, state.NextMine!.MineNumber);
-            Assert.AreEqual(600, state.NextMine.Cost.Single().Quantity);
+            Assert.AreEqual(300, state.NextMine.Cost.Single().Quantity);
             Assert.IsFalse(state.NextMine.HasSlot, "o único espaço já foi usado pela Mina 2");
             Assert.AreEqual(2, state.Mines.Count);
         }
