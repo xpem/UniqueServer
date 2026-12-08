@@ -12,8 +12,6 @@ namespace UserManagementService.Repo
 
         Task<User?> GetByIdAsync(int uid);
 
-        Task<User?> GetByRefreshTokenAsync(string refreshToken);
-
         Task DeleteAsync(int uid);
     }
 }

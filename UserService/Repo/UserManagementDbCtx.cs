@@ -9,6 +9,8 @@ namespace UserManagementService.Repo
 
         public DbSet<UserHistoric> UserHistoric => Set<UserHistoric>();
 
+        public DbSet<UserSession> UserSession => Set<UserSession>();
+
         //public DbSet<UserHistoricType> UserHistoricType => Set<UserHistoricType>();
 
 
@@ -32,6 +34,17 @@ namespace UserManagementService.Repo
             modelBuilder.Entity<UserHistoric>(entity =>
             {
                 entity.Property(e => e.Id).UseIdentityByDefaultColumn();
+            });
+
+            modelBuilder.Entity<UserSession>(entity =>
+            {
+                entity.Property(e => e.Id).UseIdentityByDefaultColumn();
+
+                // excluir o usuário (UserDataDeleteService) apaga as sessões dele
+                entity.HasOne(e => e.User)
+                    .WithMany()
+                    .HasForeignKey(e => e.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
         }
     }

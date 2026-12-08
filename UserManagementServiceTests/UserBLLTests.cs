@@ -46,7 +46,10 @@ namespace UserManagementRepoTests
             passwordHashService.Setup(x => x.Verify("121212", userResp.Password)).Returns(true);
             jwtTokenService.Setup(x => x.GenerateToken(userResp.Id, userResp.Email, It.IsAny<DateTime>())).Returns(encryptedtoken);
 
-            UserService userService = new(userDAL.Object, userHistoricDAL.Object, sendRecoverPasswordEmail.Object, encryptionService.Object, jwtTokenService.Object, new GoogleAuthKeys("test-client-id","secret","url"), passwordHashService.Object);
+            Mock<IUserSessionService> userSessionService = new();
+            userSessionService.Setup(x => x.CreateSessionAsync(userResp.Id, It.IsAny<string?>())).ReturnsAsync("refresh-token");
+
+            UserService userService = new(userDAL.Object, userHistoricDAL.Object, sendRecoverPasswordEmail.Object, encryptionService.Object, jwtTokenService.Object, new GoogleAuthKeys("test-client-id","secret","url"), passwordHashService.Object, userSessionService.Object);
 
             var resp = await userService.GenerateTokenAsync(reqUserSession);
 

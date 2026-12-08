@@ -42,12 +42,6 @@ namespace UserManagementService.Repo
             return await dbContext.User.FirstOrDefaultAsync(x => x.Email.Equals(email));
         }
 
-        public async Task<User?> GetByRefreshTokenAsync(string refreshToken)
-        {
-            await using var dbContext = await dbCtx.CreateDbContextAsync();
-            return await dbContext.User.FirstOrDefaultAsync(x => x.RefreshToken == refreshToken);
-        }
-
         //public async Task<User?> GetByNameOrEmailAsync(string name, string email) => await dbContext.User.FirstOrDefaultAsync(x => x.Name.Equals(name) || x.Email.Equals(email));
 
 
