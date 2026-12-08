@@ -17,12 +17,6 @@ namespace UserManagementService.Model
 
         public required bool IsGoogleAuth { get; set; } = false;
 
-        // SEM USO desde a migração AddUserSessions: os refresh tokens agora vivem em UserSession
-        // (uma sessão por login/dispositivo). As colunas ficam no banco só para permitir rollback;
-        // podem ser removidas numa migração futura, depois que a versão nova estiver estável.
-        [MaxLength(128)]
-        public string? RefreshToken { get; set; }
-
-        public DateTime? RefreshTokenExpiry { get; set; }
+        // Refresh tokens ficam em UserSession (uma sessão por login/dispositivo).
     }
 }

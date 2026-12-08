@@ -12,7 +12,7 @@ using UserManagementService.Repo;
 namespace UserManagementService.Repo.Migrations
 {
     [DbContext(typeof(UserManagementDbCtx))]
-    [Migration("20261208121723_AddUserSessions")]
+    [Migration("20261208123038_AddUserSessions")]
     partial class AddUserSessions
     {
         /// <inheritdoc />
@@ -55,13 +55,6 @@ namespace UserManagementService.Repo.Migrations
 
                     b.Property<int>("PasswordAlgo")
                         .HasColumnType("integer");
-
-                    b.Property<string>("RefreshToken")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)");
-
-                    b.Property<DateTime?>("RefreshTokenExpiry")
-                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 

@@ -12,6 +12,16 @@ namespace UserManagementService.Repo.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            // Migração "bruta" (sistema em testes): os refresh tokens antigos de User são descartados,
+            // sem conversão para UserSession. Todo app precisa fazer login de novo uma vez.
+            migrationBuilder.DropColumn(
+                name: "RefreshToken",
+                table: "User");
+
+            migrationBuilder.DropColumn(
+                name: "RefreshTokenExpiry",
+                table: "User");
+
             migrationBuilder.CreateTable(
                 name: "UserSession",
                 columns: table => new
@@ -54,26 +64,6 @@ namespace UserManagementService.Repo.Migrations
                 name: "IX_UserSession_UserId",
                 table: "UserSession",
                 column: "UserId");
-
-            // Converte o refresh token único de cada usuário em uma sessão, para ninguém ser deslogado
-            // na implantação. O hash é o mesmo de UserSessionService.HashToken: SHA-256 do texto em
-            // UTF-8, em hex minúsculo (sha256() é nativo do PostgreSQL 11+).
-            // As colunas User.RefreshToken/RefreshTokenExpiry ficam SEM USO, mas não são removidas
-            // nesta etapa (permitem voltar para a versão anterior do servidor).
-            migrationBuilder.Sql("""
-                INSERT INTO "UserSession" ("UserId", "RefreshTokenHash", "ExpiresAt", "CreatedAt", "LastUsedAt", "ClientInfo")
-                SELECT u."Id",
-                       encode(sha256(convert_to(u."RefreshToken", 'UTF8')), 'hex'),
-                       u."RefreshTokenExpiry",
-                       now(),
-                       now(),
-                       'migrated'
-                FROM "User" u
-                WHERE u."RefreshToken" IS NOT NULL
-                  AND u."RefreshToken" <> ''
-                  AND u."RefreshTokenExpiry" IS NOT NULL
-                ON CONFLICT ("RefreshTokenHash") DO NOTHING;
-                """);
         }
 
         /// <inheritdoc />
@@ -81,6 +71,19 @@ namespace UserManagementService.Repo.Migrations
         {
             migrationBuilder.DropTable(
                 name: "UserSession");
+
+            migrationBuilder.AddColumn<string>(
+                name: "RefreshToken",
+                table: "User",
+                type: "character varying(128)",
+                maxLength: 128,
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateTime>(
+                name: "RefreshTokenExpiry",
+                table: "User",
+                type: "timestamp with time zone",
+                nullable: true);
         }
     }
 }

@@ -53,13 +53,6 @@ namespace UserManagementService.Repo.Migrations
                     b.Property<int>("PasswordAlgo")
                         .HasColumnType("integer");
 
-                    b.Property<string>("RefreshToken")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)");
-
-                    b.Property<DateTime?>("RefreshTokenExpiry")
-                        .HasColumnType("timestamp with time zone");
-
                     b.HasKey("Id");
 
                     b.ToTable("User");

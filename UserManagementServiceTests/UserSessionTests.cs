@@ -248,16 +248,11 @@ namespace UserManagementRepoTests
             Assert.AreEqual(UserSessionService.HashToken(login.RefreshToken!), session.RefreshTokenHash);
             Assert.AreEqual(64, session.RefreshTokenHash.Length);
             Assert.AreEqual("xpemfinancial", session.ClientInfo);
-
-            await using var db = await dbFactory.CreateDbContextAsync();
-            User user = await db.User.AsNoTracking().SingleAsync(x => x.Id == userId);
-            Assert.IsNull(user.RefreshToken, "a coluna antiga de User não é mais usada");
         }
 
         [TestMethod]
-        public void HashToken_MatchesPostgresSha256HexFormat()
+        public void HashToken_IsLowercaseHexSha256OfUtf8()
         {
-            // a migração calcula encode(sha256(convert_to(token,'UTF8')),'hex'): hex minúsculo do SHA-256 em UTF-8.
             // vetor oficial do SHA-256 para "abc":
             Assert.AreEqual("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", UserSessionService.HashToken("abc"));
         }
