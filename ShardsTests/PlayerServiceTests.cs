@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Shards.Errors;
 using Shards.Model.DTO;
+using Shards.Model.Errors;
 using Shards.Repo;
 using Shards.Service;
 

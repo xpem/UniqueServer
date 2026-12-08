@@ -32,12 +32,14 @@ namespace UserManagementService.Repo
         }
 
 
-        public async Task<User?> GetByIdAsync(int uid) {
+        public async Task<User?> GetByIdAsync(int uid)
+        {
             await using var dbContext = await dbCtx.CreateDbContextAsync();
-            return await dbContext.User.FirstOrDefaultAsync(x => x.Id.Equals(uid)); 
+            return await dbContext.User.FirstOrDefaultAsync(x => x.Id.Equals(uid));
         }
 
-        public async Task<User?> GetByEmailAsync(string email) {
+        public async Task<User?> GetByEmailAsync(string email)
+        {
             await using var dbContext = await dbCtx.CreateDbContextAsync();
             return await dbContext.User.FirstOrDefaultAsync(x => x.Email.Equals(email));
         }

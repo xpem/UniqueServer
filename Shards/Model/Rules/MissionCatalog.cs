@@ -1,7 +1,7 @@
-using Shards.Config;
+using Shards.Model.Config;
 using Shards.Model.DTO;
 
-namespace Shards.Rules
+namespace Shards.Model.Rules
 {
     public record MissionReward(int Xp, IReadOnlyList<OreAmount> Ores);
 

@@ -1,8 +1,8 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Shards.Config;
-using Shards.Errors;
+using Shards.Model.Config;
 using Shards.Model.DTO;
+using Shards.Model.Errors;
 using Shards.Service;
 
 namespace ShardsTests

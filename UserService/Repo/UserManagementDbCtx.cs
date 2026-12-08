@@ -16,7 +16,7 @@ namespace UserManagementService.Repo
 
         //migrations
         //no console do gerenciador de pacotes selecione o dal referente:
-        //EntityFrameworkCore\Add-Migration "202607041" -Context UserManagementDbCtx
+        //EntityFrameworkCore\Add-Migration "202612081" -Context UserManagementDbCtx
         //EntityFrameworkCore\update-database -Context UserManagementDbCtx
 
         //to remove last migration snapshot

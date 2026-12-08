@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using Shards.Errors;
 using Shards.Model.DTO;
+using Shards.Model.Errors;
+using Shards.Model.Rules;
 using Shards.Service;
 
 namespace ShardsTests
@@ -55,7 +56,7 @@ namespace ShardsTests
             var player = await ctx.Player.SingleAsync(p => p.UserId == uid);
             var rows = await ctx.PlayerMission.Where(m => m.PlayerId == player.Id).ToListAsync();
 
-            foreach (var definition in Shards.Rules.MissionCatalog.All)
+            foreach (var definition in MissionCatalog.All)
             {
                 var row = rows.FirstOrDefault(m => m.MissionType == definition.Type);
                 bool isTarget = definition.Type == target;

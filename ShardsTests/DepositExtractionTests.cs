@@ -1,9 +1,10 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Shards.Config;
-using Shards.Errors;
+using Shards.Model.Config;
 using Shards.Model.DTO;
+using Shards.Model.Errors;
 using Shards.Model.Req;
+using Shards.Model.Rules;
 using Shards.Service;
 
 namespace ShardsTests
@@ -459,9 +460,9 @@ namespace ShardsTests
         [TestMethod]
         public void Missions_AreInTheCatalog_WithTheDecidedRewards()
         {
-            var attack = Shards.Rules.MissionCatalog.Get(MissionType.FirstAttack);
-            var vault = Shards.Rules.MissionCatalog.Get(MissionType.VaultOpened);
-            var extractor = Shards.Rules.MissionCatalog.Get(MissionType.Extractor);
+            var attack = MissionCatalog.Get(MissionType.FirstAttack);
+            var vault = MissionCatalog.Get(MissionType.VaultOpened);
+            var extractor = MissionCatalog.Get(MissionType.Extractor);
 
             Assert.AreEqual(50, attack.Reward.Xp);
             Assert.AreEqual(80, vault.Reward.Xp);

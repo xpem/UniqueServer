@@ -110,11 +110,11 @@ namespace UserManagementService.Service
             var tokenResp = await http.PostAsync("https://oauth2.googleapis.com/token",
                 new FormUrlEncodedContent(new Dictionary<string, string>
                 {
-                    ["code"]          = code,
-                    ["client_id"]     = googleAuthKeys.clientId,
+                    ["code"] = code,
+                    ["client_id"] = googleAuthKeys.clientId,
                     ["client_secret"] = googleAuthKeys.clientSecret,
-                    ["redirect_uri"]  = googleAuthKeys.callbackUrl,
-                    ["grant_type"]    = "authorization_code",
+                    ["redirect_uri"] = googleAuthKeys.callbackUrl,
+                    ["grant_type"] = "authorization_code",
                 }));
 
             string tokenBody = await tokenResp.Content.ReadAsStringAsync();
@@ -136,7 +136,7 @@ namespace UserManagementService.Service
 
             string json = JsonSerializer.Serialize(authResp.Content);
             JsonDocument resDoc = JsonDocument.Parse(json);
-            string? apiToken   = resDoc.RootElement.TryGetProperty("Token", out var t) ? t.GetString() : null;
+            string? apiToken = resDoc.RootElement.TryGetProperty("Token", out var t) ? t.GetString() : null;
             string? apiRefresh = resDoc.RootElement.TryGetProperty("RefreshToken", out var r) ? r.GetString() : null;
 
             if (string.IsNullOrWhiteSpace(apiToken))

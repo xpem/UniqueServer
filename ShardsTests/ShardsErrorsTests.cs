@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Shards.Errors;
 using Shards.Model.DTO;
+using Shards.Model.Errors;
 using Shards.Model.Res;
 
 namespace ShardsTests

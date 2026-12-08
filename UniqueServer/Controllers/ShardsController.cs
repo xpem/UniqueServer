@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.RateLimiting;
-using Shards.Errors;
+using Shards.Model.Errors;
 using Shards.Model.Req;
 using Shards.Model.Res;
 using Shards.Service;

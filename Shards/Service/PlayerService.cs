@@ -1,8 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Shards.Model.Config;
 using Shards.Model.DTO;
 using Shards.Model.Res;
+using Shards.Model.Rules;
 using Shards.Repo;
-using Shards.Rules;
 
 namespace Shards.Service
 {
@@ -118,7 +119,7 @@ namespace Shards.Service
         private async Task<PlayerDTO> CreatePlayerAsync(ShardsDbctx ctx, int uid)
         {
             DateTime now = rules.UtcNow;
-            Config.MineOptions firstMine = rules.GetMine(1);
+            MineOptions firstMine = rules.GetMine(1);
 
             PlayerDTO? created = null;
 

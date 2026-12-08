@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Shards.Model.DTO;
 using Shards.Model.Res;
-using Shards.Rules;
+using Shards.Model.Rules;
 using Shards.Service;
 
 namespace ShardsTests

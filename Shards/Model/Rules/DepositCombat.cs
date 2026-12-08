@@ -1,7 +1,7 @@
-using Shards.Config;
+using Shards.Model.Config;
 using Shards.Model.DTO;
 
-namespace Shards.Rules
+namespace Shards.Model.Rules
 {
     /// <summary>Uma pilha de gemas lapidadas usada num ataque (minério, estágio e quantidade).</summary>
     public record GemStack(OreType Ore, ItemStage Stage, int Quantity);

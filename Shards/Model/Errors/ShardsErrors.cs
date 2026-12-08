@@ -1,6 +1,6 @@
 using Shards.Model.DTO;
 
-namespace Shards.Errors
+namespace Shards.Model.Errors
 {
     public static class ShardsErrors
     {

@@ -1,4 +1,6 @@
+using Shards.Model.Config;
 using Shards.Model.DTO;
+using Shards.Model.Rules;
 
 namespace ShardsTests
 {
@@ -216,13 +218,13 @@ namespace ShardsTests
         public void RollDrop_WeightedTable_PicksByAccumulatedChance()
         {
             // a regra é genérica: tabelas com mais de um drop continuam funcionando (produções futuras)
-            var production = new Shards.Config.ProductionOptions
+            var production = new ProductionOptions
             {
                 Focus = OreType.Quartz,
                 Drops =
                 [
-                    new Shards.Config.DropOptions { Ore = OreType.Quartz, Chance = 0.85, Xp = 1 },
-                    new Shards.Config.DropOptions { Ore = OreType.Ruby, Chance = 0.15, Xp = 3 },
+                    new Shards.Model.Config.DropOptions { Ore = OreType.Quartz, Chance = 0.85, Xp = 1 },
+                    new Shards.Model.Config.DropOptions { Ore = OreType.Ruby, Chance = 0.15, Xp = 3 },
                 ],
             };
 
@@ -343,17 +345,17 @@ namespace ShardsTests
         [TestMethod]
         public void Chain_FollowsPlanOrder()
         {
-            Assert.AreEqual(MissionType.FirstPickaxe, Shards.Rules.MissionCatalog.First.Type);
-            Assert.AreEqual(MissionType.Specialization, Shards.Rules.MissionCatalog.Next(MissionType.FirstPickaxe)?.Type);
-            Assert.AreEqual(MissionType.OperationalExpansion, Shards.Rules.MissionCatalog.Next(MissionType.Specialization)?.Type);
-            Assert.AreEqual(MissionType.CartTraining, Shards.Rules.MissionCatalog.Next(MissionType.OperationalExpansion)?.Type, "depois da mina 2, o vagonete");
-            Assert.AreEqual(MissionType.CartUpgrade, Shards.Rules.MissionCatalog.Next(MissionType.CartTraining)?.Type);
-            Assert.AreEqual(MissionType.DoubleDropTraining, Shards.Rules.MissionCatalog.Next(MissionType.CartUpgrade)?.Type, "e o drop duplo");
-            Assert.AreEqual(MissionType.FirstGem, Shards.Rules.MissionCatalog.Next(MissionType.ThirdMine)?.Type);
-            Assert.AreEqual(MissionType.OpenWorkshop, Shards.Rules.MissionCatalog.Next(MissionType.Collector)?.Type, "a oficina só depois da renda de pé");
-            Assert.AreEqual(MissionType.FirstAttack, Shards.Rules.MissionCatalog.Next(MissionType.OpenDeposits)?.Type);
-            Assert.AreEqual(MissionType.Extractor, Shards.Rules.MissionCatalog.Next(MissionType.VaultOpened)?.Type);
-            Assert.IsNull(Shards.Rules.MissionCatalog.Next(MissionType.Extractor), "Extrator fecha a cadeia");
+            Assert.AreEqual(MissionType.FirstPickaxe, MissionCatalog.First.Type);
+            Assert.AreEqual(MissionType.Specialization, MissionCatalog.Next(MissionType.FirstPickaxe)?.Type);
+            Assert.AreEqual(MissionType.OperationalExpansion, MissionCatalog.Next(MissionType.Specialization)?.Type);
+            Assert.AreEqual(MissionType.CartTraining, MissionCatalog.Next(MissionType.OperationalExpansion)?.Type, "depois da mina 2, o vagonete");
+            Assert.AreEqual(MissionType.CartUpgrade, MissionCatalog.Next(MissionType.CartTraining)?.Type);
+            Assert.AreEqual(MissionType.DoubleDropTraining, MissionCatalog.Next(MissionType.CartUpgrade)?.Type, "e o drop duplo");
+            Assert.AreEqual(MissionType.FirstGem, MissionCatalog.Next(MissionType.ThirdMine)?.Type);
+            Assert.AreEqual(MissionType.OpenWorkshop, MissionCatalog.Next(MissionType.Collector)?.Type, "a oficina só depois da renda de pé");
+            Assert.AreEqual(MissionType.FirstAttack, MissionCatalog.Next(MissionType.OpenDeposits)?.Type);
+            Assert.AreEqual(MissionType.Extractor, MissionCatalog.Next(MissionType.VaultOpened)?.Type);
+            Assert.IsNull(MissionCatalog.Next(MissionType.Extractor), "Extrator fecha a cadeia");
         }
 
         [TestMethod]
@@ -368,15 +370,15 @@ namespace ShardsTests
                 MissionType.OpenDeposits, MissionType.FirstAttack, MissionType.VaultOpened, MissionType.Extractor,
             ];
 
-            CollectionAssert.AreEqual(expected, Shards.Rules.MissionCatalog.All.Select(m => m.Type).ToArray());
+            CollectionAssert.AreEqual(expected, MissionCatalog.All.Select(m => m.Type).ToArray());
             Assert.AreEqual(Enum.GetValues<MissionType>().Length, expected.Length);
-            Assert.IsTrue(Shards.Rules.MissionCatalog.All.All(m => m.Goal > 0 && m.Reward.Xp >= 0));
+            Assert.IsTrue(MissionCatalog.All.All(m => m.Goal > 0 && m.Reward.Xp >= 0));
         }
 
         [TestMethod]
         public void Chain_TheIncomeMissionsComeBeforeTheWorkshopAndTheDeposits()
         {
-            var order = Shards.Rules.MissionCatalog.All.Select(m => m.Type).ToList();
+            var order = MissionCatalog.All.Select(m => m.Type).ToList();
 
             foreach (var early in new[] { MissionType.OperationalExpansion, MissionType.CartTraining, MissionType.DoubleDropTraining, MissionType.ThirdMine, MissionType.FirstGem, MissionType.CartLevel3 })
                 Assert.IsTrue(order.IndexOf(early) < order.IndexOf(MissionType.OpenWorkshop), $"{early} deve vir antes da oficina");
@@ -389,20 +391,20 @@ namespace ShardsTests
         public void EveryMissionType_HasDefinition()
         {
             foreach (MissionType type in Enum.GetValues<MissionType>())
-                Assert.AreEqual(type, Shards.Rules.MissionCatalog.Get(type).Type);
+                Assert.AreEqual(type, MissionCatalog.Get(type).Type);
         }
 
         [TestMethod]
         public void Goals_AndRewards_MatchPlan()
         {
-            var m1 = Shards.Rules.MissionCatalog.Get(MissionType.FirstPickaxe);
+            var m1 = MissionCatalog.Get(MissionType.FirstPickaxe);
             Assert.AreEqual(10, m1.Goal);
             Assert.AreEqual(15, m1.Reward.Xp);
 
-            var m2 = Shards.Rules.MissionCatalog.Get(MissionType.Specialization);
+            var m2 = MissionCatalog.Get(MissionType.Specialization);
             Assert.AreEqual(25, m2.Reward.Ores.Single(o => o.Ore == OreType.Quartz).Quantity);
 
-            var m4 = Shards.Rules.MissionCatalog.Get(MissionType.FirstGem);
+            var m4 = MissionCatalog.Get(MissionType.FirstGem);
             Assert.AreEqual(1, m4.Goal);
             Assert.AreEqual(50, m4.Reward.Xp);
         }

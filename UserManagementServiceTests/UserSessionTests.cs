@@ -3,6 +3,7 @@ using BaseModels.Configs;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Security.Cryptography;
 using Moq;
 using UserManagementService.Model;
 using UserManagementService.Model.Request.User;
@@ -59,7 +60,7 @@ namespace UserManagementRepoTests
 
             userService = new UserService(userRepo, new UserHistoricRepo(dbFactory),
                 new Mock<ISendRecoverPasswordEmailService>().Object, new Mock<IEncryptionService>().Object,
-                new JwtTokenService("iezfxheYc3rduxaqQ+OXQNkbp0MAfZs4jU/8nU+c3isVuvcOdFPV1TzLDIy9X6oe"),
+                new JwtTokenService(Convert.ToBase64String(RandomNumberGenerator.GetBytes(48))),
                 new GoogleAuthKeys("test-client-id", "secret", "url"), passwordHashService,
                 new UserSessionService(new UserSessionRepo(dbFactory), clock));
         }

@@ -1,4 +1,5 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Security.Cryptography;
 using UserManagementService.Service;
 
 namespace UserManagementRepoTests.Functions
@@ -14,7 +15,7 @@ namespace UserManagementRepoTests.Functions
                 //string configName = "JwtKey";
 
                 ////https://generate-random.org/encryption-key-generator?count=1&bytes=32&cipher=aes-256-cbc&string=&password=
-                string configValue = "iezfxheYc3rduxaqQ+OXQNkbp0MAfZs4jU/8nU+c3isVuvcOdFPV1TzLDIy9X6oe";
+                string configValue = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
                 //Configuration config = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
                 //if (config.AppSettings.Settings[configName] != null)
                 //{
