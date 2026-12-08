@@ -1,6 +1,6 @@
 using Shards.Model.DTO;
 
-namespace Shards.Config
+namespace Shards.Model.Config
 {
     /// <summary>
     /// Balanceamento do jogo, lido da seção "Shards:Balance" do appsettings.

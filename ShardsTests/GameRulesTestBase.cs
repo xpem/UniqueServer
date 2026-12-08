@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
-using Shards.Config;
-using Shards.Rules;
+using Shards.Model.Config;
+using Shards.Model.Rules;
 
 namespace ShardsTests
 {

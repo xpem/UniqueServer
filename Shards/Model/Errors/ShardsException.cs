@@ -1,4 +1,4 @@
-namespace Shards.Errors
+namespace Shards.Model.Errors
 {
     /// <summary>Violação de regra de negócio. O controller a traduz para { code, message } com o status HTTP do código.</summary>
     public class ShardsException(ShardsErrorCode code, string? message = null)

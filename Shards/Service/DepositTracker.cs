@@ -1,6 +1,6 @@
-using Shards.Config;
+using Shards.Model.Config;
 using Shards.Model.DTO;
-using Shards.Rules;
+using Shards.Model.Rules;
 
 namespace Shards.Service
 {

@@ -9,12 +9,14 @@ namespace UserManagementService.Repo
 
         public DbSet<UserHistoric> UserHistoric => Set<UserHistoric>();
 
+        public DbSet<UserSession> UserSession => Set<UserSession>();
+
         //public DbSet<UserHistoricType> UserHistoricType => Set<UserHistoricType>();
 
 
         //migrations
         //no console do gerenciador de pacotes selecione o dal referente:
-        //EntityFrameworkCore\Add-Migration "202607041" -Context UserManagementDbCtx
+        //EntityFrameworkCore\Add-Migration "202612081" -Context UserManagementDbCtx
         //EntityFrameworkCore\update-database -Context UserManagementDbCtx
 
         //to remove last migration snapshot
@@ -32,6 +34,17 @@ namespace UserManagementService.Repo
             modelBuilder.Entity<UserHistoric>(entity =>
             {
                 entity.Property(e => e.Id).UseIdentityByDefaultColumn();
+            });
+
+            modelBuilder.Entity<UserSession>(entity =>
+            {
+                entity.Property(e => e.Id).UseIdentityByDefaultColumn();
+
+                // excluir o usuário (UserDataDeleteService) apaga as sessões dele
+                entity.HasOne(e => e.User)
+                    .WithMany()
+                    .HasForeignKey(e => e.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
         }
     }

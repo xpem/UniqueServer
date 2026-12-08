@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Options;
-using Shards.Config;
+using Shards.Model.Config;
 using Shards.Model.DTO;
 
-namespace Shards.Rules
+namespace Shards.Model.Rules
 {
     public record EnergyState(int Energy, DateTime LastUpdateUtc);
 
@@ -275,7 +275,7 @@ namespace Shards.Rules
 
         #region Skills
 
-        public int MaxSkillLevel(Model.DTO.SkillType type) => type switch
+        public int MaxSkillLevel(SkillType type) => type switch
         {
             Model.DTO.SkillType.DoubleDrop => _balance.DoubleDrop.MaxLevel,
             Model.DTO.SkillType.MineSlots => _balance.MineSlots.MaxLevel,

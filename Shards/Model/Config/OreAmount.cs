@@ -1,6 +1,6 @@
 using Shards.Model.DTO;
 
-namespace Shards.Config
+namespace Shards.Model.Config
 {
     /// <summary>Quantidade de um minério, usada em custos de desbloqueio e recompensas.</summary>
     public class OreAmount

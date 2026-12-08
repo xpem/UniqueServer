@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using Shards.Errors;
 using Shards.Model.DTO;
+using Shards.Model.Errors;
+using Shards.Model.Rules;
 
 namespace ShardsTests
 {
@@ -375,7 +376,7 @@ namespace ShardsTests
             await Players.GetStateAsync(7);
 
             await using var ctx = Db.CreateDbContext();
-            Assert.AreEqual(Shards.Rules.MissionCatalog.All.ToList().FindIndex(m => m.Type == MissionType.FirstGem) + 1, await ctx.PlayerMission.CountAsync(), "as da cadeia até a Primeira Gema, sem duplicar");
+            Assert.AreEqual(MissionCatalog.All.ToList().FindIndex(m => m.Type == MissionType.FirstGem) + 1, await ctx.PlayerMission.CountAsync(), "as da cadeia até a Primeira Gema, sem duplicar");
         }
     }
 }

@@ -1,5 +1,5 @@
 using Shards.Model.DTO;
-using Shards.Rules;
+using Shards.Model.Rules;
 
 namespace Shards.Service
 {

@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using Shards.Errors;
+using Shards.Model.Errors;
 
 namespace Shards.Service
 {

@@ -1,7 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Shards.Errors;
+using Shards.Model.Config;
 using Shards.Model.DTO;
-using Shards.Rules;
+using Shards.Model.Errors;
+using Shards.Model.Rules;
 using Shards.Service;
 
 namespace ShardsTests
@@ -58,7 +59,7 @@ namespace ShardsTests
             Assert.AreEqual(3, Balance.Daily.ResetHourUtc);
             Assert.AreEqual(3, Balance.Daily.MissionsPerDay);
             Assert.AreEqual(7, Balance.Daily.Streak.CycleDays);
-            Assert.IsTrue(new Shards.Config.GameBalanceOptionsValidator().Validate(null, Balance).Succeeded);
+            Assert.IsTrue(new GameBalanceOptionsValidator().Validate(null, Balance).Succeeded);
         }
 
         [TestMethod]
@@ -67,7 +68,7 @@ namespace ShardsTests
             Balance.Daily.ResetHourUtc = 24;
             Balance.Daily.Streak.CycleDays = 0;
 
-            var result = new Shards.Config.GameBalanceOptionsValidator().Validate(null, Balance);
+            var result = new GameBalanceOptionsValidator().Validate(null, Balance);
 
             Assert.IsTrue(result.Failed);
             Assert.IsTrue(result.Failures.Any(f => f.Contains("ResetHourUtc")));

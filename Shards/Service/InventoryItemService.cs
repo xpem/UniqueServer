@@ -1,5 +1,6 @@
-using Shards.Errors;
+using Shards.Model.Errors;
 using Shards.Model.DTO;
+using Shards.Model.Errors;
 using Shards.Repo;
 
 namespace Shards.Service

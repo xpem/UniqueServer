@@ -11,8 +11,11 @@ namespace UserManagementService.Service
 {
     public class UserService(IUserRepo userRepo, IUserHistoricRepo userHistoricRepo,
         ISendRecoverPasswordEmailService sendRecoverPasswordEmailService, IEncryptionService encryptionService,
-        IJwtTokenService jwtTokenService, GoogleAuthKeys googleAuthKeys, IPasswordHashService passwordHashService) : IUserService
+        IJwtTokenService jwtTokenService, GoogleAuthKeys googleAuthKeys, IPasswordHashService passwordHashService,
+        IUserSessionService userSessionService) : IUserService
     {
+        static readonly TimeSpan AccessTokenLifetime = TimeSpan.FromDays(15);
+
         public async Task<BaseResp> CreateAsync(ReqUser reqUser)
         {
             string? validateError = reqUser.Validate();
@@ -75,12 +78,10 @@ namespace UserManagementService.Service
             if (!user.IsGoogleAuth)
                 return new BaseResp(errorCode: ErrorCode.UserEmailPasswordLoginType, "Email do usuário vinculado à acesso de email e senha");
 
-            string userJwt = jwtTokenService.GenerateToken(user.Id, user.Email, DateTime.UtcNow.AddDays(15));
+            string userJwt = jwtTokenService.GenerateToken(user.Id, user.Email, DateTime.UtcNow.Add(AccessTokenLifetime));
 
-            string refreshToken = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
-            user.RefreshToken = refreshToken;
-            user.RefreshTokenExpiry = DateTime.UtcNow.AddDays(90);
-            await userRepo.UpdateAsync(user);
+            // sessão nova para este login; as sessões de outros dispositivos/apps continuam válidas
+            string refreshToken = await userSessionService.CreateSessionAsync(user.Id, "google");
 
             UserHistoric userHistoric = new() { UserHistoricTypeId = UserHistoricTypeValues.SignInGoogleAuth, CreatedAt = DateTime.UtcNow, UserId = user.Id };
 
@@ -109,11 +110,11 @@ namespace UserManagementService.Service
             var tokenResp = await http.PostAsync("https://oauth2.googleapis.com/token",
                 new FormUrlEncodedContent(new Dictionary<string, string>
                 {
-                    ["code"]          = code,
-                    ["client_id"]     = googleAuthKeys.clientId,
+                    ["code"] = code,
+                    ["client_id"] = googleAuthKeys.clientId,
                     ["client_secret"] = googleAuthKeys.clientSecret,
-                    ["redirect_uri"]  = googleAuthKeys.callbackUrl,
-                    ["grant_type"]    = "authorization_code",
+                    ["redirect_uri"] = googleAuthKeys.callbackUrl,
+                    ["grant_type"] = "authorization_code",
                 }));
 
             string tokenBody = await tokenResp.Content.ReadAsStringAsync();
@@ -135,7 +136,7 @@ namespace UserManagementService.Service
 
             string json = JsonSerializer.Serialize(authResp.Content);
             JsonDocument resDoc = JsonDocument.Parse(json);
-            string? apiToken   = resDoc.RootElement.TryGetProperty("Token", out var t) ? t.GetString() : null;
+            string? apiToken = resDoc.RootElement.TryGetProperty("Token", out var t) ? t.GetString() : null;
             string? apiRefresh = resDoc.RootElement.TryGetProperty("RefreshToken", out var r) ? r.GetString() : null;
 
             if (string.IsNullOrWhiteSpace(apiToken))
@@ -194,12 +195,10 @@ namespace UserManagementService.Service
 
             if (userResp is null) return new BaseResp(ErrorCode.InvalidUserPasswordLogin, "User/Password incorrect");
 
-            string userJwt = jwtTokenService.GenerateToken(userResp.Id, userResp.Email, DateTime.UtcNow.AddDays(15));
+            string userJwt = jwtTokenService.GenerateToken(userResp.Id, userResp.Email, DateTime.UtcNow.Add(AccessTokenLifetime));
 
-            string refreshToken = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
-            userResp.RefreshToken = refreshToken;
-            userResp.RefreshTokenExpiry = DateTime.UtcNow.AddDays(90);
-            await userRepo.UpdateAsync(userResp);
+            // sessão nova para este login; as sessões de outros dispositivos/apps continuam válidas
+            string refreshToken = await userSessionService.CreateSessionAsync(userResp.Id, reqUserSession.Source);
 
             UserHistoric userHistoric = new() { UserHistoricTypeId = UserHistoricTypeValues.SignIn, CreatedAt = DateTime.UtcNow, UserId = userResp.Id };
 
@@ -216,19 +215,17 @@ namespace UserManagementService.Service
 
             if (!string.IsNullOrEmpty(validateError)) return new BaseResp(ErrorCode.InvalidObject, validateError);
 
-            User? user = await userRepo.GetByRefreshTokenAsync(reqRefreshToken.RefreshToken);
+            // rotaciona só a sessão dona deste token; as demais sessões do usuário não são tocadas
+            UserSessionRotation? rotation = await userSessionService.RotateAsync(reqRefreshToken.RefreshToken);
 
-            if (user is null || user.RefreshTokenExpiry is null || user.RefreshTokenExpiry < DateTime.UtcNow)
+            User? user = rotation is null ? null : await userRepo.GetByIdAsync(rotation.UserId);
+
+            if (rotation is null || user is null)
                 return new BaseResp(ErrorCode.InvalidUserPasswordLogin, "Invalid or expired refresh token");
 
-            string userJwt = jwtTokenService.GenerateToken(user.Id, user.Email, DateTime.UtcNow.AddDays(15));
+            string userJwt = jwtTokenService.GenerateToken(user.Id, user.Email, DateTime.UtcNow.Add(AccessTokenLifetime));
 
-            string newRefreshToken = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
-            user.RefreshToken = newRefreshToken;
-            user.RefreshTokenExpiry = DateTime.UtcNow.AddDays(90);
-            await userRepo.UpdateAsync(user);
-
-            ResToken resToken = new() { Token = userJwt, RefreshToken = newRefreshToken };
+            ResToken resToken = new() { Token = userJwt, RefreshToken = rotation.RefreshToken };
 
             return new BaseResp(resToken);
         }
@@ -252,6 +249,9 @@ namespace UserManagementService.Service
                     user.PasswordAlgo = PasswordAlgo.Pbkdf2;
 
                     await userRepo.UpdateAsync(user);
+
+                    // senha trocada: todos os dispositivos/apps precisam logar de novo
+                    await userSessionService.RevokeAllAsync(user.Id);
 
                     UserHistoric userHistoric = new() { UserHistoricTypeId = UserHistoricTypeValues.PasswordChanged, CreatedAt = DateTime.UtcNow, UserId = user.Id };
 

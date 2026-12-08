@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Options;
 using Shards.Model.DTO;
 
-namespace Shards.Config
+namespace Shards.Model.Config
 {
     /// <summary>
     /// Valida o balanceamento na subida da API (ValidateOnStart): uma configuração incompleta ou inválida

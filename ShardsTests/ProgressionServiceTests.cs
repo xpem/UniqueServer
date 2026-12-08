@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using Shards.Errors;
 using Shards.Model.DTO;
+using Shards.Model.Errors;
 
 namespace ShardsTests
 {

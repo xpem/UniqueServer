@@ -1,4 +1,4 @@
-namespace Shards.Errors
+namespace Shards.Model.Errors
 {
     /// <summary>Códigos de erro de regra de negócio do Shards, devolvidos ao cliente em { code, message }.</summary>
     public enum ShardsErrorCode

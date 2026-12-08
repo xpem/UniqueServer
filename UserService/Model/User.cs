@@ -17,9 +17,6 @@ namespace UserManagementService.Model
 
         public required bool IsGoogleAuth { get; set; } = false;
 
-        [MaxLength(128)]
-        public string? RefreshToken { get; set; }
-
-        public DateTime? RefreshTokenExpiry { get; set; }
+        // Refresh tokens ficam em UserSession (uma sessão por login/dispositivo).
     }
 }

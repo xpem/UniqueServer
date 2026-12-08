@@ -11,9 +11,9 @@ using InventoryRepos.Interfaces;
 using InventoryServices.Service;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
-using Shards.Config;
+using Shards.Model.Config;
+using Shards.Model.Rules;
 using Shards.Repo;
-using Shards.Rules;
 using Shards.Service;
 using System.Threading.RateLimiting;
 using UserManagementService.Repo;
@@ -76,6 +76,7 @@ namespace UniqueServer
             //usermanagement
             services.AddScoped<IUserRepo, UserRepo>();
             services.AddScoped<IUserHistoricRepo, UserHistoricRepo>();
+            services.AddScoped<IUserSessionRepo, UserSessionRepo>();
 
             //inventory
             services.AddScoped<ISubCategoryRepo, SubCategoryRepo>();
@@ -107,6 +108,7 @@ namespace UniqueServer
 
             services.AddScoped<IUserService, UserService>();
             services.AddScoped<IUserDataDeleteService, UserDataDeleteService>();
+            services.AddScoped<IUserSessionService, UserSessionService>(); // usa o TimeProvider registrado em "shards"
 
             services.AddSingleton(new BaseModels.Configs.GoogleAuthKeys(
                 GetConfigValue(Configuration, "GoogleAuth:ClientId"),
