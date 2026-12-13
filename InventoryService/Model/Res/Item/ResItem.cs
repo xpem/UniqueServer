@@ -26,6 +26,9 @@
 
         public string? Image2 { get; init; }
 
+        /// <summary>Miniatura JPEG da Image1 em base64 — preenchida apenas nas listagens.</summary>
+        public string? ThumbnailBase64 { get; init; }
+
         public DateTime CreatedAt { get; init; }
 
         public DateTime UpdatedAt { get; init; }

@@ -22,7 +22,7 @@ namespace InventoryServices.Service
 
         Task<BaseResp> SetParentItemAsync(int uid, int id, int? parentItemId);
 
-        Task<BaseResp> GetAsync(int uid, int page);
+        Task<BaseResp> GetAsync(int uid, int page, string imagesPath);
 
         BaseResp UpdateItemFileNames(int uid, int id, string? fileName1, string? fileName2);
 
@@ -31,7 +31,7 @@ namespace InventoryServices.Service
         Task<BaseResp> GetTotalItemsPagesAsync(int uid);
         Task<BaseResp> GetConfigs(int uid);
 
-        Task<BaseResp> GetBySearch(int uid, int page, ReqSearchItem reqSearchItem);
+        Task<BaseResp> GetBySearch(int uid, int page, ReqSearchItem reqSearchItem, string imagesPath);
 
         Task<BaseResp> GetTotalItemsPagesBySearchAsync(int uid, ReqSearchItem reqSearchItem);
 
