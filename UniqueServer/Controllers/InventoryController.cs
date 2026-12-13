@@ -149,14 +149,14 @@ namespace UniqueServer.Controllers
         [HttpGet]
         public IActionResult GetItems([FromQuery] int page)
         {
-            return BuildResponse(itemService.GetAsync(Uid, page).Result);
+            return BuildResponse(itemService.GetAsync(Uid, page, ReturnPath()).Result);
         }
 
         [Route("item/search")]
         [HttpPost]
         public IActionResult GetItemsBySearch([FromQuery] int page, [FromBody] ReqSearchItem reqSearchItem)
         {
-            return BuildResponse(itemService.GetBySearch(Uid, page, reqSearchItem).Result);
+            return BuildResponse(itemService.GetBySearch(Uid, page, reqSearchItem, ReturnPath()).Result);
         }
 
         [Route("item/{id}")]
@@ -189,7 +189,8 @@ namespace UniqueServer.Controllers
                     if (resItem?.Image1 != null) fileName1 = resItem.Image1;
                     else fileName1 = Guid.NewGuid() + Path.GetExtension(file1.FileName).ToLower();
 
-                    _ = SaveInLocalFolder(file1, fileName1);
+                    await SaveInLocalFolder(file1, fileName1);
+                    ItemThumbnail.GetOrCreate(ReturnPath(), fileName1);
                 }
                 else return BadRequest("Image 1 in invalid format");
 
@@ -202,7 +203,7 @@ namespace UniqueServer.Controllers
                     if (resItem?.Image2 != null) fileName2 = resItem.Image2;
                     else fileName2 = Guid.NewGuid() + Path.GetExtension(file2.FileName).ToLower();
 
-                    _ = SaveInLocalFolder(file2, fileName2);
+                    await SaveInLocalFolder(file2, fileName2);
                 }
                 else
                     fileName2 = resItem?.Image2;

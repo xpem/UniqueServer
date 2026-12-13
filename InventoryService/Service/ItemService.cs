@@ -161,7 +161,10 @@ namespace InventoryServices.Service
                 await itemRepo.DetachChildrenAsync(uid, id);
 
                 if (fileName1 != null)
+                {
                     System.IO.File.Delete(Path.Combine(filePath, fileName1));
+                    ItemThumbnail.Delete(filePath, fileName1);
+                }
 
                 if (fileName2 != null)
                     System.IO.File.Delete(Path.Combine(filePath, fileName2));
@@ -190,6 +193,7 @@ namespace InventoryServices.Service
             if (item.Image1 != null && item.Image1 == fileName)
             {
                 System.IO.File.Delete(Path.Combine(filePath, fileName));
+                ItemThumbnail.Delete(filePath, fileName);
                 item.Image1 = null;
             }
 
@@ -217,44 +221,24 @@ namespace InventoryServices.Service
                 return new BaseResp(ErrorCode.ErrorUpdatingObject, "N�o foi possivel atualizar o Item.");
         }
 
-        public async Task<BaseResp> GetAsync(int uid, int page)
+        public async Task<BaseResp> GetAsync(int uid, int page, string imagesPath)
         {
             if (page <= 0)
                 return new BaseResp(ErrorCode.InvalidPage, "Invalid page");
 
             List<Item>? items = await itemRepo.GetAsync(uid, page, pageSize);
-            List<ResItem> resItems = [];
 
-            if (items != null && items.Count > 0)
-                foreach (Item item in items)
-                {
-                    ResItem? bildedResItem = BuildResItem(item);
-
-                    if (bildedResItem != null)
-                        resItems.Add(bildedResItem);
-                }
-
-            return new BaseResp(resItems);
+            return new BaseResp(BuildListResItems(items, imagesPath));
         }
 
-        public async Task<BaseResp> GetBySearch(int uid, int page, ReqSearchItem reqSearchItem)
+        public async Task<BaseResp> GetBySearch(int uid, int page, ReqSearchItem reqSearchItem, string imagesPath)
         {
             if (page <= 0)
                 return new BaseResp(ErrorCode.InvalidPage, "Invalid page");
 
             List<Item>? items = await itemRepo.GetBySearchAsync(uid, page, pageSize, reqSearchItem);
-            List<ResItem> resItems = [];
 
-            if (items != null && items.Count > 0)
-                foreach (Item item in items)
-                {
-                    ResItem? bildedResItem = BuildResItem(item);
-
-                    if (bildedResItem != null)
-                        resItems.Add(bildedResItem);
-                }
-
-            return new BaseResp(resItems);
+            return new BaseResp(BuildListResItems(items, imagesPath));
         }
 
         public async Task<BaseResp> GetTotalItemsPagesAsync(int uid)
@@ -309,6 +293,25 @@ namespace InventoryServices.Service
             bool exists = existingItem is not null && (excludeId is null || existingItem.Id != excludeId);
 
             return new BaseResp(new { exists });
+        }
+
+        /// <summary>Itens da listagem principal, já com a miniatura da foto (evita uma requisição por item).</summary>
+        private static List<ResItem> BuildListResItems(List<Item>? items, string imagesPath)
+        {
+            List<ResItem> resItems = [];
+
+            foreach (Item item in items ?? [])
+            {
+                ResItem? resItem = BuildResItem(item);
+
+                if (resItem == null) continue;
+
+                byte[]? thumbnail = item.Image1 is null ? null : ItemThumbnail.GetOrCreate(imagesPath, item.Image1);
+
+                resItems.Add(thumbnail is null ? resItem : resItem with { ThumbnailBase64 = Convert.ToBase64String(thumbnail) });
+            }
+
+            return resItems;
         }
 
         protected static ResItem? BuildResItem(Item? item)
