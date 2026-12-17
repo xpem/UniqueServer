@@ -189,11 +189,12 @@ namespace InventoryRepos
             using var context = dbCtx.CreateDbContext();
             return await context.Item.AsNoTracking()
                 .Where(x => x.UserId == uid && !x.Inactive && !string.IsNullOrEmpty(x.PurchaseStore))
-                .OrderByDescending(x => x.CreatedAt)
-                .ThenBy(x => x.PurchaseStore)
-                .Select(x => x.PurchaseStore!)
-                .Distinct()
-                .Take(count)                                
+                // agrupa em vez de usar Distinct, que descarta a ordenação feita antes dele
+                .GroupBy(x => x.PurchaseStore!)
+                .OrderByDescending(g => g.Max(x => x.CreatedAt))
+                .ThenBy(g => g.Key)
+                .Select(g => g.Key)
+                .Take(count)
                 .ToListAsync();
         }
 
