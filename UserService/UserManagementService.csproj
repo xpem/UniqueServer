@@ -25,6 +25,7 @@
   <ItemGroup>
     <ProjectReference Include="..\BaseModels\BaseModels.csproj" />
     <ProjectReference Include="..\BookshelfService\BookshelfServices.csproj" />
+    <ProjectReference Include="..\InventoryService\InventoryServices.csproj" />
   </ItemGroup>
 
 </Project>

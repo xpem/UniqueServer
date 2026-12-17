@@ -368,3 +368,5 @@ FodyWeavers.xsd
 /UniqueServer/appsettings.Development.json
 /UniqueServer/appsettings.Production.json
 /Shards/Shards.http
+# fotos das identificacoes no computador de desenvolvimento
+/UniqueServer-data/
