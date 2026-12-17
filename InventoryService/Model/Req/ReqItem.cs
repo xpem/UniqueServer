@@ -10,8 +10,7 @@ namespace InventoryModels.Req
         [MaxLength(249, ErrorMessage = "O campo Nome deve ter no máximo 249 caracteres")]
         public required string Name { get; init; }
 
-        [StringLength(250)]
-        [MaxLength(349, ErrorMessage = "O campo Nome deve ter no máximo 349 caracteres")]
+        [MaxLength(349, ErrorMessage = "O campo Descrição técnica deve ter no máximo 349 caracteres")]
         public string? TechnicalDescription { get; init; }
 
         public required DateOnly AcquisitionDate { get; init; }

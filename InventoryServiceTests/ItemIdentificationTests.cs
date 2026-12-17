@@ -5,7 +5,9 @@ using InventoryRepos.Interfaces;
 using InventoryServices.Service;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using InventoryModels.Req;
 using SkiaSharp;
+using System.ComponentModel.DataAnnotations;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -307,6 +309,20 @@ namespace InventoryBLLTests
 
             Assert.IsFalse(result.LimitReached);
             Assert.IsNotNull(result.Item);
+        }
+
+        [TestMethod]
+        [DataRow(349, true)]
+        [DataRow(350, false)]
+        public void Item_Accepts_A_Description_As_Long_As_The_Suggested_One(int length, bool accepted)
+        {
+            ReqItem item = new()
+            {
+                Name = "Steam Deck", TechnicalDescription = new string('a', length), AcquisitionDate = new DateOnly(2026, 1, 1),
+                SituationId = 1, AcquisitionType = 1, Category = new ReqItemCategory { CategoryId = 3 },
+            };
+
+            Assert.AreEqual(accepted, Validator.TryValidateObject(item, new ValidationContext(item), null, validateAllProperties: true));
         }
 
         /// <summary>Responde no lugar da API e guarda o que foi enviado.</summary>
