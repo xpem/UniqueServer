@@ -1,5 +1,6 @@
 ﻿using BaseModels;
 using BookshelfServices;
+using InventoryServices.Service;
 using UserManagementService.Model;
 using UserManagementService.Model.Request.User;
 using UserManagementService.Repo;
@@ -7,7 +8,8 @@ using UserManagementService.Repo;
 namespace UserManagementService.Service
 {
     public class UserDataDeleteService(IUserRepo userRepo, IUserService userService,
-        IBookService bookService, IBookHistoricService bookHistoricService, IUserHistoricRepo userHistoricRepo) : IUserDataDeleteService
+        IBookService bookService, IBookHistoricService bookHistoricService, IUserHistoricRepo userHistoricRepo,
+        IdentificationDataRemover identificationDataRemover) : IUserDataDeleteService
     {
         public async Task<BaseResp> DeleteAsync(ReqUserDataExclusion reqUserDataExclusion)
         {
@@ -21,6 +23,8 @@ namespace UserManagementService.Service
             if (reqUserDataExclusion.UserAccount is not null)
             {
                 await DeleteBookshelfData(userResp.Id);
+
+                await identificationDataRemover.DeleteAllAsync(userResp.Id);
 
                 await DeleteUserData(userResp.Id);
             }

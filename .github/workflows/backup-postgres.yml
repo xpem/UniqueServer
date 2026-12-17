@@ -2,15 +2,18 @@ name: Backup Postgres
 
 on:
   schedule:
-    - cron: '0 2 */5 * *' # A cada 5 dias às 02:00 UTC
+    - cron: '0 2 * * *' # Todo dia às 02:00 UTC
   push:
     branches:
       - run-backup # Push nessa branch para disparar manualmente
 
 env:
   BACKUP_DIR: /var/backups/postgres
-  RETENTION_COUNT: 10
+  RETENTION_COUNT: 30
   RCLONE_REMOTE: gdrive:Backups/postgres
+  FILES_REMOTE: gdrive:Backups/arquivos
+  ITEMS_DIR: /var/www/xpemuniqueserver/StaticFiles/ItemsImages
+  IDENT_DIR: /var/www/xpemuniqueserver-data/identificacoes
 
 jobs:
   backup:
@@ -48,3 +51,40 @@ jobs:
           ls -t ${{ env.BACKUP_DIR }}/all_databases_*.sql.gz \
             | tail -n +$(( ${{ env.RETENTION_COUNT }} + 1 )) \
             | xargs -r rm --
+
+      # Roda depois do dump, para os registros do banco já terem os arquivos correspondentes.
+      # Usa "copy" (nunca "sync"): o que for apagado no servidor continua no Drive.
+      - name: Copiar fotos para o Google Drive
+        if: ${{ always() }} # roda mesmo se o backup do banco falhar
+        run: |
+          set -uo pipefail
+
+          STAMP=$(date +%Y-%m-%d_%H-%M-%S)
+          falhou=0
+
+          # $1 = pasta de origem, $2 = nome da pasta no Drive
+          copiar() {
+            # miniaturas são geradas de novo pelo app
+            local filtros=(--exclude "thumbs/**" --exclude "*.tmp")
+
+            # --backup-dir guarda a versão anterior de uma foto substituída com o mesmo nome
+            rclone copy "$1" "$FILES_REMOTE/$2" "${filtros[@]}" \
+              --backup-dir "$FILES_REMOTE/versoes/$STAMP/$2" -v &&
+            rclone check "$1" "$FILES_REMOTE/$2" "${filtros[@]}" --one-way
+          }
+
+          if [ -d "$ITEMS_DIR" ]; then
+            copiar "$ITEMS_DIR" itens || falhou=1
+          else
+            echo "ERRO: $ITEMS_DIR não existe"
+            falhou=1
+          fi
+
+          # Quando a identificação por foto for implementada, trocar o aviso por erro
+          if [ -d "$IDENT_DIR" ]; then
+            copiar "$IDENT_DIR" identificacoes || falhou=1
+          else
+            echo "AVISO: $IDENT_DIR ainda não existe"
+          fi
+
+          exit $falhou

@@ -1,6 +1,8 @@
-﻿using BookshelfRepo;
+﻿using Anthropic;
+using BookshelfRepo;
 using BookshelfServices;
 using BookshelfServices.Service;
+using ClaudeService;
 using FinancialService.Repo;
 using FinancialService.Service;
 using InventoryBLL;
@@ -11,6 +13,7 @@ using InventoryRepos.Interfaces;
 using InventoryServices.Service;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Shards.Model.Config;
 using Shards.Model.Rules;
 using Shards.Repo;
@@ -85,6 +88,7 @@ namespace UniqueServer
             services.AddScoped<IItemSituationRepo, ItemSituationRepo>();
             services.AddScoped<IItemRepo, ItemRepo>();
             services.AddScoped<IItemHistoricRepo, ItemHistoricRepo>();
+            services.AddScoped<IItemIdentificationRepo, ItemIdentificationRepo>();
             services.AddScoped<ICategoryHistoricRepo, CategoryHistoricRepo>();
             services.AddScoped<ISubCategoryHistoricRepo, SubCategoryHistoricRepo>();
 
@@ -187,6 +191,32 @@ namespace UniqueServer
 
             #region mob
 
+
+            #endregion
+
+            #region claude
+
+            services.AddOptions<ClaudeOptions>().Bind(Configuration.GetSection(ClaudeOptions.SectionName));
+
+            // o padrão do SDK espera 10 minutos; quem está cadastrando um item não
+            services.AddSingleton(provider => new AnthropicClient
+            {
+                ApiKey = provider.GetRequiredService<IOptions<ClaudeOptions>>().Value.ApiKey,
+                Timeout = TimeSpan.FromSeconds(60),
+                MaxRetries = 1,
+            });
+
+            services.AddSingleton<IClaudeVisionClient>(provider => new ClaudeVisionClient(
+                provider.GetRequiredService<AnthropicClient>(),
+                provider.GetRequiredService<IOptions<ClaudeOptions>>().Value));
+
+            services.AddSingleton(provider => new IdentificationPhotoStore(IdentificationPhotoStore.ResolveFolder(
+                Configuration["Identification:ImagesPath"],
+                provider.GetRequiredService<IHostEnvironment>().ContentRootPath)));
+
+            services.AddScoped<IItemIdentificationService, ItemIdentificationService>();
+
+            services.AddScoped<IdentificationDataRemover>();
 
             #endregion
 

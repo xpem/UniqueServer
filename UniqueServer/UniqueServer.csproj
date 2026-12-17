@@ -64,6 +64,7 @@
     <ProjectReference Include="..\InventoryService\InventoryServices.csproj" />
     <ProjectReference Include="..\UserService\UserManagementService.csproj" />
     <ProjectReference Include="..\Shards\Shards.csproj" />
+    <ProjectReference Include="..\ClaudeService\ClaudeService.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -39,10 +39,17 @@ namespace InventoryRepos
 
         public virtual DbSet<SubCategoryHistoricItemField> SubCategoryHistoricItemField => Set<SubCategoryHistoricItemField>();
 
+        public virtual DbSet<ItemIdentification> ItemIdentification => Set<ItemIdentification>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
             modelBuilder.UseIdentityByDefaultColumns();
+
+            // usado pelo limite diário por usuário
+            modelBuilder.Entity<ItemIdentification>()
+                .HasIndex(x => new { x.UserId, x.CreatedAt })
+                .HasDatabaseName("IX_ItemIdentification_UserId_CreatedAt");
 
             modelBuilder.Entity<Item>(b =>
             {
