@@ -12,7 +12,7 @@ namespace FinancialService.Service
         Task<List<TransactionRes>> GetByUpdatedAtAsync(int uid, DateTime updatedAt, int page);
     }
 
-    public class TransactionService(ITransactionRepo transactionRepo) : ITransactionService
+    public class TransactionService(ITransactionRepo transactionRepo, IAccountRepo accountRepo) : ITransactionService
     {
         public async Task<TransactionDTO> AddAsync(TransactionReq req, int uid)
         {
@@ -20,6 +20,8 @@ namespace FinancialService.Service
 
             if (validateError != null)
                 throw new ArgumentException(validateError);
+
+            await ValidateAccountsAsync(req, uid);
 
             // ═══════════════════════════════════════════════════════════════════════
             // UPSERT BY TransactionId: If provided, use Guid-based deduplication
@@ -123,6 +125,8 @@ namespace FinancialService.Service
             var transaction = await transactionRepo.GetByIdAsync(id, uid)
                 ?? throw new KeyNotFoundException($"Transaction {id} not found.");
 
+            await ValidateAccountsAsync(req, uid);
+
             transaction.UpdatedAt = DateTime.UtcNow;
             transaction.Description = req.Description;
             transaction.Date = DateTime.SpecifyKind(req.Date, DateTimeKind.Utc);
@@ -137,6 +141,32 @@ namespace FinancialService.Service
             transaction.IsCustomized = req.IsCustomized;
 
             await transactionRepo.UpdateAsync(transaction);
+        }
+
+        /// <summary>
+        /// Accounts must always belong to the user. The transfer rules are skipped for deletions
+        /// (Inactive), otherwise an invalid transfer saved in the past could never be removed.
+        /// </summary>
+        private async Task ValidateAccountsAsync(TransactionReq req, int uid)
+        {
+            if (req.Type == TransactionType.Transfer && !req.Inactive)
+            {
+                if (req.DestinationAccountId is null)
+                    throw new ArgumentException("Transfer must have a destination account.");
+
+                if (req.DestinationAccountId == req.AccountId)
+                    throw new ArgumentException("Origin and destination accounts must be different.");
+
+                // The amount leaves the origin account: a positive value would reverse the transfer.
+                if (req.Amount >= 0)
+                    throw new ArgumentException("Transfer amount must be negative.");
+            }
+
+            if (await accountRepo.GetByIdAsync(req.AccountId, uid) is null)
+                throw new ArgumentException($"Account {req.AccountId} not found.");
+
+            if (req.DestinationAccountId is int destinationId && await accountRepo.GetByIdAsync(destinationId, uid) is null)
+                throw new ArgumentException($"Destination account {destinationId} not found.");
         }
 
         public async Task<List<TransactionRes>> GetByUpdatedAtAsync(int uid, DateTime updatedAt, int page)

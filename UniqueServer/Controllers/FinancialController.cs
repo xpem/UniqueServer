@@ -101,16 +101,34 @@ namespace UniqueServer.Controllers
         [HttpPost]
         public async Task<IActionResult> AddTransaction([FromBody] TransactionReq req)
         {
-            var result = await transactionService.AddAsync(req, Uid);
-            return Ok(result);
+            try
+            {
+                var result = await transactionService.AddAsync(req, Uid);
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         [Route("transaction/{id}")]
         [HttpPut]
         public async Task<IActionResult> UpdateTransaction(int id, [FromBody] TransactionReq req)
         {
-            await transactionService.UpdateAsync(id, req, Uid);
-            return NoContent();
+            try
+            {
+                await transactionService.UpdateAsync(id, req, Uid);
+                return NoContent();
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         [Route("transaction")]
