@@ -40,6 +40,8 @@ namespace FinancialService.Service
             if (req.CategoryId is not null && req.CategoryId != Guid.Empty)
             {
                 var existing = await transactionCategoryRepo.FindByCategoryIdAsync(req.CategoryId.Value, uid);
+                await ValidateParentAsync(req.ParentTransactionCategoryId, existing?.ParentTransactionCategoryId, uid);
+
                 if (existing is not null)
                 {
                     // Update mutable fields
@@ -79,6 +81,8 @@ namespace FinancialService.Service
             }
             else
             {
+                await ValidateParentAsync(req.ParentTransactionCategoryId, storedParentId: null, uid);
+
                 // No CategoryId provided — generate one and insert
                 var dto = new TransactionCategoryDTO
                 {
@@ -96,6 +100,16 @@ namespace FinancialService.Service
                 var inserted = await transactionCategoryRepo.AddAsync(dto);
                 return new TransactionCategoryUpsertRes { Id = inserted.Id };
             }
+        }
+
+        /// <summary>
+        /// The parent must belong to the user or to the system. The one already stored is always accepted,
+        /// otherwise an old category could no longer be edited or inactivated.
+        /// </summary>
+        private async Task ValidateParentAsync(int? parentId, int? storedParentId, int uid)
+        {
+            if (parentId is int id && id != storedParentId && !await transactionCategoryRepo.IsAvailableToUserAsync(id, uid))
+                throw new ArgumentException($"Parent category {id} not found.");
         }
     }
 }

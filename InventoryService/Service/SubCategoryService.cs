@@ -8,7 +8,8 @@ using InventoryServices.Service;
 
 namespace InventoryBLL
 {
-    public class SubCategoryService(ISubCategoryRepo subCategoryRepo, ISubCategoryHistoricService subCategoryHistoricService) : ISubCategoryService
+    public class SubCategoryService(ISubCategoryRepo subCategoryRepo, ISubCategoryHistoricService subCategoryHistoricService,
+        ICategoryRepo categoryRepo) : ISubCategoryService
     {
         readonly int pageSize = 50;
 
@@ -18,6 +19,10 @@ namespace InventoryBLL
             {
                 string? validateError = reqSubCategory.Validate();
                 if (!string.IsNullOrEmpty(validateError)) return new BaseResp(ErrorCode.InvalidObject, validateError);
+
+                // só em categoria própria ou do sistema
+                if (await categoryRepo.GetByIdAsync(uid, reqSubCategory.CategoryId) is null)
+                    return new BaseResp(ErrorCode.InvalidObject, "Categoria não encontrada.");
 
                 string iconName = "Tag";
 

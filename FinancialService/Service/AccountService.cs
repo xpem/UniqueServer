@@ -7,7 +7,6 @@ namespace FinancialService.Service
 {
     public interface IAccountService
     {
-        Task<AdjustAccountBalanceReq> AdjustAccountBalanceAsync(AdjustAccountBalanceReq req, int uid);
         Task<AccountRes?> GetAsync(int uid, DateTime updatedAt);
         Task<AccountRes> CreateAsync(AccountReq req, int uid);
         Task<AccountRes> UpdateAsync(int id, AccountReq req, int uid);
@@ -36,51 +35,7 @@ namespace FinancialService.Service
                 AccountId = account.AccountId,
             };
         }
-        public async Task<AdjustAccountBalanceReq> AdjustAccountBalanceAsync(AdjustAccountBalanceReq req, int uid)
-        {
-            var accounts = await accountRepo.GetAllAsync(uid);
-            var existingAccount = accounts.FirstOrDefault();
 
-            if (existingAccount == null)
-            {
-                existingAccount = new AccountDTO
-                {
-                    Name = "Conta Principal",
-                    UserId = uid,
-                    AccountId = Guid.NewGuid(),
-                    CreatedAt = DateTime.UtcNow,
-                    UpdatedAt = DateTime.UtcNow,
-                };
-
-                await accountRepo.Add(existingAccount);
-            }
-
-            TransactionDTO transactionDTO = new()
-            {
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow,
-                Inactive = req.Transaction.Inactive,
-                Description = req.Transaction.Description,
-                Date = DateTime.SpecifyKind(req.Transaction.Date, DateTimeKind.Utc),
-                Amount = req.Transaction.Amount,
-                Repetition = req.Transaction.Repetition,
-                TotalInstallments = req.Transaction.TotalInstallments,
-                InstallmentId = req.Transaction.InstallmentId,
-                Installment = req.Transaction.Installment,
-                CategoryId = req.Transaction.CategoryId,
-                Type = req.Transaction.Type,
-                Note = req.Transaction.Note,
-                AccountId = existingAccount.Id,
-                UserId = uid,
-                TransactionId = Guid.NewGuid(),
-            };
-            await transactionRepo.AddAsync(transactionDTO);
-
-            req.Id = existingAccount.Id;
-            req.Transaction.Id = transactionDTO.Id;
-
-            return req;
-        }
         public async Task<AccountRes> CreateAsync(AccountReq req, int uid)
         {
             string? validateError = req.Validate();

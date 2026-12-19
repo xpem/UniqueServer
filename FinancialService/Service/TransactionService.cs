@@ -12,7 +12,8 @@ namespace FinancialService.Service
         Task<List<TransactionRes>> GetByUpdatedAtAsync(int uid, DateTime updatedAt, int page);
     }
 
-    public class TransactionService(ITransactionRepo transactionRepo, IAccountRepo accountRepo) : ITransactionService
+    public class TransactionService(ITransactionRepo transactionRepo, IAccountRepo accountRepo,
+        ITransactionCategoryRepo transactionCategoryRepo) : ITransactionService
     {
         public async Task<TransactionDTO> AddAsync(TransactionReq req, int uid)
         {
@@ -32,6 +33,8 @@ namespace FinancialService.Service
 
                 if (existing != null)
                 {
+                    await ValidateCategoryAsync(req.CategoryId, existing.CategoryId, uid);
+
                     // Update mutable fields on the existing record
                     existing.UpdatedAt = DateTime.UtcNow;
                     existing.Inactive = req.Inactive;
@@ -53,6 +56,8 @@ namespace FinancialService.Service
                     await transactionRepo.UpdateAsync(existing);
                     return existing;
                 }
+
+                await ValidateCategoryAsync(req.CategoryId, storedCategoryId: null, uid);
 
                 // Not found — insert with the provided TransactionId
                 TransactionDTO newTransaction = new()
@@ -92,6 +97,8 @@ namespace FinancialService.Service
                 return existingTransaction;
             }
 
+            await ValidateCategoryAsync(req.CategoryId, storedCategoryId: null, uid);
+
             TransactionDTO transactionDTO = new()
             {
                 CreatedAt = DateTime.UtcNow,
@@ -126,6 +133,7 @@ namespace FinancialService.Service
                 ?? throw new KeyNotFoundException($"Transaction {id} not found.");
 
             await ValidateAccountsAsync(req, uid);
+            await ValidateCategoryAsync(req.CategoryId, transaction.CategoryId, uid);
 
             transaction.UpdatedAt = DateTime.UtcNow;
             transaction.Description = req.Description;
@@ -167,6 +175,16 @@ namespace FinancialService.Service
 
             if (req.DestinationAccountId is int destinationId && await accountRepo.GetByIdAsync(destinationId, uid) is null)
                 throw new ArgumentException($"Destination account {destinationId} not found.");
+        }
+
+        /// <summary>
+        /// The category must belong to the user or to the system. The one already stored is always accepted,
+        /// otherwise an old transaction could no longer be edited or deleted.
+        /// </summary>
+        private async Task ValidateCategoryAsync(int? categoryId, int? storedCategoryId, int uid)
+        {
+            if (categoryId is int id && id != storedCategoryId && !await transactionCategoryRepo.IsAvailableToUserAsync(id, uid))
+                throw new ArgumentException($"Category {id} not found.");
         }
 
         public async Task<List<TransactionRes>> GetByUpdatedAtAsync(int uid, DateTime updatedAt, int page)

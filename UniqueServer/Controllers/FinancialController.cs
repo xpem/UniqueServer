@@ -22,14 +22,6 @@ namespace UniqueServer.Controllers
             return Ok(categories);
         }
 
-        [HttpPost]
-        [Route("adjustAccountBalance")]
-        public async Task<IActionResult> AdjustAccountBalance([FromBody] AdjustAccountBalanceReq req)
-        {
-            var result = await accountService.AdjustAccountBalanceAsync(req, Uid);
-            return Ok(result);
-        }
-
         [HttpGet]
         [Route("account")]
         public async Task<IActionResult> GetAccount(DateTime? updatedAt)
@@ -93,8 +85,15 @@ namespace UniqueServer.Controllers
             var validationError = req.Validate();
             if (validationError is not null) return BadRequest(validationError);
 
-            var result = await transactionCategoryService.UpsertAsync(req, Uid);
-            return Ok(result);
+            try
+            {
+                var result = await transactionCategoryService.UpsertAsync(req, Uid);
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         [Route("transaction")]
@@ -146,8 +145,15 @@ namespace UniqueServer.Controllers
         [HttpPost]
         public async Task<IActionResult> AddRecurringRule([FromBody] RecurringRuleReq req)
         {
-            var result = await recurringRuleService.AddOrUpdateAsync(req, Uid);
-            return Ok(result);
+            try
+            {
+                var result = await recurringRuleService.AddOrUpdateAsync(req, Uid);
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         [Route("recurringrule")]

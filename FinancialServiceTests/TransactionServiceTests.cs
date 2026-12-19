@@ -28,7 +28,7 @@ namespace FinancialServiceTests
             db.Account.AddRange(Account(Origin, Uid), Account(Destination, Uid), Account(OtherUserAccount, uid: 2));
             await db.SaveChangesAsync();
 
-            _service = new TransactionService(new TransactionRepo(_factory), new AccountRepo(_factory));
+            _service = new TransactionService(new TransactionRepo(_factory), new AccountRepo(_factory), new TransactionCategoryRepo(_factory));
         }
 
         private static AccountDTO Account(int id, int uid) => new()

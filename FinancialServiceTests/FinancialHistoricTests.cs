@@ -26,7 +26,7 @@ namespace FinancialServiceTests
             var accountRepo = new AccountRepo(_factory);
             var transactionRepo = new TransactionRepo(_factory);
             _accounts = new AccountService(accountRepo, transactionRepo);
-            _transactions = new TransactionService(transactionRepo, accountRepo);
+            _transactions = new TransactionService(transactionRepo, accountRepo, new TransactionCategoryRepo(_factory));
         }
 
         private async Task<List<FinancialHistoricDTO>> HistoricAsync(FinancialHistoricEntity type)
@@ -130,7 +130,7 @@ namespace FinancialServiceTests
         [TestMethod]
         public async Task RulesAndCategories_AreRecorded()
         {
-            var rules = new RecurringRuleService(new RecurringRuleRepo(_factory));
+            var rules = new RecurringRuleService(new RecurringRuleRepo(_factory), new AccountRepo(_factory), new TransactionCategoryRepo(_factory));
             RecurringRuleReq rule = new()
             {
                 RecurringRuleId = Guid.NewGuid(),
@@ -151,18 +151,6 @@ namespace FinancialServiceTests
             Assert.AreEqual(2, ruleHistoric.Count);
             Assert.AreEqual(-1000m, Json(ruleHistoric[1].Before).GetProperty("Amount").GetDecimal());
             Assert.AreEqual(1, (await HistoricAsync(FinancialHistoricEntity.TransactionCategory)).Count);
-        }
-
-        [TestMethod]
-        public async Task LegacyBalanceAdjustment_CanBeIdentifiedInTheHistoric()
-        {
-            await _accounts.AdjustAccountBalanceAsync(new AdjustAccountBalanceReq
-            {
-                Transaction = new TransactionReq { Description = "Ajuste de saldo", Amount = 10m, Type = TransactionType.Adjustment },
-            }, Uid);
-
-            Assert.IsNotNull((await HistoricAsync(FinancialHistoricEntity.Transaction)).Single().EntityGuid);
-            Assert.IsNotNull((await HistoricAsync(FinancialHistoricEntity.Account)).Single().EntityGuid);
         }
 
         [TestMethod]

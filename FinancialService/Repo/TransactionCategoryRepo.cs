@@ -7,6 +7,8 @@ namespace FinancialService.Repo
     {
         Task<List<TransactionCategoryDTO>> GetByUid(int uid, DateTime updatedAt, int page, int pageSize);
         Task<TransactionCategoryDTO?> FindByCategoryIdAsync(Guid categoryId, int userId);
+        /// <summary>True when the category belongs to the user or is a system default, even if inactive.</summary>
+        Task<bool> IsAvailableToUserAsync(int id, int uid);
         Task<TransactionCategoryDTO> AddAsync(TransactionCategoryDTO dto);
         Task UpdateAsync(TransactionCategoryDTO dto);
     }
@@ -33,6 +35,12 @@ namespace FinancialService.Repo
             using FinancialDbctx context = await dbCtx.CreateDbContextAsync();
             return await context.TransactionCategory
                 .FirstOrDefaultAsync(c => c.CategoryId == categoryId && c.UserId == userId);
+        }
+
+        public async Task<bool> IsAvailableToUserAsync(int id, int uid)
+        {
+            using FinancialDbctx context = await dbCtx.CreateDbContextAsync();
+            return await context.TransactionCategory.AnyAsync(c => c.Id == id && (c.UserId == uid || c.SystemDefault));
         }
 
         public async Task<TransactionCategoryDTO> AddAsync(TransactionCategoryDTO dto)
