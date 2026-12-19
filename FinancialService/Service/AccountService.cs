@@ -47,6 +47,7 @@ namespace FinancialService.Service
                 {
                     Name = "Conta Principal",
                     UserId = uid,
+                    AccountId = Guid.NewGuid(),
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow,
                 };
@@ -71,6 +72,7 @@ namespace FinancialService.Service
                 Note = req.Transaction.Note,
                 AccountId = existingAccount.Id,
                 UserId = uid,
+                TransactionId = Guid.NewGuid(),
             };
             await transactionRepo.AddAsync(transactionDTO);
 

@@ -1,5 +1,6 @@
 ﻿using FinancialService.Model.DTO;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace FinancialService.Repo
 {
@@ -13,6 +14,8 @@ namespace FinancialService.Repo
 
         public virtual DbSet<RecurringRuleDTO> RecurringRule => Set<RecurringRuleDTO>();
 
+        public virtual DbSet<FinancialHistoricDTO> FinancialHistoric => Set<FinancialHistoricDTO>();
+
         //migrations
         //no console do gerenciador de pacotes selecione o dal referente:
         //EntityFrameworkCore\Add-Migration "202607221" -Context FinancialDbctx
@@ -20,6 +23,38 @@ namespace FinancialService.Repo
 
         //to remove last migration snapshot
         //EntityFrameworkCore\Remove-Migration -Context FinancialDbctx 
+
+        // Both overloads without parameters end up in these, so no repository can save without the historic.
+        // It goes in the same SaveChanges: the data and its historic are saved together or not at all.
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+        {
+            foreach (EntityEntry entry in GetHistoricEntries())
+                AddHistoric(entry, entry.State == EntityState.Added ? null : entry.GetDatabaseValues());
+
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+
+        public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            foreach (EntityEntry entry in GetHistoricEntries())
+                AddHistoric(entry, entry.State == EntityState.Added ? null : await entry.GetDatabaseValuesAsync(cancellationToken));
+
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+
+        private List<EntityEntry> GetHistoricEntries()
+        {
+            if (ChangeTracker.Entries<FinancialHistoricDTO>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+                throw new InvalidOperationException("The financial historic is append-only.");
+
+            return [.. ChangeTracker.Entries().Where(FinancialHistoricBuilder.IsTracked)];
+        }
+
+        private void AddHistoric(EntityEntry entry, PropertyValues? stored)
+        {
+            if (FinancialHistoricBuilder.Build(entry, stored) is FinancialHistoricDTO historic)
+                FinancialHistoric.Add(historic);
+        }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -55,6 +90,15 @@ namespace FinancialService.Repo
 
                 entity.Property(e => e.CurrentBalance)
                     .HasPrecision(18, 2);
+            });
+
+            modelBuilder.Entity<FinancialHistoricDTO>(entity =>
+            {
+                // history of one record
+                entity.HasIndex(e => new { e.UserId, e.EntityType, e.EntityGuid });
+
+                // latest changes of a user
+                entity.HasIndex(e => new { e.UserId, e.CreatedAt });
             });
 
             modelBuilder.Entity<RecurringRuleDTO>(entity =>
