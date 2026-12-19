@@ -9,7 +9,6 @@ namespace FinancialService.Repo
         Task Update(AccountDTO account);
         Task<AccountDTO?> GetByIdAsync(int id, int uid);
         Task<AccountDTO?> FindByAccountIdAsync(Guid accountId, int userId);
-        Task<List<AccountDTO>> GetAllAsync(int uid);
         Task<List<AccountDTO>> GetUpdatedAfterAsync(int uid, DateTime updatedAt, int page, int pageSize);
     }
 
@@ -27,12 +26,6 @@ namespace FinancialService.Repo
 
             using FinancialDbctx context = await dbCtx.CreateDbContextAsync();
             return await context.Account.FirstOrDefaultAsync(a => a.AccountId == accountId && a.UserId == userId);
-        }
-
-        public async Task<List<AccountDTO>> GetAllAsync(int uid)
-        {
-            using FinancialDbctx context = await dbCtx.CreateDbContextAsync();
-            return await context.Account.Where(a => a.UserId == uid).ToListAsync();
         }
 
         public async Task<List<AccountDTO>> GetUpdatedAfterAsync(int uid, DateTime updatedAt, int page, int pageSize)

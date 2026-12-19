@@ -17,6 +17,7 @@ namespace FinancialServiceTests
         private TestFactory _factory = null!;
         private TransactionService _transactions = null!;
         private RecurringRuleService _rules = null!;
+        private TransactionCategoryService _categories = null!;
 
         [TestInitialize]
         public async Task Setup()
@@ -37,6 +38,7 @@ namespace FinancialServiceTests
             var categories = new TransactionCategoryRepo(_factory);
             _transactions = new TransactionService(new TransactionRepo(_factory), accounts, categories);
             _rules = new RecurringRuleService(new RecurringRuleRepo(_factory), accounts, categories);
+            _categories = new TransactionCategoryService(categories);
         }
 
         private static TransactionCategoryDTO Category(int id, int? uid, bool inactive = false) => new()
@@ -156,6 +158,68 @@ namespace FinancialServiceTests
 
             using var db = _factory.CreateDbContext();
             Assert.AreEqual(0, await db.RecurringRule.CountAsync());
+        }
+
+        private static TransactionCategoryReq Subcategory(int? parentId, bool withGuid = true) => new()
+        {
+            CategoryId = withGuid ? Guid.NewGuid() : null, Name = "Subcategory", ParentTransactionCategoryId = parentId,
+        };
+
+        [TestMethod]
+        [DataRow(null)]
+        [DataRow(OwnCategory)]
+        [DataRow(OwnInactive)]
+        [DataRow(SystemCategory)]
+        public async Task Subcategory_WithOwnOrSystemParent_IsSaved(int? parentId)
+        {
+            int id = (await _categories.UpsertAsync(Subcategory(parentId), Uid)).Id;
+
+            using var db = _factory.CreateDbContext();
+            Assert.AreEqual(parentId, (await db.TransactionCategory.SingleAsync(c => c.Id == id)).ParentTransactionCategoryId);
+        }
+
+        [TestMethod]
+        [DataRow(OtherUserCategory, true)]
+        [DataRow(OtherUserCategory, false)]
+        [DataRow(999, true)]
+        public async Task Subcategory_WithParentOfAnotherUser_IsRejected(int parentId, bool withGuid)
+        {
+            await Assert.ThrowsExactlyAsync<ArgumentException>(() => _categories.UpsertAsync(Subcategory(parentId, withGuid), Uid));
+
+            using var db = _factory.CreateDbContext();
+            Assert.IsFalse(await db.TransactionCategory.AnyAsync(c => c.Name == "Subcategory"));
+        }
+
+        [TestMethod]
+        public async Task Subcategory_MovedToParentOfAnotherUser_IsRejected()
+        {
+            TransactionCategoryReq req = Subcategory(OwnCategory);
+            int id = (await _categories.UpsertAsync(req, Uid)).Id;
+
+            await Assert.ThrowsExactlyAsync<ArgumentException>(
+                () => _categories.UpsertAsync(req with { ParentTransactionCategoryId = OtherUserCategory }, Uid));
+
+            using var db = _factory.CreateDbContext();
+            Assert.AreEqual(OwnCategory, (await db.TransactionCategory.SingleAsync(c => c.Id == id)).ParentTransactionCategoryId);
+        }
+
+        [TestMethod]
+        public async Task OldSubcategory_WithParentOfAnotherUser_CanStillBeInactivated()
+        {
+            TransactionCategoryReq req = Subcategory(OtherUserCategory);
+            using (var setup = _factory.CreateDbContext())
+            {
+                setup.Add(new TransactionCategoryDTO
+                {
+                    CategoryId = req.CategoryId, Name = "Old", UserId = Uid, ParentTransactionCategoryId = OtherUserCategory, CreatedAt = DateTime.UtcNow,
+                });
+                await setup.SaveChangesAsync();
+            }
+
+            await _categories.UpsertAsync(req with { Inactive = true }, Uid);
+
+            using var db = _factory.CreateDbContext();
+            Assert.IsTrue((await db.TransactionCategory.SingleAsync(c => c.CategoryId == req.CategoryId)).Inactive);
         }
 
         private sealed class TestFactory(DbContextOptions<FinancialDbctx> options) : IDbContextFactory<FinancialDbctx>

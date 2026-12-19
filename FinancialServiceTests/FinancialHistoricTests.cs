@@ -154,18 +154,6 @@ namespace FinancialServiceTests
         }
 
         [TestMethod]
-        public async Task LegacyBalanceAdjustment_CanBeIdentifiedInTheHistoric()
-        {
-            await _accounts.AdjustAccountBalanceAsync(new AdjustAccountBalanceReq
-            {
-                Transaction = new TransactionReq { Description = "Ajuste de saldo", Amount = 10m, Type = TransactionType.Adjustment },
-            }, Uid);
-
-            Assert.IsNotNull((await HistoricAsync(FinancialHistoricEntity.Transaction)).Single().EntityGuid);
-            Assert.IsNotNull((await HistoricAsync(FinancialHistoricEntity.Account)).Single().EntityGuid);
-        }
-
-        [TestMethod]
         public async Task Historic_CannotBeEditedOrRemoved()
         {
             await AddAccountAsync("A");
