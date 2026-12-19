@@ -146,8 +146,15 @@ namespace UniqueServer.Controllers
         [HttpPost]
         public async Task<IActionResult> AddRecurringRule([FromBody] RecurringRuleReq req)
         {
-            var result = await recurringRuleService.AddOrUpdateAsync(req, Uid);
-            return Ok(result);
+            try
+            {
+                var result = await recurringRuleService.AddOrUpdateAsync(req, Uid);
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         [Route("recurringrule")]

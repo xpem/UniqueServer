@@ -24,9 +24,8 @@ namespace InventoryServices.Service
                 string? parentValidateError = await ValidateParentItemAsync(uid, reqItem.ParentItemId, null);
                 if (!string.IsNullOrEmpty(parentValidateError)) return new BaseResp(ErrorCode.InvalidObject, parentValidateError);
 
-                //to do, n�o preciso validar os indices, ser�o validados pelas foreign keys no banco
-                //string? validateIndexes = await ValidateIndexes(reqItem, uid);
-                //if (!string.IsNullOrEmpty(validateIndexes)) return new BaseResponse(null, validateIndexes);
+                string? categoryValidateError = await ValidateCategoryAsync(uid, reqItem.Category, null);
+                if (!string.IsNullOrEmpty(categoryValidateError)) return new BaseResp(ErrorCode.InvalidObject, categoryValidateError);
 
                 Item item = new()
                 {
@@ -102,6 +101,9 @@ namespace InventoryServices.Service
         {
             string? validateError = reqItemBulk.Validate();
             if (!string.IsNullOrEmpty(validateError)) return new BaseResp(ErrorCode.InvalidObject, validateError);
+
+            string? categoryValidateError = await ValidateCategoryAsync(uid, reqItemBulk.Category, null);
+            if (!string.IsNullOrEmpty(categoryValidateError)) return new BaseResp(ErrorCode.InvalidObject, categoryValidateError);
 
             var now = DateTime.UtcNow;
             var items = Enumerable.Range(0, reqItemBulk.Quantity).Select(_ => new Item
@@ -376,9 +378,8 @@ namespace InventoryServices.Service
             string? parentValidateError = await ValidateParentItemAsync(uid, reqItem.ParentItemId, id);
             if (!string.IsNullOrEmpty(parentValidateError)) return new BaseResp(ErrorCode.InvalidObject, parentValidateError);
 
-            //string? validateIndexes = await ValidateIndexes(reqItem, uid);
-
-            //if (!string.IsNullOrEmpty(validateIndexes)) return new BaseResponse(null, validateIndexes);
+            string? categoryValidateError = await ValidateCategoryAsync(uid, reqItem.Category, oldItem);
+            if (!string.IsNullOrEmpty(categoryValidateError)) return new BaseResp(ErrorCode.InvalidObject, categoryValidateError);
 
             Item item = new()
             {
@@ -535,22 +536,23 @@ namespace InventoryServices.Service
             return null;
         }
 
-        //private async Task<string?> ValidateIndexes(ReqItem reqItem, int uid)
-        //{
-        //    if ((await itemSituationRepo.GetById(uid, reqItem.SituationId)) == null)
-        //        return "Situation with this id don't exist";
+        /// <summary>
+        /// A categoria e a subcategoria precisam ser do usuário ou do sistema: apagar uma categoria apaga os itens
+        /// dela, então um item nunca pode depender da categoria de outra pessoa. O que o item já usava continua
+        /// aceito, para não impedir a edição quando a categoria foi inativada.
+        /// </summary>
+        private async Task<string?> ValidateCategoryAsync(int uid, ReqItemCategory reqCategory, Item? oldItem)
+        {
+            if (reqCategory.CategoryId != oldItem?.CategoryId
+                && await categoryDAL.GetByIdAsync(uid, reqCategory.CategoryId) is null)
+                return "Categoria não encontrada.";
 
-        //    if ((await categoryDAL.GetByIdAsync(uid, reqItem.Category.CategoryId)) == null)
-        //        return "Category with this id don't exist";
+            if (reqCategory.SubCategoryId is int subCategoryId && subCategoryId != oldItem?.SubCategoryId
+                && await subCategoryDAL.GetById(uid, subCategoryId) is null)
+                return "Subcategoria não encontrada.";
 
-        //    if ((reqItem.Category.SubCategoryId is not null) && ((await subCategoryDAL.GetById(uid, reqItem.Category.SubCategoryId.Value)) == null))
-        //        return "SubCategory with this id don't exist";
-
-        //    if ((await acquisitionTypeRepo.GetById(uid, reqItem.AcquisitionType)) == null)
-        //        return "Acquisition Type with this id don't exist";
-
-        //    return null;
-        //}
+            return null;
+        }
 
         /// <summary>
         /// to recover the lists needed on the upsert item screen

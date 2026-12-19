@@ -18,6 +18,8 @@ namespace InventoryBLLTests
         {
             Mock<IItemSituationRepo> mockItemSituationDAL = new();
             Mock<ICategoryRepo> mockCategoryDAL = new();
+            mockCategoryDAL.Setup(x => x.GetByIdAsync(1, 1))
+                .ReturnsAsync(new Category { Id = 1, Name = "Casa", Color = "#fff", CreatedAt = DateTime.Now });
             Mock<ISubCategoryRepo> mockSubCategoryDAL = new();
             Mock<IAcquisitionTypeRepo> mockAcquisitionTypeDAL = new();
             Mock<IItemHistoricService> mockItemHistoricService = new();

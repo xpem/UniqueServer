@@ -26,7 +26,7 @@ namespace FinancialServiceTests
             var accountRepo = new AccountRepo(_factory);
             var transactionRepo = new TransactionRepo(_factory);
             _accounts = new AccountService(accountRepo, transactionRepo);
-            _transactions = new TransactionService(transactionRepo, accountRepo);
+            _transactions = new TransactionService(transactionRepo, accountRepo, new TransactionCategoryRepo(_factory));
         }
 
         private async Task<List<FinancialHistoricDTO>> HistoricAsync(FinancialHistoricEntity type)
@@ -130,7 +130,7 @@ namespace FinancialServiceTests
         [TestMethod]
         public async Task RulesAndCategories_AreRecorded()
         {
-            var rules = new RecurringRuleService(new RecurringRuleRepo(_factory));
+            var rules = new RecurringRuleService(new RecurringRuleRepo(_factory), new AccountRepo(_factory), new TransactionCategoryRepo(_factory));
             RecurringRuleReq rule = new()
             {
                 RecurringRuleId = Guid.NewGuid(),

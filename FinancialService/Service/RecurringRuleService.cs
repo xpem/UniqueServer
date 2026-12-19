@@ -11,7 +11,8 @@ namespace FinancialService.Service
         Task<List<RecurringRuleRes>> GetByUpdatedAtAsync(int uid, DateTime updatedAt, int page);
     }
 
-    public class RecurringRuleService(IRecurringRuleRepo recurringRuleRepo) : IRecurringRuleService
+    public class RecurringRuleService(IRecurringRuleRepo recurringRuleRepo, IAccountRepo accountRepo,
+        ITransactionCategoryRepo transactionCategoryRepo) : IRecurringRuleService
     {
         public async Task<RecurringRuleRes> AddOrUpdateAsync(RecurringRuleReq req, int uid)
         {
@@ -24,6 +25,15 @@ namespace FinancialService.Service
 
             // Check if the rule already exists by RecurringRuleId
             var existing = await recurringRuleRepo.GetByRecurringRuleIdAsync(req.RecurringRuleId, uid);
+
+            // What the rule already used is always accepted, otherwise an old rule could not be edited or deleted.
+            if (req.AccountId is int accountId && accountId != existing?.AccountId
+                && await accountRepo.GetByIdAsync(accountId, uid) is null)
+                throw new ArgumentException($"Account {accountId} not found.");
+
+            if (req.CategoryId is int categoryId && categoryId != existing?.CategoryId
+                && !await transactionCategoryRepo.IsAvailableToUserAsync(categoryId, uid))
+                throw new ArgumentException($"Category {categoryId} not found.");
 
             if (existing != null)
             {

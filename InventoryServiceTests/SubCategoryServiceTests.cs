@@ -73,6 +73,27 @@ namespace InventoryBLLTests
                 },
         }.AsQueryable();
 
+        /// <summary>Repositório em que só existem, para qualquer usuário, as categorias informadas.</summary>
+        private static ICategoryRepo CategoriesOf(params int[] ids)
+        {
+            Mock<ICategoryRepo> repo = new();
+            repo.Setup(x => x.GetByIdAsync(It.IsAny<int>(), It.IsIn(ids)))
+                .ReturnsAsync((int _, int id) => new Category { Id = id, Name = "Categoria", Color = "#fff", CreatedAt = DateTime.Now });
+            return repo.Object;
+        }
+
+        [TestMethod()]
+        public async Task CreateSubCategory_In_A_Category_Of_Another_User_Is_Rejected()
+        {
+            Mock<ISubCategoryRepo> subCategoryRepo = new();
+            SubCategoryService service = new(subCategoryRepo.Object, Mock.Of<ISubCategoryHistoricService>(), CategoriesOf(1));
+
+            BaseResp resp = await service.CreateSubCategoryAsync(new() { CategoryId = 9, Name = "Intrusa", IconName = "Tag" }, 1);
+
+            Assert.IsFalse(resp.Success);
+            subCategoryRepo.Verify(x => x.CreateAsync(It.IsAny<SubCategory>()), Times.Never);
+        }
+
         [TestMethod()]
         public async Task GetByIdTest()
         {
@@ -94,7 +115,7 @@ namespace InventoryBLLTests
 
             Mock<ICategoryHistoricService> categoryHistoricService = new();
             Mock<ISubCategoryHistoricService> subCategoryHistoricService = new();
-            SubCategoryService subCategoryBLL = new(subCategoryDAL.Object, subCategoryHistoricService.Object);
+            SubCategoryService subCategoryBLL = new(subCategoryDAL.Object, subCategoryHistoricService.Object, CategoriesOf(1, 2));
 
             BaseResp bLLResponse = await subCategoryBLL.GetByIdAsync(1, 2);
 
@@ -123,7 +144,7 @@ namespace InventoryBLLTests
             Mock<ISubCategoryHistoricService> subCategoryHistoricService = new();
             subCategoryDAL.Setup(x => x.GetById(1, 2)).ReturnsAsync(subCategory);
 
-            SubCategoryService subCategoryBLL = new(subCategoryDAL.Object, subCategoryHistoricService.Object);
+            SubCategoryService subCategoryBLL = new(subCategoryDAL.Object, subCategoryHistoricService.Object, CategoriesOf(1, 2));
 
             BaseResp bLLResponse = await subCategoryBLL.GetByIdAsync(1, 3);
 
@@ -173,7 +194,7 @@ namespace InventoryBLLTests
             Mock<ISubCategoryHistoricService> subCategoryHistoricService = new();
             subCategoryDAL.Setup(x => x.GetByCategoryIdAsync(1, 1)).ReturnsAsync(SubCategories);
 
-            SubCategoryService subCategoryBLL = new(subCategoryDAL.Object, subCategoryHistoricService.Object);
+            SubCategoryService subCategoryBLL = new(subCategoryDAL.Object, subCategoryHistoricService.Object, CategoriesOf(1, 2));
 
             BaseResp bLLResponse = await subCategoryBLL.GetByCategoryIdAsync(1, 1);
 
@@ -195,7 +216,7 @@ namespace InventoryBLLTests
 
             Mock<ISubCategoryRepo> mockSubCategoryDAL = new();
             Mock<ISubCategoryHistoricService> subCategoryHistoricService = new();
-            SubCategoryService subCategoryBLL = new(mockSubCategoryDAL.Object, subCategoryHistoricService.Object);
+            SubCategoryService subCategoryBLL = new(mockSubCategoryDAL.Object, subCategoryHistoricService.Object, CategoriesOf(1, 2));
 
             ReqSubCategory reqSubCategory = new()
             {
@@ -244,7 +265,7 @@ namespace InventoryBLLTests
             mockSubCategoryDAL.Setup(x => x.GetByCategoryIdAndNameAsync(2, 2, "Teste de título alterado")).ReturnsAsync(subCategoryGetByCategoryIdAndName);
             mockSubCategoryDAL.Setup(x => x.UpdateAsync(It.IsAny<SubCategory>())).ReturnsAsync(1);
             Mock<ISubCategoryHistoricService> subCategoryHistoricService = new();
-            SubCategoryService subCategoryBLL = new(mockSubCategoryDAL.Object, subCategoryHistoricService.Object);
+            SubCategoryService subCategoryBLL = new(mockSubCategoryDAL.Object, subCategoryHistoricService.Object, CategoriesOf(1, 2));
 
 
             ReqSubCategory reqSubCategory = new()
@@ -302,7 +323,7 @@ namespace InventoryBLLTests
             mockSubCategoryDAL.Setup(x => x.GetByCategoryIdAndNameAsync(2, 2, "Teste de título 4")).ReturnsAsync(subCategoryWithSameName);
 
 
-            SubCategoryService subCategoryBLL = new(mockSubCategoryDAL.Object, subCategoryHistoricService.Object);
+            SubCategoryService subCategoryBLL = new(mockSubCategoryDAL.Object, subCategoryHistoricService.Object, CategoriesOf(1, 2));
 
             ReqSubCategory reqSubCategory = new()
             {
@@ -341,7 +362,7 @@ namespace InventoryBLLTests
             Mock<ISubCategoryHistoricService> subCategoryHistoricService = new();
             mockSubCategoryDAL.Setup(x => x.GetById(2, 5)).ReturnsAsync(subCategory);
 
-            SubCategoryService subCategoryBLL = new(mockSubCategoryDAL.Object, subCategoryHistoricService.Object);
+            SubCategoryService subCategoryBLL = new(mockSubCategoryDAL.Object, subCategoryHistoricService.Object, CategoriesOf(1, 2));
 
             ReqSubCategory reqSubCategory = new()
             {
@@ -380,7 +401,7 @@ namespace InventoryBLLTests
             Mock<ISubCategoryHistoricService> subCategoryHistoricService = new();
             subCategoryDAL.Setup(x => x.GetById(2, 6)).ReturnsAsync(subcategory);
             subCategoryDAL.Setup(x => x.UpdateAsync(It.IsAny<SubCategory>())).ReturnsAsync(1);
-            SubCategoryService subCategoryBLL = new(subCategoryDAL.Object, subCategoryHistoricService.Object);
+            SubCategoryService subCategoryBLL = new(subCategoryDAL.Object, subCategoryHistoricService.Object, CategoriesOf(1, 2));
 
             BaseResp bLLResponse = await subCategoryBLL.InactiveSubCategoryAsync(2, 6);
 
@@ -406,7 +427,7 @@ namespace InventoryBLLTests
 
             subCategoryDAL.Setup(x => x.GetById(2, 5)).ReturnsAsync(subCategoryById);
 
-            SubCategoryService subCategoryBLL = new(subCategoryDAL.Object, subCategoryHistoricService.Object);
+            SubCategoryService subCategoryBLL = new(subCategoryDAL.Object, subCategoryHistoricService.Object, CategoriesOf(1, 2));
 
             BaseResp bLLResponse = await subCategoryBLL.InactiveSubCategoryAsync(2, 5);
 
