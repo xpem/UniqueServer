@@ -1,5 +1,6 @@
 using FinancialService.Model.DTO;
 using FinancialService.Model.Req;
+using FinancialService.Model.Res;
 using FinancialService.Repo;
 using FinancialService.Service;
 using Microsoft.EntityFrameworkCore;
@@ -166,6 +167,74 @@ namespace FinancialServiceTests
 
             db.FinancialHistoric.Remove(historic);
             await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+        }
+
+        private FinancialHistoricService Query => new(new FinancialHistoricRepo(_factory));
+
+        [TestMethod]
+        public async Task Query_ShowsOnlyWhatChangedWithAccountNames()
+        {
+            var (req, id) = await AddTransferAsync();
+            int other = await AddAccountAsync("C");
+            await _transactions.UpdateAsync(id, req with { Amount = -250.5m, DestinationAccountId = other }, Uid);
+
+            var page = await Query.GetAsync(Uid, FinancialHistoricEntity.Transaction, req.TransactionId, null);
+
+            Assert.IsNull(page.NextBeforeId);
+            Assert.AreEqual(2, page.Items.Count);
+            Assert.AreEqual(FinancialHistoricAction.Updated, page.Items[0].Action); // latest first
+            Assert.AreEqual("Transfer", page.Items[0].Title);
+            CollectionAssert.AreEqual(
+                new[] { new FinancialHistoricFieldRes("Amount", "-100.00", "-250.50"), new FinancialHistoricFieldRes("DestinationAccountId", "B", "C") },
+                page.Items[0].Fields);
+            CollectionAssert.Contains(page.Items[1].Fields, new FinancialHistoricFieldRes("AccountId", null, "A"));
+            CollectionAssert.Contains(page.Items[1].Fields, new FinancialHistoricFieldRes("Date", null, "2026-01-10"));
+        }
+
+        [TestMethod]
+        public async Task Query_OfADeletedRecordStillShowsItsValues()
+        {
+            var (req, id) = await AddTransferAsync();
+            await _transactions.UpdateAsync(id, req with { Inactive = true }, Uid);
+
+            var deleted = (await Query.GetAsync(Uid, null, null, null)).Items[0];
+
+            Assert.AreEqual(FinancialHistoricAction.Deleted, deleted.Action);
+            CollectionAssert.Contains(deleted.Fields, new FinancialHistoricFieldRes("Amount", null, "-100.00"));
+        }
+
+        [TestMethod]
+        public async Task Query_NeverShowsAnotherUser()
+        {
+            var (req, _) = await AddTransferAsync();
+
+            Assert.AreEqual(0, (await Query.GetAsync(2, null, null, null)).Items.Count);
+            Assert.AreEqual(0, (await Query.GetAsync(2, FinancialHistoricEntity.Transaction, req.TransactionId, null)).Items.Count);
+        }
+
+        [TestMethod]
+        public async Task Query_PagesWithoutRepeatingAndHidesInternalChanges()
+        {
+            using (var db = _factory.CreateDbContext())
+            {
+                for (int i = 1; i <= FinancialHistoricService.PageSize + 5; i++)
+                    db.FinancialHistoric.Add(new FinancialHistoricDTO
+                    {
+                        CreatedAt = DateTime.UtcNow, UserId = Uid, EntityType = FinancialHistoricEntity.Transaction, Action = FinancialHistoricAction.Updated,
+                        // same value with another scale, except in the odd ones
+                        Before = """{"Amount":100}""", After = i % 2 == 0 ? """{"Amount":100.00,"IsCustomized":true}""" : """{"Amount":200}""",
+                    });
+                await db.SaveChangesAsync();
+            }
+
+            var first = await Query.GetAsync(Uid, null, null, null);
+            var second = await Query.GetAsync(Uid, null, null, first.NextBeforeId);
+
+            Assert.IsNotNull(first.NextBeforeId);
+            Assert.IsNull(second.NextBeforeId);
+            var ids = first.Items.Concat(second.Items).Select(i => i.Id).ToList();
+            Assert.AreEqual((FinancialHistoricService.PageSize + 5 + 1) / 2, ids.Distinct().Count());
+            Assert.AreEqual(ids.Count, ids.Distinct().Count());
         }
 
         private sealed class TestFactory(DbContextOptions<FinancialDbctx> options) : IDbContextFactory<FinancialDbctx>

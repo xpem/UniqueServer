@@ -97,6 +97,7 @@ namespace UniqueServer
             services.AddScoped<ITransactionRepo, TransactionRepo>();
             services.AddScoped<IAccountRepo, AccountRepo>();
             services.AddScoped<IRecurringRuleRepo, RecurringRuleRepo>();
+            services.AddScoped<IFinancialHistoricRepo, FinancialHistoricRepo>();
 
             //shards
 
@@ -167,6 +168,7 @@ namespace UniqueServer
             services.AddScoped<IAccountService, AccountService>();
             services.AddScoped<ITransactionService, TransactionService>();
             services.AddScoped<IRecurringRuleService, RecurringRuleService>();
+            services.AddScoped<IFinancialHistoricService, FinancialHistoricService>();
 
             #endregion
 

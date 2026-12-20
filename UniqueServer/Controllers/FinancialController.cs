@@ -1,4 +1,5 @@
-﻿using FinancialService.Model.Req;
+﻿using FinancialService.Model.DTO;
+using FinancialService.Model.Req;
 using FinancialService.Model.Res;
 using FinancialService.Service;
 using Microsoft.AspNetCore.Authorization;
@@ -9,7 +10,7 @@ namespace UniqueServer.Controllers
     [Route("[Controller]")]
     [ApiController]
     [Authorize]
-    public class FinancialController(ITransactionCategoryService transactionCategoryService, ITransactionService transactionService, IAccountService accountService, IRecurringRuleService recurringRuleService) : BaseController
+    public class FinancialController(ITransactionCategoryService transactionCategoryService, ITransactionService transactionService, IAccountService accountService, IRecurringRuleService recurringRuleService, IFinancialHistoricService financialHistoricService) : BaseController
     {
         [Route("categories")]
         [HttpGet]
@@ -77,6 +78,12 @@ namespace UniqueServer.Controllers
                 return BadRequest(ex.Message);
             }
         }
+
+        /// <summary>Changes made by the user, latest first. Optionally of a single record.</summary>
+        [HttpGet]
+        [Route("historic")]
+        public async Task<IActionResult> GetHistoric(FinancialHistoricEntity? entityType, Guid? entityGuid, long? beforeId) =>
+            Ok(await financialHistoricService.GetAsync(Uid, entityType, entityGuid, beforeId));
 
         [HttpPost]
         [Route("category")]
