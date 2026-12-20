@@ -22,6 +22,9 @@ namespace FinancialService.Model.DTO
 
         public AccountType Type { get; set; }
 
+        [StringLength(100)]
+        public string? BankName { get; set; }
+
         public decimal CurrentBalance { get; set; }
 
         public bool IncludeInGeneralBalance { get; set; } = true;
