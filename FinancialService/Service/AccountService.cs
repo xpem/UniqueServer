@@ -28,6 +28,7 @@ namespace FinancialService.Service
                 Id = account.Id,
                 Name = account.Name,
                 Type = account.Type,
+                BankName = account.BankName,
                 CurrentBalance = account.CurrentBalance,
                 IncludeInGeneralBalance = account.IncludeInGeneralBalance,
                 Inactive = account.Inactive,
@@ -59,6 +60,7 @@ namespace FinancialService.Service
                     // Update mutable fields
                     existing.Name = req.Name;
                     existing.Type = req.Type;
+                    existing.BankName = req.BankName;
                     existing.IncludeInGeneralBalance = req.IncludeInGeneralBalance;
                     existing.Inactive = req.Inactive;
                     existing.UpdatedAt = DateTime.UtcNow;
@@ -75,6 +77,7 @@ namespace FinancialService.Service
                 UpdatedAt = DateTime.UtcNow,
                 Name = req.Name,
                 Type = req.Type,
+                BankName = req.BankName,
                 IncludeInGeneralBalance = req.IncludeInGeneralBalance,
                 Inactive = req.Inactive,
                 CurrentBalance = 0,
@@ -92,6 +95,7 @@ namespace FinancialService.Service
 
             account.Name = req.Name;
             account.Type = req.Type;
+            account.BankName = req.BankName;
             account.IncludeInGeneralBalance = req.IncludeInGeneralBalance;
             account.Inactive = req.Inactive;
             account.UpdatedAt = DateTime.UtcNow;
@@ -123,6 +127,7 @@ namespace FinancialService.Service
                 Id = account.Id,
                 Name = account.Name,
                 Type = account.Type,
+                BankName = account.BankName,
                 CurrentBalance = account.CurrentBalance,
                 IncludeInGeneralBalance = account.IncludeInGeneralBalance,
                 Inactive = account.Inactive,
