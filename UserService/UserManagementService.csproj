@@ -28,6 +28,8 @@
     <ProjectReference Include="..\BaseModels\BaseModels.csproj" />
     <ProjectReference Include="..\BookshelfService\BookshelfServices.csproj" />
     <ProjectReference Include="..\InventoryService\InventoryServices.csproj" />
+    <ProjectReference Include="..\FinancialService\FinancialService.csproj" />
+    <ProjectReference Include="..\Shards\Shards.csproj" />
   </ItemGroup>
 
 </Project>

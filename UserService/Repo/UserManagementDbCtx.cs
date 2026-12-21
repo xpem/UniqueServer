@@ -11,6 +11,8 @@ namespace UserManagementService.Repo
 
         public DbSet<UserSession> UserSession => Set<UserSession>();
 
+        public DbSet<DataDeletionRequest> DataDeletionRequest => Set<DataDeletionRequest>();
+
         //public DbSet<UserHistoricType> UserHistoricType => Set<UserHistoricType>();
 
 
@@ -32,6 +34,11 @@ namespace UserManagementService.Repo
             });
 
             modelBuilder.Entity<UserHistoric>(entity =>
+            {
+                entity.Property(e => e.Id).UseIdentityByDefaultColumn();
+            });
+
+            modelBuilder.Entity<DataDeletionRequest>(entity =>
             {
                 entity.Property(e => e.Id).UseIdentityByDefaultColumn();
             });

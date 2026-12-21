@@ -113,6 +113,17 @@ namespace UniqueServer
 
             services.AddScoped<IUserService, UserService>();
             services.AddScoped<IUserDataDeleteService, UserDataDeleteService>();
+            services.AddScoped<IUserDataRemover, UserDataRemover>();
+            services.AddScoped<IInventoryDataRepo, InventoryDataRepo>();
+            services.AddScoped<IFinancialDataRepo, FinancialDataRepo>();
+            services.AddScoped<IShardsDataRepo, ShardsDataRepo>();
+
+            // mesma pasta usada pelo InventoryController
+            services.AddScoped(provider => new InventoryDataRemover(
+                provider.GetRequiredService<IInventoryDataRepo>(),
+                Path.Combine(provider.GetRequiredService<IHostEnvironment>().ContentRootPath, "StaticFiles", "ItemsImages")));
+            services.AddScoped<IDataDeletionRequestRepo, DataDeletionRequestRepo>();
+            services.AddScoped<IDataDeletionRequestService, DataDeletionRequestService>();
             services.AddScoped<IUserSessionService, UserSessionService>(); // usa o TimeProvider registrado em "shards"
 
             services.AddSingleton(new BaseModels.Configs.GoogleAuthKeys(
@@ -122,6 +133,15 @@ namespace UniqueServer
 
             services.AddScoped<ISendRecoverPasswordEmailService, SendRecoverPasswordEmailService>(p =>
             new SendRecoverPasswordEmailService(
+                new BaseModels.Configs.SendEmailKeys(
+                    GetConfigValue(Configuration, "SendEmailKeys:Host"),
+                    GetConfigValue(Configuration, "SendEmailKeys:SenderEmail"),
+                    GetConfigValue(Configuration, "SendEmailKeys:SenderPassword"),
+                    GetConfigValue(Configuration, "SendEmailKeys:Url")
+                    )));
+
+            services.AddScoped<IDataDeletionEmailService, DataDeletionEmailService>(p =>
+            new DataDeletionEmailService(
                 new BaseModels.Configs.SendEmailKeys(
                     GetConfigValue(Configuration, "SendEmailKeys:Host"),
                     GetConfigValue(Configuration, "SendEmailKeys:SenderEmail"),
