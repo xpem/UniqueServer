@@ -1,15 +1,11 @@
 ﻿using BaseModels;
-using BookshelfServices;
-using InventoryServices.Service;
 using UserManagementService.Model;
 using UserManagementService.Model.Request.User;
-using UserManagementService.Repo;
 
 namespace UserManagementService.Service
 {
-    public class UserDataDeleteService(IUserRepo userRepo, IUserService userService,
-        IBookService bookService, IBookHistoricService bookHistoricService, IUserHistoricRepo userHistoricRepo,
-        IdentificationDataRemover identificationDataRemover) : IUserDataDeleteService
+    /// <summary>Exclusão imediata pelo formulário antigo (email e senha). O pedido por link de email usa <see cref="DataDeletionRequestService"/>.</summary>
+    public class UserDataDeleteService(IUserService userService, IUserDataRemover userDataRemover) : IUserDataDeleteService
     {
         public async Task<BaseResp> DeleteAsync(ReqUserDataExclusion reqUserDataExclusion)
         {
@@ -22,33 +18,15 @@ namespace UserManagementService.Service
 
             if (reqUserDataExclusion.UserAccount is not null)
             {
-                await DeleteBookshelfData(userResp.Id);
-
-                await identificationDataRemover.DeleteAllAsync(userResp.Id);
-
-                await DeleteUserData(userResp.Id);
+                await userDataRemover.DeleteAccountAsync(userResp.Id);
             }
             else if (reqUserDataExclusion.UserDataBookshelf is not null)
             {
-                await DeleteBookshelfData(userResp.Id);
+                await userDataRemover.DeleteSystemAsync(userResp.Id, DataDeletionSystems.Bookshelf);
             }
             else throw new Exception("Invalid request");
 
             return new BaseResp(null);
         }
-
-        private async Task DeleteBookshelfData(int uid)
-        {
-            await bookHistoricService.DeleteAllAsync(uid);
-            await bookService.DeleteAllAsync(uid);
-        }
-
-        private async Task DeleteUserData(int uid)
-        {
-            await userHistoricRepo.DeleteAllAsync(uid);
-            await userRepo.DeleteAsync(uid);
-        }
     }
-
-
 }

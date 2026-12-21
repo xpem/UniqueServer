@@ -9,7 +9,7 @@ namespace UniqueServer.Controllers
 {
     [Route("[Controller]")]
     [ApiController]
-    public class UserController(ILogger<UserController> logger, IUserService userService, IHostEnvironment hostingEnvironment, IJwtTokenService jwtTokenService, IUserDataDeleteService userDataDeleteService) : BaseController
+    public class UserController(ILogger<UserController> logger, IUserService userService, IHostEnvironment hostingEnvironment, IJwtTokenService jwtTokenService, IUserDataDeleteService userDataDeleteService, IDataDeletionRequestService dataDeletionRequestService) : BaseController
     {
         [Route("")]
         [HttpPost]
@@ -104,6 +104,69 @@ namespace UniqueServer.Controllers
                 html = html.Replace("{{TypeMessage}}", "warning");
                 html = html.Replace("{{ReturnMessage}}", resp.Error?.Message);
             }
+
+            return base.Content(html, "text/html");
+        }
+
+        [Route("DataDeletion")]
+        [HttpPost]
+        [Authorize]
+        public async Task<IActionResult> RequestDataDeletion(ReqDataDeletion reqDataDeletion)
+        {
+            var result = await dataDeletionRequestService.RequestAsync(Uid, reqDataDeletion);
+
+            if (result.Success)
+                logger.LogInformation("DataDeletion requested: uid {Uid}", Uid);
+
+            return BuildResponse(result);
+        }
+
+        // GET só mostra o que será apagado: leitores automáticos de link abrem o email e não podem apagar nada
+        [ApiExplorerSettings(IgnoreApi = true)]
+        [Route("DataDeletion/Confirm/{token}")]
+        [HttpGet]
+        public async Task<IActionResult> DataDeletionPreview(string token)
+        {
+            var result = await dataDeletionRequestService.PreviewAsync(token);
+
+            if (!result.Success) return DataDeletionPage(result, _ => string.Empty);
+
+            var preview = (ResDataDeletionPreview)result.Content!;
+            string[] names = preview.DeleteAccount
+                ? ["Sua conta e todos os dados, de todos os sistemas"]
+                : [.. preview.Systems.Select(s => s switch
+                {
+                    "bookshelf" => "Bookshelf",
+                    "financial" => "Financeiro",
+                    "inventory" => "Inventário",
+                    _ => s
+                })];
+
+            string html = System.IO.File.ReadAllText(Path.Combine(hostingEnvironment.ContentRootPath, "StaticFiles", "UserDataExclusion", "DataDeletionConfirm.html"));
+            html = html.Replace("{{Items}}", string.Concat(names.Select(n => $"<li>{System.Net.WebUtility.HtmlEncode(n)}</li>")));
+
+            return base.Content(html, "text/html");
+        }
+
+        [ApiExplorerSettings(IgnoreApi = true)]
+        [Route("DataDeletion/Confirm/{token}")]
+        [HttpPost]
+        public async Task<IActionResult> ConfirmDataDeletion(string token)
+        {
+            var result = await dataDeletionRequestService.ConfirmAsync(token);
+
+            if (result.Success)
+                logger.LogInformation("DataDeletion executed");
+
+            return DataDeletionPage(result, _ => "Pronto. Seus dados foram excluídos.");
+        }
+
+        private ContentResult DataDeletionPage(BaseResp resp, Func<BaseResp, string> successMessage)
+        {
+            string html = System.IO.File.ReadAllText(Path.Combine(hostingEnvironment.ContentRootPath, "StaticFiles", "UserDataExclusion", "UserDataExclusionConfirmation.html"));
+
+            html = html.Replace("{{TypeMessage}}", resp.Success ? "success" : "warning");
+            html = html.Replace("{{ReturnMessage}}", System.Net.WebUtility.HtmlEncode(resp.Success ? successMessage(resp) : resp.Error?.Message));
 
             return base.Content(html, "text/html");
         }

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Excluir meus dados</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-4bw+/aepP/YC94hEpVNVgiZdgIC5+VKNBQNGCHeKRQN+PtmoHDEXuppvnDJzQIu9" crossorigin="anonymous">
+    <style>
+        body { background: #dccdb4; }
+        .containerCenter { min-height: 100vh; display: flex; justify-content: center; align-items: center; }
+        .card { max-width: 460px; border: 1px solid #ecdfd3; border-radius: 14px; }
+        .btn-danger-xpem { background: #c4714a; border-color: #c4714a; color: #fff; }
+        .btn-danger-xpem:hover { background: #a85e3a; border-color: #a85e3a; color: #fff; }
+    </style>
+</head>
+<body>
+    <div class="container containerCenter">
+        <div class="card">
+            <div class="card-body p-4">
+                <h5 class="card-title">Excluir meus dados</h5>
+                <p class="text-body-secondary">Ao confirmar, os dados abaixo são apagados na hora. Isso não pode ser desfeito.</p>
+                <ul>
+                    {{Items}}
+                </ul>
+                <form method="post" action="">
+                    <button type="submit" class="btn btn-danger-xpem w-100">Confirmar exclusão</button>
+                </form>
+                <p class="small text-body-secondary mt-3 mb-0">Se não foi você quem pediu, feche esta página: nada será apagado.</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

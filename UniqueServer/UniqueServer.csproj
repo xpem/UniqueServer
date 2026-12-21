@@ -35,6 +35,9 @@
     <Content Include="StaticFiles\UserDataExclusion\Index.html">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="StaticFiles\UserDataExclusion\DataDeletionConfirm.html">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="StaticFiles\UserDataExclusion\UserDataExclusionConfirmation.html">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
