@@ -26,7 +26,7 @@ namespace FinancialService.Service
                 nameof(TransactionDTO.Repetition), nameof(TransactionDTO.Installment), nameof(TransactionDTO.TotalInstallments), nameof(TransactionDTO.Note),
             ],
             [FinancialHistoricEntity.Account] =
-                [nameof(AccountDTO.Name), nameof(AccountDTO.Type), nameof(AccountDTO.IncludeInGeneralBalance)],
+                [nameof(AccountDTO.Name), nameof(AccountDTO.Type), nameof(AccountDTO.BankName), nameof(AccountDTO.IncludeInGeneralBalance)],
             [FinancialHistoricEntity.RecurringRule] =
             [
                 nameof(RecurringRuleDTO.Description), nameof(RecurringRuleDTO.Type), nameof(RecurringRuleDTO.Amount), nameof(RecurringRuleDTO.StartDate),
