@@ -114,6 +114,7 @@ namespace UniqueServer
             services.AddScoped<IUserService, UserService>();
             services.AddScoped<IUserDataDeleteService, UserDataDeleteService>();
             services.AddScoped<IUserDataRemover, UserDataRemover>();
+            services.AddScoped<ITestUserCleanupService, TestUserCleanupService>();
             services.AddScoped<IInventoryDataRepo, InventoryDataRepo>();
             services.AddScoped<IFinancialDataRepo, FinancialDataRepo>();
             services.AddScoped<IShardsDataRepo, ShardsDataRepo>();

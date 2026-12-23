@@ -44,6 +44,13 @@ namespace UserManagementService.Repo
             return await dbContext.User.FirstOrDefaultAsync(x => x.Email.Equals(email));
         }
 
+        public async Task<List<User>> SearchByEmailAsync(string emailPart)
+        {
+            await using var dbContext = await dbCtx.CreateDbContextAsync();
+            string part = emailPart.ToLower();
+            return await dbContext.User.AsNoTracking().Where(x => x.Email.ToLower().Contains(part)).OrderBy(x => x.Id).ToListAsync();
+        }
+
         //public async Task<User?> GetByNameOrEmailAsync(string name, string email) => await dbContext.User.FirstOrDefaultAsync(x => x.Name.Equals(name) || x.Email.Equals(email));
 
 

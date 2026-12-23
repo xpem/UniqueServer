@@ -12,6 +12,9 @@ namespace UserManagementService.Repo
 
         Task<User?> GetByIdAsync(int uid);
 
+        /// <summary>Usuários cujo email contém o trecho, sem diferenciar maiúsculas.</summary>
+        Task<List<User>> SearchByEmailAsync(string emailPart);
+
         Task DeleteAsync(int uid);
     }
 }
