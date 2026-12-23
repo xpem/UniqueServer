@@ -1,0 +1,25 @@
+name: Backup MySQL
+
+on:
+  schedule:
+    - cron: '30 2 * * *' # Todo dia às 02:30 UTC
+  push:
+    branches:
+      - run-backup # Push nessa branch para disparar manualmente
+
+jobs:
+  backup:
+    if: "!contains(github.server_url, 'github.com')"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Executar backup do MySQL do XpemMercurio
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          MYSQL_HOST: ${{ secrets.MERCURIO_DB_HOST }}
+          MYSQL_USER: ${{ secrets.MERCURIO_DB_USER }}
+          MYSQL_PASS: ${{ secrets.MERCURIO_DB_PASS }}
+        run: bash scripts/backup-mysql.sh

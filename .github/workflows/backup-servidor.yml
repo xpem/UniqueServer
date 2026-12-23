@@ -1,0 +1,22 @@
+name: Backup Servidor
+
+on:
+  schedule:
+    - cron: '0 3 * * 0' # Domingo às 03:00 UTC
+  push:
+    branches:
+      - run-backup # Push nessa branch para disparar manualmente
+
+jobs:
+  backup:
+    if: "!contains(github.server_url, 'github.com')"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Executar backup da configuração
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: bash scripts/backup-servidor.sh
