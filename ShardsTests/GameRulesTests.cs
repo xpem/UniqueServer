@@ -351,11 +351,13 @@ namespace ShardsTests
             Assert.AreEqual(MissionType.CartTraining, MissionCatalog.Next(MissionType.OperationalExpansion)?.Type, "depois da mina 2, o vagonete");
             Assert.AreEqual(MissionType.CartUpgrade, MissionCatalog.Next(MissionType.CartTraining)?.Type);
             Assert.AreEqual(MissionType.DoubleDropTraining, MissionCatalog.Next(MissionType.CartUpgrade)?.Type, "e o drop duplo");
-            Assert.AreEqual(MissionType.FirstGem, MissionCatalog.Next(MissionType.ThirdMine)?.Type);
+            Assert.AreEqual(MissionType.FirstGem, MissionCatalog.Next(MissionType.NameMine)?.Type);
             Assert.AreEqual(MissionType.OpenWorkshop, MissionCatalog.Next(MissionType.Collector)?.Type, "a oficina só depois da renda de pé");
             Assert.AreEqual(MissionType.FirstAttack, MissionCatalog.Next(MissionType.OpenDeposits)?.Type);
             Assert.AreEqual(MissionType.Extractor, MissionCatalog.Next(MissionType.VaultOpened)?.Type);
-            Assert.IsNull(MissionCatalog.Next(MissionType.Extractor), "Extrator fecha a cadeia");
+            Assert.AreEqual(MissionType.OpenDeposits, MissionCatalog.Next(MissionType.MaxEnergyTraining)?.Type, "a energia máxima preenche a espera até os depósitos");
+            Assert.AreEqual(MissionType.DepositDepleted, MissionCatalog.Next(MissionType.Extractor)?.Type);
+            Assert.IsNull(MissionCatalog.Next(MissionType.CartLevel6), "a meta longa fecha a cadeia");
         }
 
         [TestMethod]
@@ -364,10 +366,11 @@ namespace ShardsTests
             MissionType[] expected =
             [
                 MissionType.FirstPickaxe, MissionType.Specialization, MissionType.OperationalExpansion, MissionType.CartTraining,
-                MissionType.CartUpgrade, MissionType.DoubleDropTraining, MissionType.FullCart, MissionType.ThirdMine, MissionType.FirstGem,
+                MissionType.CartUpgrade, MissionType.DoubleDropTraining, MissionType.FullCart, MissionType.ThirdMine, MissionType.NameMine, MissionType.FirstGem,
                 MissionType.Diversification, MissionType.CartLevel3, MissionType.DoubleLuck, MissionType.Collector,
                 MissionType.OpenWorkshop, MissionType.FirstPolish, MissionType.PolishBatch, MissionType.FirstFacet, MissionType.FullSet, MissionType.FacetBatch,
-                MissionType.OpenDeposits, MissionType.FirstAttack, MissionType.VaultOpened, MissionType.Extractor,
+                MissionType.MaxEnergyTraining, MissionType.OpenDeposits, MissionType.FirstAttack, MissionType.VaultOpened, MissionType.Extractor,
+                MissionType.DepositDepleted, MissionType.GemAttackTraining, MissionType.MaxExploreTraining, MissionType.CartLevel6,
             ];
 
             CollectionAssert.AreEqual(expected, MissionCatalog.All.Select(m => m.Type).ToArray());

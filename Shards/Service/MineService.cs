@@ -31,6 +31,9 @@ namespace Shards.Service
         /// O vagonete é esvaziado antes, para a capacidade nova não valer retroativamente sobre o tempo em que ele já estava cheio.
         /// </summary>
         Task<UpgradeCartRes> UpgradeCartAsync(int uid, int mineNumber);
+
+        /// <summary>Dá um nome à mina, de graça. Nulo ou vazio volta ao padrão. Não mexe em mais nada da mina; só pode concluir a missão Batismo.</summary>
+        Task<RenameMineRes> RenameAsync(int uid, int mineNumber, string? name);
     }
 
     public class MineService(IDbContextFactory<ShardsDbctx> dbFactory, GameRules rules, ShardsMapper mapper) : IMineService
@@ -259,6 +262,33 @@ namespace Shards.Service
             });
         }
 
+        public Task<RenameMineRes> RenameAsync(int uid, int mineNumber, string? name)
+        {
+            string? newName = ShardsErrors.ParseMineName(name);
+
+            return ConcurrencyRetry.RunAsync(async () =>
+            {
+                await using ShardsDbctx ctx = await dbFactory.CreateDbContextAsync();
+
+                PlayerDTO player = await ShardsQueries.GetPlayerAsync(ctx, uid);
+                MineDTO mine = await ShardsQueries.GetMineAsync(ctx, player.Id, mineNumber);
+
+                mine.Name = newName;
+
+                // Batismo
+                List<PlayerMissionDTO> missions = await ShardsQueries.GetMissionsAsync(ctx, player.Id);
+                List<PlayerMissionDTO> changedMissions = MissionTracker.CompleteSatisfiedChanged(missions, [MissionType.NameMine], new MissionFacts(Mines: [mine]), rules.UtcNow);
+
+                await ctx.SaveChangesAsync();
+
+                return new RenameMineRes
+                {
+                    Mine = mapper.ToMineStateRes(mine),
+                    Missions = changedMissions.Select(mapper.ToMissionRes).ToList(),
+                };
+            });
+        }
+
         public Task<UpgradeCartRes> UpgradeCartAsync(int uid, int mineNumber) => ConcurrencyRetry.RunAsync(async () =>
         {
             await using ShardsDbctx ctx = await dbFactory.CreateDbContextAsync();
@@ -285,9 +315,9 @@ namespace Shards.Service
             mine.CartLevel = next.Level;
             mine.CartCapacity = next.Capacity;
 
-            // Vagonete Ampliado
+            // missões de nível do vagonete
             List<PlayerMissionDTO> missions = await ShardsQueries.GetMissionsAsync(ctx, player.Id);
-            List<PlayerMissionDTO> changedMissions = MissionTracker.CompleteSatisfiedChanged(missions, [MissionType.CartUpgrade, MissionType.CartLevel3], new MissionFacts(Mines: [mine]), now);
+            List<PlayerMissionDTO> changedMissions = MissionTracker.CompleteSatisfiedChanged(missions, [MissionType.CartUpgrade, MissionType.CartLevel3, MissionType.CartLevel6], new MissionFacts(Mines: [mine]), now);
 
             await ctx.SaveChangesAsync();
 

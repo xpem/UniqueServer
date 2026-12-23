@@ -39,7 +39,7 @@ Corpo (`id` é o `state.deposits.items[].id`):
 2. **Contra-ataque:** `dano efetivo × counterRatio` do depósito (depende da raridade do minério do depósito: faixa 1 = 5%, faixa 2 = 10%, faixa 3 = 20%).
 3. **Absorção:** as gemas defensoras, em ordem, **só até cobrir o contra-ataque**. Cada gema absorve `defesa do estágio ÷ multiplicador` (elemento do **depósito** contra o da gema): fraqueza absorve menos, resistência mais, imunidade tudo.
 4. **Energia:** o que não foi absorvido custa `energyPerCounterPoint` (3) de energia de exploração por ponto, arredondado para cima.
-5. A defesa derrubada **fica assim** (não regenera). O depósito `Sealed` vira `Open`.
+5. A defesa derrubada **regenera aos poucos** depois de 24 h (`PLANO-FRONT-EXTRACAO.md`, §3); o dano parcial em depósito nunca derrubado fica. O depósito `Sealed` vira `Open`.
 
 ### Prévia
 Mande o mesmo corpo com `"preview": true`: **nada é gravado** e a resposta descreve o que aconteceria. Use-a antes de confirmar. Se o ataque real seria recusado por falta de gema, de energia ou de espaço, a prévia **não dá erro**: devolve `canConfirm: false` e `blocker` com o código (`NotEnoughResources`, `NotEnoughExploreEnergy` ou `TooManyOpenDeposits`).

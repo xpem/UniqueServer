@@ -62,6 +62,15 @@ namespace Shards.Model.Res
         public List<MissionRes> Missions { get; set; } = [];
     }
 
+    /// <summary>Resposta de POST /shards/mines/{mineNumber}/rename.</summary>
+    public record RenameMineRes
+    {
+        public required MineStateRes Mine { get; set; }
+
+        /// <summary>Missões que mudaram nesta ação (Batismo).</summary>
+        public List<MissionRes> Missions { get; set; } = [];
+    }
+
     /// <summary>Resposta de POST /shards/mines/{mineNumber}/upgrade-cart.</summary>
     public record UpgradeCartRes
     {

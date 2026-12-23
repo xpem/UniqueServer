@@ -28,5 +28,11 @@ namespace Shards.Model.DTO
         DoubleDropTraining = 21,
         CartLevel3 = 22,
         OpenDeposits = 23,
+        NameMine = 24,
+        MaxEnergyTraining = 25,
+        DepositDepleted = 26,
+        GemAttackTraining = 27,
+        MaxExploreTraining = 28,
+        CartLevel6 = 29,
     }
 }

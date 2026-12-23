@@ -41,5 +41,6 @@ namespace Shards.Model.Errors
         DepositDefenseActive = 36,
         SkillLocked = 38,
         CartFull = 37,
+        InvalidMineName = 39,
     }
 }

@@ -44,7 +44,7 @@ As mesmas de `PLANO-FRONT-OFICINA.md` (rotas em `/Shards/...`, JSON camelCase, e
 - `met`: o jogador **já atende**. Com `met: false` mostre a skill **bloqueada** (cadeado) e o motivo; com `met: true` o botão de gastar o ponto funciona (se houver ponto).
 - Tentar subir uma skill bloqueada responde `400 SkillLocked` (a mensagem diz o nível e a skill que faltam) e **não gasta o ponto**.
 - Valores iniciais (vêm da configuração, **não os coloque no código**): **Oficina** nível 1 exige jogador nível **10** e nível 2 exige **14**; **Depósitos** nível 1 exige jogador **14** e Oficina 1, nível 2 exige **17** e Oficina 1, nível 3 exige **20** e Oficina 2 (facetadas).
-- O jogador só ganha pontos ao subir de nível (1 por nível), e as 5 skills somam 19 pontos.
+- O jogador só ganha pontos ao subir de nível (1 por nível), e as 8 skills somam 42 pontos.
 
 ## 5. `state.deposits` — ofertas da semana
 

@@ -38,6 +38,13 @@ class Cfg:
         self.xp_first = raw['Experience']['XpFirstLevel']
         self.dd_per_level = raw['DoubleDrop']['ChancePerLevel']
         self.dd_max = raw['DoubleDrop']['MaxLevel']
+        gem_attack = raw.get('GemAttack', {})
+        energy_skill = raw.get('MaxEnergySkill', {})
+        self.energy_skill_max = energy_skill.get('MaxLevel', 0)
+        self.energy_skill_points = energy_skill.get('PointsPerLevel', 0)
+        self.explore_skill_max = raw.get('MaxExploreEnergySkill', {}).get('MaxLevel', 0)
+        self.gem_attack_max = gem_attack.get('MaxLevel', 0)
+        self.gem_attack_per_level = gem_attack.get('BonusPerLevel', 0)
         self.slots_base = raw['MineSlots']['BaseSlots']
         self.slots_max = raw['MineSlots']['MaxLevel']
         self.mines = {m['MineNumber']: m for m in raw['Mines']}
@@ -99,7 +106,7 @@ class Player:
     polished: dict = field(default_factory=lambda: {g: 0.0 for g in GEMS})
     faceted: dict = field(default_factory=lambda: {g: 0.0 for g in GEMS})
     mines: list = field(default_factory=list)
-    skills: dict = field(default_factory=lambda: {'DoubleDrop': 0, 'MineSlots': 0, 'CartCapacity': 0, 'Workshop': 0})
+    skills: dict = field(default_factory=lambda: {'DoubleDrop': 0, 'MineSlots': 0, 'CartCapacity': 0, 'Workshop': 0, 'MaxEnergy': 0})
     xp: float = 0.0
     energy: float = 100.0
     gross_quartz: float = 0.0   # quartzo que entrou (sem contar o que foi gasto)
@@ -129,7 +136,7 @@ class Strategy:
 
 
 def allocate_skill(cfg, p, strategy):
-    """Um ponto de habilidade: espaços de mina primeiro (se faltam), depois vagonete, oficina (se lapida) e drop duplo."""
+    """Um ponto de habilidade: espaços de mina primeiro (se faltam), depois vagonete, oficina (se lapida), teto de energia e drop duplo."""
     if p.skills['MineSlots'] < cfg.slots_max and len(p.mines) >= slots(cfg, p):
         return 'MineSlots'
     if p.skills['CartCapacity'] < cfg.cart_max_level:
@@ -138,6 +145,9 @@ def allocate_skill(cfg, p, strategy):
         return 'Workshop'
     if p.skills['MineSlots'] < cfg.slots_max:
         return 'MineSlots'
+    energy_level = next((r['MinPlayerLevel'] for r in cfg.skill_requirements if r['Skill'] == 'MaxEnergy' and r['Level'] == 1), 0)
+    if p.skills['MaxEnergy'] < cfg.energy_skill_max and cfg.level_for_xp(p.xp) >= energy_level:
+        return 'MaxEnergy'
     if p.skills['DoubleDrop'] < cfg.dd_max:
         return 'DoubleDrop'
     return None
@@ -298,7 +308,7 @@ def simulate(cfg, strategy, days):
     for day in range(1, days + 1):
         for h in range(24):
             hour = (day - 1) * 24 + h
-            p.energy = min(cfg.max_energy, p.energy + cfg.energy_per_hour)
+            p.energy = min(cfg.max_energy + p.skills['MaxEnergy'] * cfg.energy_skill_points, p.energy + cfg.energy_per_hour)
             if (hour - 8) % gap == 0:  # primeira visita às 08:00 do dia 1 (e as anteriores no mesmo ritmo)
                 visit(cfg, p, strategy, hour)
         timeline.append({
@@ -496,14 +506,15 @@ def report_loop_closure(cfg, md, raw_value, amethyst_value, explore_per_day):
         # o jogador escolhe o mais barato: defender com ametista facetada ou tomar o dano na energia de exploração
         def_cost = min(math.ceil(counter / cfg.defense['Amethyst']['Faceted']) * fac_cost, math.ceil(counter * cfg.epc) * amethyst_value)
         row = [ore, tier['Name'], defense, fmt(stock), d['UnitsPerEnergy'], fmt(points), f'{points / explore_per_day:.1f}', fmt(reward)]
-        for mult in (1.0, cfg.advantage):
+        max_bonus = 1 + cfg.gem_attack_max * cfg.gem_attack_per_level  # skill GemAttack no nível máximo
+        for mult in (1.0, cfg.advantage, max_bonus, cfg.advantage * max_bonus):
             attack = ammo_cost(cfg, defense, mult, raw_value)['facetadas'][3]
             ratios.append(reward / (attack + def_cost))
             row.append(f'{reward / (attack + def_cost):.2f}x')
         row.append(f'{d["UnitsPerEnergy"] * d["Value"]:.0f}')
         rows.append(row)
     print(table(rows, ['minério', 'faixa', 'defesa', 'estoque (unid.)', 'unid. por energia', 'pontos de energia p/ esgotar', 'dias (72/dia)', 'prêmio (q-eq.)',
-                       'prêmio / custo (neutro)', 'prêmio / custo (vantagem)', 'q-eq. por ponto de energia'], md))
+                       'prêmio / custo (neutro)', 'prêmio / custo (vantagem)', 'neutro, GemAttack máx.', 'vantagem, GemAttack máx.', 'q-eq. por ponto de energia'], md))
     if min(ratios) >= 1:
         verdict = f'o prêmio paga o custo em todas as combinações (de {min(ratios):.2f}x a {max(ratios):.2f}x).'
     elif max(ratios) < 1:
@@ -586,10 +597,10 @@ def report_visit_profiles(cfg, md, explore_options, explore_minutes_per_point, r
             row.append(f'+{gain:.0f}/dia' + (f' ({cost / gain:.0f} d)' if gain > 0 else ' (nenhum)'))
         rows.append(row)
     print(table(rows, ['nível', 'capacidade', 'custo (quartzo)'] + [n for n, _ in PROFILES], md))
-    print('\nLeitura: para o diário o nível 4 é o último que rende (o vagonete já enche em ~24 h); o nível 5 só ajuda quem passa mais de 1 dia fora (o casual). '
+    print('\nLeitura: para o diário o nível 4 é o último que rende (o vagonete já enche em ~24 h); os níveis 5 a 7 só ajudam quem passa mais de 1 dia fora (o casual). '
           'Para o casual todos os níveis rendem, mas o retorno é lento.')
 
-    print('\n**Energia normal (mineração ativa) por perfil** (teto e ritmo da configuração):\n' if md else '\nEnergia normal:')
+    print('\n**Energia normal (mineração ativa) por perfil** (teto e ritmo da configuração, sem a skill MaxEnergy):\n' if md else '\nEnergia normal:')
     rows = []
     for name, gap in PROFILES:
         per_visit = min(cfg.max_energy, gap * cfg.energy_per_hour)
@@ -649,12 +660,12 @@ def report_unlocks(cfg, days, md, raw_value):
         rows.append(row)
     print(table(rows, ['skill e nível', 'nível do jogador'] + [name for name, _ in runs], md))
 
-    total_points = (cfg.slots_max + cfg.dd_max + cfg.cart_max_level + cfg.workshop_max_level + (max(t['Tier'] for t in cfg.tiers) if cfg.tiers else 0))
+    total_points = (cfg.slots_max + cfg.dd_max + cfg.cart_max_level + cfg.workshop_max_level + cfg.gem_attack_max + cfg.energy_skill_max + cfg.explore_skill_max + (max(t['Tier'] for t in cfg.tiers) if cfg.tiers else 0))
     row = [f'todos os pontos ({total_points})', total_points]
     for _, tl in runs:
         d = day_reaching(tl, total_points)
         row.append(f'dia {d}' if d else f'depois do dia {days}')
-    print('\n**Pontos de habilidade:** as 5 skills somam ' + str(total_points) + ' pontos (1 por nível do jogador).\n' if md else f'\nPontos de habilidade: {total_points} no total.')
+    print('\n**Pontos de habilidade:** as 8 skills somam ' + str(total_points) + ' pontos (1 por nível do jogador).\n' if md else f'\nPontos de habilidade: {total_points} no total.')
     print(table([row], ['skill e nível', 'nível do jogador'] + [name for name, _ in runs], md))
 
     if cfg.tiers and cfg.deposit_ores:
@@ -685,7 +696,7 @@ def main():
     ap.add_argument('--amethyst-value', type=float, default=12, help='valor hipotético de 1 ametista (= 1 ponto de energia de exploração), em quartzos')
     ap.add_argument('--explore-max', type=int, default=None, help='teto da barra de exploração (padrão: o da configuração)')
     ap.add_argument('--explore-minutes-per-point', type=float, default=20)
-    ap.add_argument('--explore-max-options', default='30,72,144', help='tetos da barra de exploração a comparar na seção 3.6')
+    ap.add_argument('--explore-max-options', default='30,72,108,144', help='tetos da barra de exploração a comparar na seção 3.6')
     ap.add_argument('--config', default=CONFIG)
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding='utf-8')

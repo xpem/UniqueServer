@@ -49,6 +49,7 @@ namespace Shards.Model.Errors
             ShardsErrorCode.DepositDefenseActive => "Derrube a defesa do depósito antes de extrair.",
             ShardsErrorCode.InvalidAttack => "Ataque inválido: informe gemas atacantes que causem dano.",
             ShardsErrorCode.CartFull => "O vagonete está cheio. Colete antes de minerar.",
+            ShardsErrorCode.InvalidMineName => $"Nome inválido: use até {MineDTO.NameMaxLength} caracteres.",
             ShardsErrorCode.InvalidTimes => "Quantidade de ações inválida.",
             ShardsErrorCode.ConcurrencyConflict => "A operação conflitou com outra em andamento. Tente novamente.",
             _ => "Erro de regra do jogo.",
@@ -78,6 +79,22 @@ namespace Shards.Model.Errors
         /// <summary>Estágio que a oficina produz: Polished ou Faceted (Raw não se fabrica).</summary>
         public static ItemStage ParseCraftStage(string? value) =>
             TryParseName(value, out ItemStage result) && result != ItemStage.Raw ? result : throw new ShardsException(ShardsErrorCode.InvalidStage);
+
+        /// <summary>
+        /// Nome da mina: sem espaços nas pontas nem repetidos; vazio vira nulo (volta ao padrão).
+        /// Recusa caracteres de controle (quebra de linha, tabulação) e mais de MineDTO.NameMaxLength caracteres.
+        /// </summary>
+        public static string? ParseMineName(string? value)
+        {
+            if (value is null) return null;
+            if (value.Any(char.IsControl)) throw new ShardsException(ShardsErrorCode.InvalidMineName);
+
+            // sem separador informado, Split corta em qualquer espaço em branco
+            string name = string.Join(' ', value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            if (name.Length > MineDTO.NameMaxLength) throw new ShardsException(ShardsErrorCode.InvalidMineName);
+
+            return name.Length == 0 ? null : name;
+        }
 
         private static bool TryParseName<T>(string? value, out T result) where T : struct, Enum
         {

@@ -108,6 +108,14 @@ namespace UniqueServer.Controllers
         public Task<IActionResult> SetProduction(int mineNumber, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] SetProductionReq? req) =>
             RunAsync(() => mineService.SetProductionAsync(Uid, mineNumber, req?.Focus));
 
+        /// <summary>Dá um nome à mina (até 20 caracteres), de graça. Nulo ou vazio volta ao padrão.</summary>
+        [HttpPost("mines/{mineNumber:int}/rename")]
+        [ProducesResponseType<RenameMineRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> RenameMine(int mineNumber, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RenameMineReq? req) =>
+            RunAsync(() => mineService.RenameAsync(Uid, mineNumber, req?.Name));
+
         /// <summary>
         /// Sobe o vagonete da mina para o próximo nível, pagando o custo em minério. Exige a skill CartCapacity no nível (teto).
         /// O vagonete é esvaziado antes.

@@ -26,7 +26,7 @@ As mesmas de `PLANO-FRONT-OFICINA.md` (rotas em `/Shards/...`, JSON camelCase, e
 
 Corpo opcional, o mesmo da mineração ativa: `{ "times": 10 }` (sem corpo, 1). **`times` são pontos de energia de exploração** (1 a 100, `InvalidTimes` fora disso).
 
-- Só funciona com a **defesa em zero** (depósito `Open` com `canMine: true`).
+- Só funciona com a **defesa em zero** (depósito `Open` com `canMine: true`). A defesa derrubada **regenera**: em `items[]`, `nextDefenseRegenAtUtc` diz quando vem o próximo passo e `nextDefenseRegen` quantos pontos voltam (`null` e 0 quando não regenera). Passado esse instante, refaça o `GET /state`: `canMine` vira `false` e `canAttack` vira `true`, até um novo ataque zerar a defesa.
 - Cada **ponto de energia** rende `unitsPerEnergy` unidades do **minério do depósito** (`items[].oreType`; ex.: Rubi 4 por ponto, Ametista 1) e `xpPerEnergy` de XP. O minério vem direto do depósito (sem sorteio).
 - Se os pontos pedidos passam do **estoque restante**, o servidor extrai **só o que resta** e cobra só os pontos necessários (`units` e `energyCost` na resposta dizem quanto foi).
 - Se a energia de exploração não cobre os pontos, responde `NotEnoughExploreEnergy` e **nada muda**. Desabilite o botão com `player.exploreEnergy`.

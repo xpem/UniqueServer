@@ -48,6 +48,7 @@ namespace Shards.Service
                 }
 
                 skill.Level++;
+                rules.ApplyEnergyCap(player, type, skill.Level);
                 player.SkillPoints--;
                 player.UpdatedAt = now;
 
@@ -55,9 +56,14 @@ namespace Shards.Service
                 List<PlayerMissionDTO> missions = await ShardsQueries.GetMissionsAsync(ctx, player.Id);
                 List<PlayerMissionDTO> changedMissions = MissionTracker.AdvanceChanged(missions, MissionType.Specialization, 1, now);
 
-                // missões de skill: CartTraining, OpenWorkshop e DoubleLuck concluem quando a skill chega ao nível pedido
+                // missões de skill: concluem quando a skill chega ao nível pedido
                 changedMissions.AddRange(MissionTracker.CompleteSatisfiedChanged(
-                    missions, [MissionType.CartTraining, MissionType.DoubleDropTraining, MissionType.OpenWorkshop, MissionType.DoubleLuck, MissionType.OpenDeposits], new MissionFacts(Skills: skills), now));
+                    missions,
+                    [
+                        MissionType.CartTraining, MissionType.DoubleDropTraining, MissionType.OpenWorkshop, MissionType.DoubleLuck, MissionType.OpenDeposits,
+                        MissionType.MaxEnergyTraining, MissionType.GemAttackTraining, MissionType.MaxExploreTraining,
+                    ],
+                    new MissionFacts(Skills: skills), now));
 
                 await ctx.SaveChangesAsync();
 

@@ -83,6 +83,9 @@ namespace Shards.Migrations
                     b.Property<int>("DefenseMax")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("DefenseRegenFromUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("Element")
                         .HasColumnType("integer");
 
@@ -182,6 +185,10 @@ namespace Shards.Migrations
 
                     b.Property<int>("MineNumber")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<double>("OresPerMinute")
                         .HasColumnType("double precision");

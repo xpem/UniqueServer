@@ -25,6 +25,12 @@ namespace Shards.Model.Res
 
         public int DefenseMax { get; set; }
 
+        /// <summary>Quando a defesa derrubada regenera o próximo passo; nulo se não regenera (nunca derrubada, no teto ou esgotada).</summary>
+        public DateTime? NextDefenseRegenAtUtc { get; set; }
+
+        /// <summary>Quantos pontos de defesa voltam no próximo passo (0 quando NextDefenseRegenAtUtc é nulo).</summary>
+        public int NextDefenseRegen { get; set; }
+
         public int StockRemaining { get; set; }
 
         public int StockMax { get; set; }
@@ -210,5 +216,8 @@ namespace Shards.Model.Res
 
         /// <summary>Missões que mudaram nesta ação.</summary>
         public List<MissionRes> Missions { get; set; } = [];
+
+        /// <summary>Diárias que mudaram nesta ação.</summary>
+        public List<DailyMissionRes> DailyMissions { get; set; } = [];
     }
 }

@@ -47,6 +47,12 @@ namespace Shards.Service
                         Type = type,
                         Level = level,
                         MaxLevel = max,
+                        PointsPerLevel = type switch
+                        {
+                            SkillType.MaxEnergy => rules.Balance.MaxEnergySkill.PointsPerLevel,
+                            SkillType.MaxExploreEnergy => rules.Balance.MaxExploreEnergySkill.PointsPerLevel,
+                            _ => null,
+                        },
                         NextRequirement = next is null ? null : new SkillRequirementRes
                         {
                             MinPlayerLevel = next.MinPlayerLevel,
@@ -85,6 +91,7 @@ namespace Shards.Service
         public MineStateRes ToMineStateRes(MineDTO mine) => new()
         {
             MineNumber = mine.MineNumber,
+            Name = mine.Name,
             Production = mine.ProductionType,
             CartLevel = mine.CartLevel,
             CartCapacity = mine.CartCapacity,
@@ -236,6 +243,7 @@ namespace Shards.Service
         public CombatRes ToCombatRes() => new()
         {
             EnergyPerCounterPoint = rules.Balance.Combat.EnergyPerCounterPoint,
+            GemAttackBonusPerLevel = rules.Balance.GemAttack.BonusPerLevel,
             Effectiveness = rules.Balance.Combat.Effectiveness
                 .Select(e => new EffectivenessRes { Attacker = e.Attacker, Defender = e.Defender, Multiplier = e.Multiplier }).ToList(),
         };
@@ -295,6 +303,8 @@ namespace Shards.Service
             OreDepositOptions? ore = rules.DepositOf(deposit.Ore);
             DepositTierOptions? tier = rules.TierOf(deposit);
             DepositStatus status = rules.EffectiveStatus(deposit);
+            int defense = rules.CurrentDefense(deposit);
+            (DateTime AtUtc, int Amount)? regen = rules.NextDefenseRegen(deposit);
 
             return new DepositRes
             {
@@ -304,14 +314,16 @@ namespace Shards.Service
                 Rarity = ore?.Tier ?? 0,
                 Tier = tier?.Name ?? "",
                 Element = deposit.Element,
-                DefenseCurrent = deposit.DefenseCurrent,
+                DefenseCurrent = defense,
                 DefenseMax = deposit.DefenseMax,
+                NextDefenseRegenAtUtc = regen?.AtUtc,
+                NextDefenseRegen = regen?.Amount ?? 0,
                 StockRemaining = deposit.StockRemaining,
                 StockMax = deposit.StockMax,
                 Status = status,
                 CanRotate = status == DepositStatus.Sealed,
-                CanMine = status == DepositStatus.Open && deposit.DefenseCurrent == 0 && deposit.StockRemaining > 0,
-                CanAttack = deposit.DefenseCurrent > 0 && (status == DepositStatus.Open || (status == DepositStatus.Sealed && canOpenMore)),
+                CanMine = status == DepositStatus.Open && defense == 0 && deposit.StockRemaining > 0,
+                CanAttack = defense > 0 && (status == DepositStatus.Open || (status == DepositStatus.Sealed && canOpenMore)),
                 CounterRatio = tier?.CounterRatio ?? 0,
                 ExpiresAtUtc = status == DepositStatus.Sealed ? rules.NextWeekResetUtc : null,
                 UnitsPerEnergy = ore?.UnitsPerEnergy ?? 1,

@@ -62,7 +62,7 @@ do combate do jogo, sem multiplayer: cada depósito pertence a um jogador, entã
    - **Tamanho e ritmo na configuração** (`Shards:Balance:Explore`: máximo e segundos por ponto), pequenos no início, porque cada ponto rende minério exclusivo;
      ajustar na simulação junto do estoque dos depósitos.
    - Sem espaço de mina, sem vagonete e sem produção automática. Uma versão futura pode deixar o depósito ocupar um espaço de mina com vagonete.
-2. **A defesa quebrada fica assim** até o estoque acabar (não regenera); senão o jogador perderia o investimento.
+2. **A defesa quebrada regenera devagar** (revisto em `PLANO.md`, seção 24): 5% da máxima por dia, até 20%, com 24 h de carência. Antes ficava em zero até o estoque acabar; o ritmo baixo preserva o investimento do jogador.
 3. **Expiração:** um depósito **intocado** (defesa intacta) expira ao fim da semana. Um depósito **já atacado** continua até se esgotar.
    Assim, o investimento nunca é perdido, e a rotação não vira armadilha.
 4. **Rotacionar limitado** (ex.: 1 troca grátis por semana, extras pagas em quartzo, com custo crescente). Sem limite, o jogador trocaria até achar

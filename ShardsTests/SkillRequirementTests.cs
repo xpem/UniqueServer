@@ -54,6 +54,14 @@ namespace ShardsTests
             Assert.IsNull(Rules.RequirementFor(SkillType.MineSlots, 1));
             Assert.IsNull(Rules.RequirementFor(SkillType.CartCapacity, 1));
             Assert.AreEqual(3, Rules.MaxSkillLevel(SkillType.Deposits));
+
+            Assert.AreEqual(14, Min(SkillType.GemAttack, 1));
+            Assert.AreEqual(SkillType.Deposits, Rules.RequirementFor(SkillType.GemAttack, 1)!.RequiresSkill);
+            Assert.IsNull(Rules.RequirementFor(SkillType.GemAttack, 2), "aberta a skill, só os pontos limitam");
+
+            Assert.AreEqual(10, Min(SkillType.MaxEnergy, 1), "dá XP: não pode vir antes de minas e vagonete");
+            Assert.AreEqual(14, Min(SkillType.MaxExploreEnergy, 1));
+            Assert.AreEqual(SkillType.Deposits, Rules.RequirementFor(SkillType.MaxExploreEnergy, 1)!.RequiresSkill);
         }
 
         [TestMethod]

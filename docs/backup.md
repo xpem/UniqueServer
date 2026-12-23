@@ -6,6 +6,8 @@
 | `backup-mysql.yml` | Todo dia, 02:30 UTC | Banco MySQL do XpemMercurio, criptografado | `Backups/mysql` |
 | `backup-servidor.yml` | Domingo, 03:00 UTC | Configuração do servidor, criptografada | `Backups/servidor` |
 
+Para remontar o servidor inteiro numa máquina nova, siga [restaurar-servidor.md](restaurar-servidor.md).
+
 ## O que entra no backup da configuração
 
 - Units do systemd, proxy, certificados, crontab, rede e firewall.
