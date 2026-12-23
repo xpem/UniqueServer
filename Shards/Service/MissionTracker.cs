@@ -123,7 +123,13 @@ namespace Shards.Service
                 MissionType.CartLevel3 => mines.Any(m => m.CartLevel >= 3),
                 MissionType.OpenDeposits => SkillLevel(SkillType.Deposits) >= 1,
                 MissionType.FirstAttack => deposits.Any(d => d.Status != DepositStatus.Sealed || d.DefenseCurrent < d.DefenseMax),
-                MissionType.VaultOpened => deposits.Any(d => d.DefenseCurrent == 0),
+                MissionType.VaultOpened => deposits.Any(d => d.DefenseCurrent == 0 || d.DefenseRegenFromUtc is not null),
+                MissionType.NameMine => mines.Any(m => m.Name is not null),
+                MissionType.MaxEnergyTraining => SkillLevel(SkillType.MaxEnergy) >= 1,
+                MissionType.DepositDepleted => deposits.Any(d => d.Status == DepositStatus.Depleted),
+                MissionType.GemAttackTraining => SkillLevel(SkillType.GemAttack) >= 1,
+                MissionType.MaxExploreTraining => SkillLevel(SkillType.MaxExploreEnergy) >= 1,
+                MissionType.CartLevel6 => mines.Any(m => m.CartLevel >= 6),
                 _ => false,
             };
         }

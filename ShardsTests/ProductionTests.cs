@@ -341,11 +341,11 @@ namespace ShardsTests
         public async Task FirstGem_StartsCompleted_WhenAMineAlreadyProducesAGem()
         {
             await SeedPlayerAsync();
-            await SeedChainAsync(MissionType.ThirdMine, MissionStatus.Completed);
+            await SeedChainAsync(MissionType.NameMine, MissionStatus.Completed);
             await GiveOresAsync(OreType.Quartz, 500);
             await Mines.SetProductionAsync(7, 1, "Sapphire"); // antes de a Primeira Gema existir
 
-            var res = await Missions.ClaimAsync(7, "ThirdMine");
+            var res = await Missions.ClaimAsync(7, "NameMine");
 
             Assert.AreEqual(MissionStatus.Completed, res.Missions.Single(m => m.Type == MissionType.FirstGem).Status);
         }

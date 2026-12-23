@@ -20,7 +20,7 @@ namespace Shards.Service
 
         /// <summary>
         /// Ataca um depósito com gemas lapidadas (consumidas). O depósito contra-ataca; o que as gemas defensoras não absorvem tira
-        /// energia de exploração. A defesa derrubada fica assim e o depósito passa a Open. Com Preview, só calcula (nada é gravado).
+        /// energia de exploração. O depósito passa a Open; a defesa derrubada regenera aos poucos (Deposits.Regen). Com Preview, só calcula (nada é gravado).
         /// </summary>
         Task<AttackDepositRes> AttackAsync(int uid, int depositId, AttackDepositReq? req);
 
@@ -103,12 +103,13 @@ namespace Shards.Service
 
                 if (rules.EffectiveStatus(deposit) == DepositStatus.Expired) throw new ShardsException(ShardsErrorCode.DepositExpired);
                 if (deposit.Status == DepositStatus.Depleted) throw new ShardsException(ShardsErrorCode.DepositDepleted);
-                if (deposit.DefenseCurrent <= 0) throw new ShardsException(ShardsErrorCode.DepositDefenseBroken);
+                if (rules.CurrentDefense(deposit) <= 0) throw new ShardsException(ShardsErrorCode.DepositDefenseBroken);
 
                 DepositTierOptions tier = rules.TierOf(deposit)
                     ?? throw new InvalidOperationException($"Faixa do minério {deposit.Ore} não configurada.");
 
-                AttackOutcome outcome = DepositCombat.Resolve(rules, deposit, tier, attackers, defenders);
+                int gemAttackLevel = await ShardsQueries.GetSkillLevelAsync(ctx, player.Id, SkillType.GemAttack);
+                AttackOutcome outcome = DepositCombat.Resolve(rules, deposit, tier, attackers, defenders, gemAttackLevel);
                 if (outcome.DamageDealt <= 0)
                     throw new ShardsException(ShardsErrorCode.InvalidAttack, "As gemas atacantes não causam dano a este depósito.");
 
@@ -141,6 +142,8 @@ namespace Shards.Service
                         InventoryItemService.RemoveStage(inventory, used.Ore, used.Stage, used.Quantity);
 
                     deposit.DefenseCurrent = outcome.DefenseAfter;
+                    // a regeneração começa na derrubada; depois dela, cada ataque recomeça a contagem
+                    if (outcome.DefenseAfter == 0 || deposit.DefenseRegenFromUtc is not null) deposit.DefenseRegenFromUtc = now;
                     if (deposit.Status == DepositStatus.Sealed) deposit.Status = DepositStatus.Open;
 
                     // a energia de exploração é debitada como a normal: o resto parcial do relógio é preservado
@@ -202,7 +205,7 @@ namespace Shards.Service
 
                 if (rules.EffectiveStatus(deposit) == DepositStatus.Expired) throw new ShardsException(ShardsErrorCode.DepositExpired);
                 if (deposit.Status == DepositStatus.Depleted || deposit.StockRemaining <= 0) throw new ShardsException(ShardsErrorCode.DepositDepleted);
-                if (deposit.DefenseCurrent > 0) throw new ShardsException(ShardsErrorCode.DepositDefenseActive);
+                if (rules.CurrentDefense(deposit) > 0) throw new ShardsException(ShardsErrorCode.DepositDefenseActive);
 
                 OreDepositOptions oreConfig = rules.DepositOf(deposit.Ore)
                     ?? throw new InvalidOperationException($"O minério {deposit.Ore} não aparece em depósitos.");
@@ -237,9 +240,14 @@ namespace Shards.Service
                 bool depleted = deposit.StockRemaining == 0;
                 if (depleted) deposit.Status = DepositStatus.Depleted;
 
-                // missão Extrator: conta as unidades extraídas
+                // missões: Extrator conta as unidades extraídas; esgotar o estoque conclui Até a Última Pedra
                 List<PlayerMissionDTO> missions = await ShardsQueries.GetMissionsAsync(ctx, player.Id);
                 List<PlayerMissionDTO> changedMissions = MissionTracker.AdvanceChanged(missions, MissionType.Extractor, units, now);
+                if (depleted) changedMissions.AddRange(MissionTracker.AdvanceChanged(missions, MissionType.DepositDepleted, 1, now));
+
+                // diária: os pontos gastos na extração (o contra-ataque não conta)
+                List<DailyMissionDTO> today = await ShardsQueries.GetDailyAsync(ctx, player.Id, rules.DailyDay);
+                List<DailyMissionDTO> changedDaily = DailyTracker.AdvanceChanged(today, DailyMissionType.Explore, cost, now);
 
                 await ctx.SaveChangesAsync();
 
@@ -259,6 +267,7 @@ namespace Shards.Service
                     Player = mapper.ToPlayerRes(player),
                     Deposits = mapper.ToDepositsStateRes(visible, inventory, await ShardsQueries.GetSkillLevelAsync(ctx, player.Id, SkillType.Deposits)),
                     Missions = changedMissions.Select(mapper.ToMissionRes).ToList(),
+                    DailyMissions = changedDaily.Select(mapper.ToDailyMissionRes).ToList(),
                 };
             });
         }

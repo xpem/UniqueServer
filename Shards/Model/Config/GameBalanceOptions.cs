@@ -19,6 +19,14 @@ namespace Shards.Model.Config
 
         public MineSlotsOptions MineSlots { get; set; } = new();
 
+        public GemAttackOptions GemAttack { get; set; } = new();
+
+        /// <summary>Skill que aumenta o teto da energia normal (Energy.MaxEnergy é o teto no nível 0).</summary>
+        public EnergyCapSkillOptions MaxEnergySkill { get; set; } = new() { MaxLevel = 5, PointsPerLevel = 10 };
+
+        /// <summary>Skill que aumenta o teto da energia de exploração (Explore.MaxEnergy é o teto no nível 0).</summary>
+        public EnergyCapSkillOptions MaxExploreEnergySkill { get; set; } = new() { MaxLevel = 6, PointsPerLevel = 6 };
+
         /// <summary>Melhorias do vagonete (níveis 1..N). O nível máximo da skill CartCapacity é o maior nível daqui.</summary>
         public List<CartUpgradeOptions> CartUpgrades { get; set; } = [];
 
@@ -82,8 +90,27 @@ namespace Shards.Model.Config
 
         public DepositRerollOptions Reroll { get; set; } = new();
 
+        /// <summary>A defesa derrubada volta aos poucos enquanto o depósito não se esgota.</summary>
+        public DepositRegenOptions Regen { get; set; } = new();
+
         /// <summary>Faixas de dificuldade por raridade do minério (Tier 1 a N). O nível da skill Deposits libera as faixas.</summary>
         public List<DepositTierOptions> Tiers { get; set; } = [];
+    }
+
+    /// <summary>
+    /// Regeneração da defesa de um depósito já derrubado. A cada StepHours desde a derrubada (ou desde o último ataque depois dela) volta
+    /// PercentPerStep da defesa máxima, até MaxPercent. O primeiro passo só vem depois de StepHours inteiras: é a carência.
+    /// Quem nunca foi derrubado não regenera (o dano parcial fica).
+    /// </summary>
+    public class DepositRegenOptions
+    {
+        public int StepHours { get; set; } = 24;
+
+        /// <summary>Fração da defesa máxima por passo (0,05 = 5%). 0 desliga a regeneração.</summary>
+        public double PercentPerStep { get; set; } = 0.05;
+
+        /// <summary>Teto da regeneração, em fração da defesa máxima (0,2 = 20%).</summary>
+        public double MaxPercent { get; set; } = 0.2;
     }
 
     /// <summary>
@@ -177,6 +204,28 @@ namespace Shards.Model.Config
         public int MaxLevel { get; set; } = 5;
 
         public double ChancePerLevel { get; set; } = 0.15;
+    }
+
+    /// <summary>
+    /// Skill que aumenta só o TETO de uma barra de energia (nunca o ritmo de regeneração): guarda o que se perderia com o jogador fora.
+    /// O teto fica gravado no jogador e é recalculado ao subir a skill; mudar estes números com jogadores em campo pede uma migration de dados.
+    /// </summary>
+    public class EnergyCapSkillOptions
+    {
+        public int MaxLevel { get; set; }
+
+        public int PointsPerLevel { get; set; }
+    }
+
+    /// <summary>
+    /// Skill que fortalece as gemas atacantes nos depósitos: dano = ataque x elemento x (1 + nível x BonusPerLevel).
+    /// Não mexe na defesa das gemas nem na renda das minas.
+    /// </summary>
+    public class GemAttackOptions
+    {
+        public int MaxLevel { get; set; } = 10;
+
+        public double BonusPerLevel { get; set; } = 0.02;
     }
 
     /// <summary>

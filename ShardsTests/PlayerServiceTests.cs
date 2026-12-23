@@ -67,11 +67,13 @@ namespace ShardsTests
         {
             var state = await _service.GetStateAsync(7);
 
-            Assert.AreEqual(5, state.Skills.Count);
+            Assert.AreEqual(8, state.Skills.Count);
             Assert.IsTrue(state.Skills.All(s => s.Level == 0));
             Assert.AreEqual(5, state.Skills.Single(s => s.Type == SkillType.DoubleDrop).MaxLevel);
             Assert.AreEqual(4, state.Skills.Single(s => s.Type == SkillType.MineSlots).MaxLevel);
-            Assert.AreEqual(5, state.Skills.Single(s => s.Type == SkillType.CartCapacity).MaxLevel);
+            Assert.AreEqual(7, state.Skills.Single(s => s.Type == SkillType.CartCapacity).MaxLevel);
+            Assert.AreEqual(10, state.Skills.Single(s => s.Type == SkillType.GemAttack).MaxLevel);
+            Assert.AreEqual(0.02, state.Combat.GemAttackBonusPerLevel, 1e-9);
             Assert.AreEqual(3, state.Skills.Single(s => s.Type == SkillType.Deposits).MaxLevel, "uma raridade de depósito por nível");
         }
 

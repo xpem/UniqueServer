@@ -26,6 +26,15 @@ namespace Shards.Model.Config
             if (options.MineSlots.BaseSlots < 1) errors.Add("MineSlots.BaseSlots deve ser pelo menos 1.");
             if (options.MineSlots.MaxLevel < 0) errors.Add("MineSlots.MaxLevel não pode ser negativo.");
 
+            if (options.GemAttack.MaxLevel < 0) errors.Add("GemAttack.MaxLevel não pode ser negativo.");
+            if (options.GemAttack.BonusPerLevel is < 0 or > 1) errors.Add("GemAttack.BonusPerLevel deve ficar entre 0 e 1.");
+
+            foreach ((string capSkill, EnergyCapSkillOptions cap) in new[] { ("MaxEnergySkill", options.MaxEnergySkill), ("MaxExploreEnergySkill", options.MaxExploreEnergySkill) })
+            {
+                if (cap.MaxLevel < 0) errors.Add($"{capSkill}.MaxLevel não pode ser negativo.");
+                if (cap.PointsPerLevel <= 0) errors.Add($"{capSkill}.PointsPerLevel deve ser maior que 0.");
+            }
+
             ValidateMines(options, errors);
             ValidateProductions(options, errors);
             ValidateCartUpgrades(options, errors);
@@ -187,6 +196,10 @@ namespace Shards.Model.Config
             if (options.Ores.FirstOrDefault(o => o.Ore == deposits.Reroll.Cost.Ore)?.Kind != OreKind.Currency)
                 errors.Add("Deposits.Reroll.Cost deve ser cobrado na moeda (Quartz).");
 
+            if (deposits.Regen.StepHours < 1) errors.Add("Deposits.Regen.StepHours deve ser pelo menos 1.");
+            if (deposits.Regen.PercentPerStep is < 0 or > 1) errors.Add("Deposits.Regen.PercentPerStep deve ficar entre 0 e 1.");
+            if (deposits.Regen.MaxPercent is < 0 or > 1) errors.Add("Deposits.Regen.MaxPercent deve ficar entre 0 e 1.");
+
             if (deposits.Tiers.Count == 0) errors.Add("Deposits.Tiers não pode ser vazio.");
 
             List<DepositTierOptions> tiers = deposits.Tiers.OrderBy(t => t.Tier).ToList();
@@ -243,6 +256,9 @@ namespace Shards.Model.Config
                     SkillType.CartCapacity => options.CartUpgrades.Select(u => u.Level).DefaultIfEmpty(0).Max(),
                     SkillType.MineSlots => options.MineSlots.MaxLevel,
                     SkillType.DoubleDrop => options.DoubleDrop.MaxLevel,
+                    SkillType.GemAttack => options.GemAttack.MaxLevel,
+                    SkillType.MaxEnergy => options.MaxEnergySkill.MaxLevel,
+                    SkillType.MaxExploreEnergy => options.MaxExploreEnergySkill.MaxLevel,
                     _ => null,
                 };
                 if (max is { } limit && requirement.Level > limit) errors.Add($"{at}: o nível passa do máximo da skill ({limit}).");

@@ -21,8 +21,11 @@ python Shards/tools/simulate_economy.py --raw-gem-value 2.5 --explore-minutes-pe
 4. **A estratégia mista é a mais forte.** Gemas só em 2 minas, com a mineração ativa e as outras minas em quartzo: ~2.200 quartzos e ~850 gemas por dia, o que sustenta **~100 pontos de ataque por dia** (≈ 3 facetadas de Rubi, de 32 pontos cada), contra ~33 de quem converte tudo. O jogo premia **equilibrar** quartzo e gema, o que é bom.
 5. **O vagonete é a progressão de quem visita pouco; só o nível 5 sobra.** Para o assíduo o nível 1 já basta; para o **diário** o nível 4 é o último que rende (+130 minérios por dia por mina, retorno em ~38 dias) e o nível 5 rende só +25 por dia (~240 dias de retorno com o custo atual de 6.000), porque o vagonete já passa de um dia de produção (475); para quem visita **a cada 2 dias** todos os níveis rendem (o nível 5 dá +75 por dia, ~80 dias com o custo atual). O nível 5 só serve a quem passa mais de 1 dia fora (tabela 3.6).
 6. **Quem visita pouco produz bem menos, e o gargalo muda.** O jogador "misto" faz ~101 pontos de ataque por dia visitando 4x por dia, **~75 visitando 1x** e **~23 visitando a cada 2 dias** (tabela 2b). Para o diário, a mineração ativa são ~100 minérios por dia (a energia normal só acumula 100), contra ~475 do vagonete de UMA mina: o vagonete pesa muito mais que a energia normal. Na energia de exploração, o teto de **72** (um dia cheio de regeneração, valor atual) deixa o diário aproveitar tudo o que acumula (72 por dia) e o casual 36 por dia; com o teto antigo de 30, o diário extrairia só 30 por dia (tabela 3.6).
-7. **Os pontos de habilidade agora duram até o dia ~29 (diário).** As 5 skills somam **19 pontos** (1 por nível do jogador): o assíduo chega ao nível 19 no dia ~8, o **diário no dia ~29** e quem visita a cada 2 dias no dia ~57 (tabela 3.7). A skill de depósitos e a oficina por nível dão sentido ao nível por mais tempo (antes, as 4 skills acabavam em ~5 dias).
+7. **Os pontos de habilidade agora duram até o dia ~97 (diário).** As 8 skills somam **42 pontos** (1 por nível do jogador): o assíduo chega ao nível 42 no dia ~34, o **diário no dia ~97** e quem visita a cada 2 dias depois do dia 180 (rodar com `--days 180`). O total já foi 19 (dia ~29 no diário) e 31 (dia ~75).
 8. **O início do jogo agora é protegido.** A oficina exige o nível 10 do jogador e a skill de depósitos o nível 14 (e a oficina); o diário libera a oficina no dia ~9 e os depósitos no dia ~16, com a renda de quartzo já montada. O primeiro depósito (faixa mais fácil) custa ~2 facetadas (1.400 quartzos e 30 gemas brutas), cerca de **3 dias de renda do diário** (1 dia do assíduo, 5 do casual): cabe sem travar minas e vagonetes (tabela 3.7).
+9. **Vagonete níveis 6 e 7 (800 por 9.000 e 950 por 13.000) só servem a quem passa mais de 1 dia fora:** +100 e +75 minérios por dia por mina no casual, zero no diário e no assíduo. São também um ralo de quartzo (110 mil nas 5 minas). O simulador compra tudo o que é estrutural antes de lapidar, então a primeira polida do perfil misto aparece bem mais tarde nas tabelas (ou some): é efeito dessa política, não uma trava do jogo. O front mostra em quantas horas cada nível enche.
+10. **`GemAttack` (+2% de dano por nível, até +20%) torna os depósitos mais lucrativos:** no máximo, o prêmio/custo vai de 1,27x a 1,56x sem vantagem e até **2,40x** com vantagem (tabela 3.5; antes o teto era 1,81x). Se ficar generoso demais, baixe `GemAttack.BonusPerLevel` ou `Deposits.PrizePerDefense`.
+11. **`MaxEnergy` (100 a 150) e `MaxExploreEnergy` (72 a 108) só aumentam o teto, não o ritmo.** No diário a energia normal rende até +50 minerações por dia, com +3% a +5% de quartzo e até +50% do XP da mineração (por isso exige o nível 10); o assíduo não ganha nada. A exploração só ajuda quem passa mais de 1 dia fora (36 para 54 pontos por dia no casual). O teto de 108 fica abaixo dos 120 que o contra-ataque da faixa difícil custa sem defesa: acima disso as gemas de defesa perderiam o papel.
 
 ## Depósitos por raridade do minério (revisão da Evolução 13)
 
@@ -62,27 +65,33 @@ Recompensas de missões e diárias (estimativa: cerca de 3.600 quartzos em miss�
 | visitas/dia | nível do vagonete | capacidade | entre visitas | minérios por coleta | minérios por dia (1 mina) |
 |---|---|---|---|---|---|
 | 2 | 0 | 100 | 12 h | 100 | 200 |
-| 2 | 5 | 600 | 12 h | 238 | 475 |
+| 2 | 7 | 950 | 12 h | 238 | 475 |
 | 4 | 0 | 100 | 6 h | 100 | 400 |
 | 4 | 1 | 150 | 6 h | 119 | 475 |
 | 4 | 2 | 220 | 6 h | 119 | 475 |
 | 4 | 3 | 320 | 6 h | 119 | 475 |
 | 4 | 4 | 450 | 6 h | 119 | 475 |
 | 4 | 5 | 600 | 6 h | 119 | 475 |
+| 4 | 6 | 800 | 6 h | 119 | 475 |
+| 4 | 7 | 950 | 6 h | 119 | 475 |
 | 6 | 0 | 100 | 4 h | 79 | 475 |
-| 6 | 5 | 600 | 4 h | 79 | 475 |
+| 6 | 7 | 950 | 4 h | 79 | 475 |
 | 1 | 0 | 100 | 24 h | 100 | 100 |
 | 1 | 1 | 150 | 24 h | 150 | 150 |
 | 1 | 2 | 220 | 24 h | 220 | 220 |
 | 1 | 3 | 320 | 24 h | 320 | 320 |
 | 1 | 4 | 450 | 24 h | 450 | 450 |
 | 1 | 5 | 600 | 24 h | 475 | 475 |
+| 1 | 6 | 800 | 24 h | 475 | 475 |
+| 1 | 7 | 950 | 24 h | 475 | 475 |
 | 0.5 | 0 | 100 | 48 h | 100 | 50 |
 | 0.5 | 1 | 150 | 48 h | 150 | 75 |
 | 0.5 | 2 | 220 | 48 h | 220 | 110 |
 | 0.5 | 3 | 320 | 48 h | 320 | 160 |
 | 0.5 | 4 | 450 | 48 h | 450 | 225 |
 | 0.5 | 5 | 600 | 48 h | 600 | 300 |
+| 0.5 | 6 | 800 | 48 h | 800 | 400 |
+| 0.5 | 7 | 950 | 48 h | 950 | 475 |
 
 Observação: com poucas visitas, o vagonete (não a energia) limita a renda; ampliar o vagonete só rende para quem visita pouco.
 
@@ -96,127 +105,127 @@ Energia: 100 pontos, 16.67 por hora = 400 minerações ativas por dia (se todas 
 
 | dia | nível | minas | vagonetes | produção | quartzo guardado | quartzo/dia (média 7d) | gemas brutas/dia | gemas bruta/polida/facetada |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 6 | 2 | 11 | QQ | 157 | 957 | 0 | 0/0/0 |
-| 3 | 12 | 3 | 222 | QQQ | 310 | 1.470 | 0 | 0/0/0 |
-| 7 | 18 | 4 | 3332 | QQQQ | 1.300 | 2.043 | 0 | 0/0/0 |
-| 14 | 26 | 5 | 44333 | QQQQQ | 1.540 | 2.906 | 0 | 0/0/0 |
-| 30 | 39 | 5 | 55555 | QQQQQ | 5.500 | 3.060 | 0 | 0/0/0 |
-| 60 | 56 | 5 | 55555 | QQQQQ | 97.300 | 3.060 | 0 | 0/0/0 |
-| 90 | 68 | 5 | 55555 | QQQQQ | 189.100 | 3.060 | 0 | 0/0/0 |
+| 1 | 6 | 3 | 100 | QQQ | 239 | 1.039 | 0 | 0/0/0 |
+| 3 | 12 | 4 | 2221 | QQQQ | 407 | 1.736 | 0 | 0/0/0 |
+| 7 | 18 | 5 | 33322 | QQQQQ | 1.680 | 2.269 | 0 | 0/0/0 |
+| 14 | 26 | 5 | 44433 | QQQQQ | 3.920 | 3.034 | 0 | 0/0/0 |
+| 30 | 39 | 5 | 65555 | QQQQQ | 3.880 | 3.060 | 0 | 0/0/0 |
+| 60 | 56 | 5 | 77776 | QQQQQ | 7.680 | 3.060 | 0 | 0/0/0 |
+| 90 | 68 | 5 | 77777 | QQQQQ | 86.480 | 3.060 | 0 | 0/0/0 |
 
-Marcos (dia em que acontece): mina 2: dia 1; vagonete nível 1: dia 1; mina 3: dia 2; vagonete nível 2: dia 2; mina 4: dia 4; vagonete nível 3: dia 5; mina 5: dia 10; vagonete nível 4: dia 12; vagonete nível 5: dia 21
+Marcos (dia em que acontece): mina 2: dia 1; mina 3: dia 1; vagonete nível 1: dia 1; mina 4: dia 2; vagonete nível 2: dia 3; mina 5: dia 4; vagonete nível 3: dia 5; vagonete nível 4: dia 10; vagonete nível 5: dia 18; vagonete nível 6: dia 29; vagonete nível 7: dia 45
 
 ### só quartzo, 2 visitas/dia
 
 | dia | nível | minas | vagonetes | produção | quartzo guardado | quartzo/dia (média 7d) | gemas brutas/dia | gemas bruta/polida/facetada |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 4 | 2 | 10 | QQ | 0 | 500 | 0 | 0/0/0 |
-| 3 | 8 | 3 | 111 | QQQ | 450 | 717 | 0 | 0/0/0 |
-| 7 | 13 | 4 | 2222 | QQQQ | 1.275 | 1.182 | 0 | 0/0/0 |
-| 14 | 18 | 5 | 33333 | QQQQQ | 1.185 | 2.287 | 0 | 0/0/0 |
-| 30 | 27 | 5 | 55544 | QQQQQ | 1.705 | 2.720 | 0 | 0/0/0 |
-| 60 | 39 | 5 | 55555 | QQQQQ | 71.305 | 2.720 | 0 | 0/0/0 |
-| 90 | 48 | 5 | 55555 | QQQQQ | 152.905 | 2.720 | 0 | 0/0/0 |
+| 1 | 4 | 3 | 000 | QQQ | 0 | 500 | 0 | 0/0/0 |
+| 3 | 8 | 4 | 1111 | QQQQ | 50 | 817 | 0 | 0/0/0 |
+| 7 | 13 | 5 | 22222 | QQQQQ | 1.460 | 1.380 | 0 | 0/0/0 |
+| 14 | 20 | 5 | 44333 | QQQQQ | 43 | 2.655 | 0 | 0/0/0 |
+| 30 | 32 | 5 | 55555 | QQQQQ | 1.340 | 2.895 | 0 | 0/0/0 |
+| 60 | 47 | 5 | 77766 | QQQQQ | 4.190 | 2.895 | 0 | 0/0/0 |
+| 90 | 58 | 5 | 77777 | QQQQQ | 65.040 | 2.895 | 0 | 0/0/0 |
 
-Marcos (dia em que acontece): mina 2: dia 1; vagonete nível 1: dia 1; mina 3: dia 3; vagonete nível 2: dia 4; mina 4: dia 6; vagonete nível 3: dia 8; mina 5: dia 13; vagonete nível 4: dia 16; vagonete nível 5: dia 25
+Marcos (dia em que acontece): mina 2: dia 1; mina 3: dia 1; vagonete nível 1: dia 2; mina 4: dia 3; vagonete nível 2: dia 4; mina 5: dia 6; vagonete nível 3: dia 8; vagonete nível 4: dia 13; vagonete nível 5: dia 22; vagonete nível 6: dia 33; vagonete nível 7: dia 50
 
 ### gemas em todas as minas 2+ (ativa na gema), lapida, 4 visitas/dia
 
 | dia | nível | minas | vagonetes | produção | quartzo guardado | quartzo/dia (média 7d) | gemas brutas/dia | gemas bruta/polida/facetada |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 6 | 2 | 11 | QQ | 157 | 957 | 0 | 0/0/0 |
-| 3 | 16 | 3 | 211 | QSQ | 347 | 1.116 | 358 | 1.076/0/0 |
-| 7 | 29 | 3 | 222 | QSR | 1.154 | 993 | 847 | 5.932/0/0 |
-| 14 | 43 | 4 | 3322 | QSRQ | 1.405 | 1.022 | 1.480 | 16.289/0/0 |
-| 30 | 65 | 5 | 33333 | QSREQ | 1.207 | 931 | 1.904 | 44.529/0/0 |
-| 60 | 93 | 5 | 44443 | QSREE | 874 | 731 | 2.329 | 113.662/0/0 |
-| 90 | 114 | 5 | 55444 | QSREE | 5.798 | 731 | 2.329 | 183.538/0/0 |
+| 1 | 6 | 3 | 100 | QSQ | 89 | 1.039 | 0 | 0/0/0 |
+| 3 | 18 | 3 | 111 | QSR | 561 | 837 | 684 | 2.052/0/0 |
+| 7 | 30 | 4 | 2211 | QSRE | 153 | 815 | 1.258 | 8.803/0/0 |
+| 14 | 44 | 5 | 22222 | QSREE | 582 | 804 | 1.950 | 22.452/0/0 |
+| 30 | 65 | 5 | 33333 | QSREE | 2.274 | 731 | 2.329 | 59.720/0/0 |
+| 60 | 93 | 5 | 44443 | QSREE | 4.199 | 731 | 2.329 | 129.595/0/0 |
+| 90 | 115 | 5 | 55544 | QSREE | 3.123 | 731 | 2.329 | 199.471/0/0 |
 
-Marcos (dia em que acontece): mina 2: dia 1; vagonete nível 1: dia 1; mina 3: dia 2; mina 2 em Sapphire: dia 2; vagonete nível 2: dia 3; mina 3 em Ruby: dia 6; mina 4: dia 9; vagonete nível 3: dia 11; mina 4 em Emerald: dia 20; mina 5: dia 27; mina 5 em Emerald: dia 32; vagonete nível 4: dia 39; vagonete nível 5: dia 74
+Marcos (dia em que acontece): mina 2: dia 1; mina 3: dia 1; mina 2 em Sapphire: dia 1; vagonete nível 1: dia 1; mina 3 em Ruby: dia 2; mina 4: dia 4; mina 4 em Emerald: dia 5; vagonete nível 2: dia 6; mina 5: dia 12; mina 5 em Emerald: dia 14; vagonete nível 3: dia 16; vagonete nível 4: dia 34; vagonete nível 5: dia 70
 
 ### mista: gemas só nas minas 2 e 3 (ativa no quartzo), lapida, 4 visitas/dia
 
 | dia | nível | minas | vagonetes | produção | quartzo guardado | quartzo/dia (média 7d) | gemas brutas/dia | gemas bruta/polida/facetada |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 6 | 2 | 11 | QQ | 157 | 957 | 0 | 0/0/0 |
-| 3 | 12 | 3 | 211 | QSQ | 786 | 1.262 | 177 | 531/0/0 |
-| 7 | 18 | 4 | 2222 | QSRQ | 946 | 1.378 | 470 | 3.292/0/0 |
-| 14 | 26 | 5 | 33330 | QSRQQ | 115 | 1.738 | 850 | 9.239/0/0 |
-| 30 | 39 | 5 | 54444 | QSRQQ | 1.363 | 2.210 | 850 | 22.833/0/0 |
-| 60 | 56 | 5 | 55555 | QSRQQ | 1.575 | 2.210 | 850 | 47.416/1/60 |
-| 90 | 68 | 5 | 55555 | QSRQQ | 1.587 | 2.210 | 850 | 71.469/6/154 |
+| 1 | 6 | 3 | 100 | QSQ | 89 | 1.039 | 0 | 0/0/0 |
+| 3 | 12 | 4 | 1111 | QSRQ | 199 | 1.050 | 499 | 1.496/0/0 |
+| 7 | 18 | 5 | 22222 | QSRQQ | 489 | 1.320 | 699 | 4.894/0/0 |
+| 14 | 26 | 5 | 43333 | QSRQQ | 422 | 2.133 | 850 | 10.841/0/0 |
+| 30 | 39 | 5 | 55444 | QSRQQ | 3.788 | 2.210 | 850 | 24.435/0/0 |
+| 60 | 56 | 5 | 66666 | QSRQQ | 7.100 | 2.210 | 850 | 49.923/0/0 |
+| 90 | 68 | 5 | 77777 | QSRQQ | 1.512 | 2.210 | 850 | 74.031/276/0 |
 
-Marcos (dia em que acontece): mina 2: dia 1; vagonete nível 1: dia 1; mina 3: dia 2; mina 2 em Sapphire: dia 2; vagonete nível 2: dia 3; mina 3 em Ruby: dia 5; mina 4: dia 6; vagonete nível 3: dia 8; mina 5: dia 14; vagonete nível 4: dia 18; vagonete nível 5: dia 30; primeira polida: dia 41; primeira facetada: dia 42
+Marcos (dia em que acontece): mina 2: dia 1; mina 3: dia 1; mina 2 em Sapphire: dia 1; vagonete nível 1: dia 1; mina 3 em Ruby: dia 2; mina 4: dia 3; vagonete nível 2: dia 4; mina 5: dia 7; vagonete nível 3: dia 8; vagonete nível 4: dia 14; vagonete nível 5: dia 26; vagonete nível 6: dia 41; vagonete nível 7: dia 63; primeira polida: dia 87
 
 ### mista: gemas só nas minas 2 e 3 (ativa no quartzo), lapida, 2 visitas/dia
 
 | dia | nível | minas | vagonetes | produção | quartzo guardado | quartzo/dia (média 7d) | gemas brutas/dia | gemas bruta/polida/facetada |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 4 | 2 | 10 | QQ | 0 | 500 | 0 | 0/0/0 |
-| 3 | 8 | 3 | 110 | QSQ | 250 | 717 | 0 | 0/0/0 |
-| 7 | 13 | 3 | 222 | QSR | 168 | 853 | 190 | 1.332/0/0 |
-| 14 | 18 | 4 | 3322 | QSRQ | 1.129 | 1.123 | 794 | 6.891/0/0 |
-| 30 | 27 | 5 | 44433 | QSRQQ | 827 | 1.867 | 853 | 20.512/0/0 |
-| 60 | 39 | 5 | 55555 | QSRQQ | 1.531 | 1.867 | 853 | 45.763/6/21 |
-| 90 | 48 | 5 | 55555 | QSRQQ | 1.535 | 1.867 | 853 | 70.159/6/101 |
+| 1 | 4 | 3 | 000 | QQQ | 0 | 500 | 0 | 0/0/0 |
+| 3 | 8 | 3 | 110 | QSR | 50 | 567 | 150 | 450/0/0 |
+| 7 | 13 | 4 | 2211 | QSRQ | 5 | 651 | 366 | 2.565/0/0 |
+| 14 | 20 | 5 | 33222 | QSRQQ | 1.772 | 1.424 | 776 | 7.998/0/0 |
+| 30 | 32 | 5 | 44444 | QSRQQ | 3.010 | 2.042 | 853 | 21.634/0/0 |
+| 60 | 47 | 5 | 66655 | QSRQQ | 7.264 | 2.042 | 853 | 47.230/0/0 |
+| 90 | 58 | 5 | 77766 | QSRQQ | 11.518 | 2.042 | 853 | 72.826/0/0 |
 
-Marcos (dia em que acontece): mina 2: dia 1; vagonete nível 1: dia 1; mina 3: dia 3; mina 2 em Sapphire: dia 3; vagonete nível 2: dia 5; mina 3 em Ruby: dia 7; mina 4: dia 10; vagonete nível 3: dia 12; mina 5: dia 20; vagonete nível 4: dia 25; vagonete nível 5: dia 39; primeira polida: dia 52; primeira facetada: dia 53
+Marcos (dia em que acontece): mina 2: dia 1; mina 3: dia 1; mina 2 em Sapphire: dia 2; mina 3 em Ruby: dia 2; vagonete nível 1: dia 3; mina 4: dia 5; vagonete nível 2: dia 7; mina 5: dia 10; vagonete nível 3: dia 12; vagonete nível 4: dia 19; vagonete nível 5: dia 32; vagonete nível 6: dia 48; vagonete nível 7: dia 72
 
 ### só quartzo, 1 visita/dia
 
 | dia | nível | minas | vagonetes | produção | quartzo guardado | quartzo/dia (média 7d) | gemas brutas/dia | gemas bruta/polida/facetada |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 3 | 2 | 00 | QQ | 0 | 200 | 0 | 0/0/0 |
-| 3 | 5 | 2 | 11 | QQ | 50 | 283 | 0 | 0/0/0 |
-| 7 | 9 | 3 | 211 | QQQ | 200 | 386 | 0 | 0/0/0 |
-| 14 | 13 | 4 | 2222 | QQQQ | 1.275 | 796 | 0 | 0/0/0 |
-| 30 | 19 | 5 | 43333 | QQQQQ | 3.905 | 1.738 | 0 | 0/0/0 |
-| 60 | 27 | 5 | 55555 | QQQQQ | 25.985 | 2.550 | 0 | 0/0/0 |
-| 90 | 34 | 5 | 55555 | QQQQQ | 102.485 | 2.550 | 0 | 0/0/0 |
+| 3 | 5 | 3 | 100 | QQQ | 100 | 300 | 0 | 0/0/0 |
+| 7 | 9 | 4 | 1111 | QQQQ | 750 | 450 | 0 | 0/0/0 |
+| 14 | 13 | 5 | 22222 | QQQQQ | 1.460 | 930 | 0 | 0/0/0 |
+| 30 | 21 | 5 | 44433 | QQQQQ | 4.802 | 2.065 | 0 | 0/0/0 |
+| 60 | 32 | 5 | 66665 | QQQQQ | 6.158 | 2.638 | 0 | 0/0/0 |
+| 90 | 40 | 5 | 77777 | QQQQQ | 11.282 | 2.638 | 0 | 0/0/0 |
 
-Marcos (dia em que acontece): mina 2: dia 1; vagonete nível 1: dia 2; mina 3: dia 5; vagonete nível 2: dia 7; mina 4: dia 12; vagonete nível 3: dia 15; mina 5: dia 24; vagonete nível 4: dia 28; vagonete nível 5: dia 41
+Marcos (dia em que acontece): mina 2: dia 1; mina 3: dia 2; vagonete nível 1: dia 3; mina 4: dia 5; vagonete nível 2: dia 8; mina 5: dia 11; vagonete nível 3: dia 15; vagonete nível 4: dia 23; vagonete nível 5: dia 35; vagonete nível 6: dia 48; vagonete nível 7: dia 67
 
 ### só quartzo, 1 visita a cada 2 dias
 
 | dia | nível | minas | vagonetes | produção | quartzo guardado | quartzo/dia (média 7d) | gemas brutas/dia | gemas bruta/polida/facetada |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 3 | 2 | 00 | QQ | 0 | 200 | 0 | 0/0/0 |
-| 3 | 4 | 2 | 10 | QQ | 0 | 167 | 0 | 0/0/0 |
-| 7 | 6 | 2 | 11 | QQ | 450 | 179 | 0 | 0/0/0 |
-| 14 | 9 | 3 | 211 | QQQ | 200 | 207 | 0 | 0/0/0 |
-| 30 | 13 | 4 | 3222 | QQQQ | 315 | 431 | 0 | 0/0/0 |
-| 60 | 19 | 5 | 43333 | QQQQQ | 3.905 | 798 | 0 | 0/0/0 |
-| 90 | 24 | 5 | 55544 | QQQQQ | 710 | 1.146 | 0 | 0/0/0 |
+| 3 | 4 | 3 | 000 | QQQ | 0 | 167 | 0 | 0/0/0 |
+| 7 | 6 | 3 | 110 | QQQ | 250 | 193 | 0 | 0/0/0 |
+| 14 | 9 | 4 | 1111 | QQQQ | 750 | 257 | 0 | 0/0/0 |
+| 30 | 13 | 5 | 32222 | QQQQQ | 680 | 500 | 0 | 0/0/0 |
+| 60 | 21 | 5 | 44433 | QQQQQ | 4.802 | 940 | 0 | 0/0/0 |
+| 90 | 27 | 5 | 55555 | QQQQQ | 6.020 | 1.355 | 0 | 0/0/0 |
 
-Marcos (dia em que acontece): mina 2: dia 1; vagonete nível 1: dia 3; mina 3: dia 9; vagonete nível 2: dia 13; mina 4: dia 23; vagonete nível 3: dia 29; mina 5: dia 47; vagonete nível 4: dia 55; vagonete nível 5: dia 81
+Marcos (dia em que acontece): mina 2: dia 1; mina 3: dia 3; vagonete nível 1: dia 5; mina 4: dia 9; vagonete nível 2: dia 15; mina 5: dia 21; vagonete nível 3: dia 29; vagonete nível 4: dia 45; vagonete nível 5: dia 69
 
 ### mista: gemas só nas minas 2 e 3 (ativa no quartzo), lapida, 1 visita/dia
 
 | dia | nível | minas | vagonetes | produção | quartzo guardado | quartzo/dia (média 7d) | gemas brutas/dia | gemas bruta/polida/facetada |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 3 | 2 | 00 | QQ | 0 | 200 | 0 | 0/0/0 |
-| 3 | 5 | 2 | 11 | QQ | 50 | 283 | 0 | 0/0/0 |
-| 7 | 9 | 3 | 111 | QSQ | 315 | 359 | 19 | 135/0/0 |
-| 14 | 13 | 3 | 222 | QSR | 168 | 493 | 171 | 1.332/0/0 |
-| 30 | 19 | 4 | 3332 | QSRQ | 1.017 | 750 | 447 | 8.028/0/0 |
-| 60 | 27 | 5 | 44444 | QSRQQ | 1.474 | 1.429 | 810 | 27.531/0/0 |
-| 90 | 34 | 5 | 55555 | QSRQQ | 1.504 | 1.695 | 855 | 52.341/3/28 |
+| 3 | 5 | 3 | 000 | QSQ | 250 | 300 | 0 | 0/0/0 |
+| 7 | 9 | 3 | 111 | QSR | 25 | 282 | 96 | 675/0/0 |
+| 14 | 13 | 4 | 2211 | QSRQ | 5 | 369 | 270 | 2.565/0/0 |
+| 30 | 21 | 5 | 33332 | QSRQQ | 160 | 966 | 473 | 9.315/0/0 |
+| 60 | 32 | 5 | 55544 | QSRQQ | 171 | 1.729 | 820 | 30.992/0/0 |
+| 90 | 40 | 5 | 66665 | QSRQQ | 5.371 | 1.782 | 855 | 56.642/0/0 |
 
-Marcos (dia em que acontece): mina 2: dia 1; vagonete nível 1: dia 2; mina 3: dia 5; mina 2 em Sapphire: dia 6; vagonete nível 2: dia 9; mina 3 em Ruby: dia 14; mina 4: dia 19; vagonete nível 3: dia 24; mina 5: dia 38; vagonete nível 4: dia 45; vagonete nível 5: dia 63; primeira polida: dia 79; primeira facetada: dia 79
+Marcos (dia em que acontece): mina 2: dia 1; mina 3: dia 2; mina 2 em Sapphire: dia 3; mina 3 em Ruby: dia 4; vagonete nível 1: dia 5; mina 4: dia 10; vagonete nível 2: dia 13; mina 5: dia 20; vagonete nível 3: dia 24; vagonete nível 4: dia 36; vagonete nível 5: dia 53; vagonete nível 6: dia 72
 
 ### mista: gemas só nas minas 2 e 3 (ativa no quartzo), lapida, 1 visita a cada 2 dias
 
 | dia | nível | minas | vagonetes | produção | quartzo guardado | quartzo/dia (média 7d) | gemas brutas/dia | gemas bruta/polida/facetada |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 3 | 2 | 00 | QQ | 0 | 200 | 0 | 0/0/0 |
-| 3 | 4 | 2 | 10 | QQ | 0 | 167 | 0 | 0/0/0 |
-| 7 | 6 | 2 | 11 | QQ | 450 | 179 | 0 | 0/0/0 |
-| 14 | 9 | 3 | 111 | QSQ | 315 | 181 | 19 | 135/0/0 |
-| 30 | 13 | 3 | 222 | QSR | 562 | 221 | 113 | 1.728/0/0 |
-| 60 | 19 | 4 | 3332 | QSRQ | 1.017 | 331 | 221 | 8.028/0/0 |
-| 90 | 24 | 5 | 43333 | QSRQQ | 772 | 514 | 247 | 16.668/0/0 |
+| 3 | 4 | 3 | 000 | QQQ | 0 | 167 | 0 | 0/0/0 |
+| 7 | 6 | 3 | 000 | QSR | 160 | 173 | 13 | 90/0/0 |
+| 14 | 9 | 3 | 111 | QSR | 25 | 109 | 84 | 675/0/0 |
+| 30 | 13 | 4 | 2211 | QSRQ | 512 | 205 | 125 | 2.898/0/0 |
+| 60 | 21 | 5 | 33332 | QSRQQ | 160 | 432 | 234 | 9.315/0/0 |
+| 90 | 27 | 5 | 44433 | QSRQQ | 3.361 | 616 | 330 | 18.774/0/0 |
 
-Marcos (dia em que acontece): mina 2: dia 1; vagonete nível 1: dia 3; mina 3: dia 9; mina 2 em Sapphire: dia 11; vagonete nível 2: dia 17; mina 3 em Ruby: dia 27; mina 4: dia 37; vagonete nível 3: dia 47; mina 5: dia 75; vagonete nível 4: dia 89
+Marcos (dia em que acontece): mina 2: dia 1; mina 3: dia 3; mina 2 em Sapphire: dia 5; mina 3 em Ruby: dia 7; vagonete nível 1: dia 9; mina 4: dia 19; vagonete nível 2: dia 25; mina 5: dia 39; vagonete nível 3: dia 47; vagonete nível 4: dia 71
 
 ## 2b. Quanto de ataque o jogador consegue produzir por dia (regime estável)
 
@@ -224,14 +233,14 @@ Marcos (dia em que acontece): mina 2: dia 1; vagonete nível 1: dia 3; mina 3: d
 | estratégia | quartzo/dia | gemas brutas/dia | pontos de ataque/dia | limitado por | dias p/ defesa 200 (neutro) | defesa 400 | defesa 800 |
 |---|---|---|---|---|---|---|---|
 | só quartzo, 4 visitas/dia | 3.060 | 0 | 0 | gemas brutas | - | - | - |
-| só quartzo, 2 visitas/dia | 2.720 | 0 | 0 | gemas brutas | - | - | - |
+| só quartzo, 2 visitas/dia | 2.895 | 0 | 0 | gemas brutas | - | - | - |
 | gemas em todas as minas 2+ (ativa na gema), lapida, 4 visitas/dia | 731 | 2.329 | 33 | quartzo | 6.0 | 12.0 | 23.9 |
 | mista: gemas só nas minas 2 e 3 (ativa no quartzo), lapida, 4 visitas/dia | 2.210 | 850 | 101 | quartzo | 2.0 | 4.0 | 7.9 |
-| mista: gemas só nas minas 2 e 3 (ativa no quartzo), lapida, 2 visitas/dia | 1.867 | 853 | 85 | quartzo | 2.3 | 4.7 | 9.4 |
-| só quartzo, 1 visita/dia | 2.550 | 0 | 0 | gemas brutas | - | - | - |
-| só quartzo, 1 visita a cada 2 dias | 1.146 | 0 | 0 | gemas brutas | - | - | - |
-| mista: gemas só nas minas 2 e 3 (ativa no quartzo), lapida, 1 visita/dia | 1.695 | 855 | 77 | quartzo | 2.6 | 5.2 | 10.3 |
-| mista: gemas só nas minas 2 e 3 (ativa no quartzo), lapida, 1 visita a cada 2 dias | 514 | 247 | 23 | quartzo | 8.5 | 17.0 | 34.1 |
+| mista: gemas só nas minas 2 e 3 (ativa no quartzo), lapida, 2 visitas/dia | 2.042 | 853 | 93 | quartzo | 2.1 | 4.3 | 8.6 |
+| só quartzo, 1 visita/dia | 2.638 | 0 | 0 | gemas brutas | - | - | - |
+| só quartzo, 1 visita a cada 2 dias | 1.355 | 0 | 0 | gemas brutas | - | - | - |
+| mista: gemas só nas minas 2 e 3 (ativa no quartzo), lapida, 1 visita/dia | 1.782 | 855 | 81 | quartzo | 2.5 | 4.9 | 9.8 |
+| mista: gemas só nas minas 2 e 3 (ativa no quartzo), lapida, 1 visita a cada 2 dias | 616 | 330 | 28 | quartzo | 7.1 | 14.2 | 28.4 |
 
 Leitura: o que limita o ataque é o quartzo da lapidação (700 por facetada), não as gemas brutas, que sobram. Por isso o jogador que converte todas as minas em gema fica pobre em quartzo; a estratégia mista rende mais ataque.
 
@@ -263,19 +272,19 @@ Leitura: o "valor mínimo" é quanto cada ametista precisa valer para o depósit
 
 ### 3.3 Contra-ataque: defender com gemas ou tomar o dano na energia?
 
-Custo de 1 gema lapidada (quartzo-equivalente, bruta a 2.5): polida 112, facetada 738. Um ponto de energia de exploração vale ~12 (1 ametista de extração perdida; hipótese).
+Custo de 1 gema lapidada (quartzo-equivalente, bruta a 2.5): polida 38, facetada 738. Um ponto de energia de exploração vale ~12 (1 ametista de extração perdida; hipótese).
 | gema | estágio | defesa | custo da gema | custo por ponto de defesa | energia por ponto de contra-ataque para empatar |
 |---|---|---|---|---|---|
-| Sapphire | polida | 4 | 112 | 28.1 | 2.3 |
+| Sapphire | polida | 4 | 38 | 9.4 | 0.8 |
 | Sapphire | facetada | 32 | 738 | 23.0 | 1.9 |
-| Emerald | polida | 3 | 112 | 37.5 | 3.1 |
+| Emerald | polida | 3 | 38 | 12.5 | 1.0 |
 | Emerald | facetada | 24 | 738 | 30.7 | 2.6 |
-| Ruby | polida | 2 | 112 | 56.2 | 4.7 |
+| Ruby | polida | 2 | 38 | 18.8 | 1.6 |
 | Ruby | facetada | 16 | 738 | 46.1 | 3.8 |
-| Amethyst | polida | 5 | 112 | 22.5 | 1.9 |
+| Amethyst | polida | 5 | 38 | 7.5 | 0.6 |
 | Amethyst | facetada | 40 | 738 | 18.4 | 1.5 |
 
-Leitura: se cada ponto de contra-ataque não absorvido custar menos energia que a coluna da direita, é mais barato tomar o dano que se defender (ninguém usa defesa). Com defesa ~1.5 a 4.7 de energia por ponto, uma conversão de ~3 por ponto deixa as duas opções equivalentes na média.
+Leitura: se cada ponto de contra-ataque não absorvido custar menos energia que a coluna da direita, é mais barato tomar o dano que se defender (ninguém usa defesa). Com defesa ~0.6 a 3.8 de energia por ponto, uma conversão de ~2 por ponto deixa as duas opções equivalentes na média.
 
 ### 3.4 Contra-ataque por raridade: quebrar a defesa inteira de uma vez
 
@@ -294,14 +303,14 @@ Leitura: a faixa mais fácil cabe na barra de exploração (nem precisa de defes
 ### 3.5 Fechamento do ciclo por minério: o prêmio da extração paga a munição?
 
 A defesa vem da raridade do minério; o estoque (em unidades) = defesa x 40 / valor do minério, então o prêmio em quartzo-equivalente é o mesmo por ponto de defesa. Cada ponto de energia de exploração rende as unidades por energia do minério (o prêmio por energia fica parecido). Custo = atacar com facetadas de Rubi (elemento neutro, x1; com vantagem x1.5) mais o contra-ataque (o mais barato entre defender com ametista facetada e tomar o dano na energia, a ~12 q-eq. por ponto). Dias = pontos de energia / (72 por dia, se usar tudo).
-| minério | faixa | defesa | estoque (unid.) | unid. por energia | pontos de energia p/ esgotar | dias (72/dia) | prêmio (q-eq.) | prêmio / custo (neutro) | prêmio / custo (vantagem) | q-eq. por ponto de energia |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Ruby | Light | 50 | 667 | 4 | 167 | 2.3 | 2.001 | 1.27x | 1.27x | 12 |
-| Sapphire | Light | 50 | 1.000 | 6 | 167 | 2.3 | 2.000 | 1.27x | 1.27x | 12 |
-| Emerald | Medium | 100 | 667 | 2 | 334 | 4.6 | 4.002 | 1.21x | 1.56x | 12 |
-| Amethyst | Hard | 200 | 667 | 1 | 667 | 9.3 | 8.004 | 1.36x | 1.81x | 12 |
+| minério | faixa | defesa | estoque (unid.) | unid. por energia | pontos de energia p/ esgotar | dias (72/dia) | prêmio (q-eq.) | prêmio / custo (neutro) | prêmio / custo (vantagem) | neutro, GemAttack máx. | vantagem, GemAttack máx. | q-eq. por ponto de energia |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Ruby | Light | 50 | 667 | 4 | 167 | 2.3 | 2.001 | 1.27x | 1.27x | 1.27x | 2.40x | 12 |
+| Sapphire | Light | 50 | 1.000 | 6 | 167 | 2.3 | 2.000 | 1.27x | 1.27x | 1.27x | 2.40x | 12 |
+| Emerald | Medium | 100 | 667 | 2 | 334 | 4.6 | 4.002 | 1.21x | 1.56x | 1.56x | 2.18x | 12 |
+| Amethyst | Hard | 200 | 667 | 1 | 667 | 9.3 | 8.004 | 1.36x | 1.81x | 1.55x | 2.17x | 12 |
 
-Leitura: o prêmio paga o custo em todas as combinações (de 1.21x a 1.81x). O ajuste é só configuração (`Deposits.PrizePerDefense`, defesas das faixas, `Value` e `UnitsPerEnergy` dos minérios).
+Leitura: o prêmio paga o custo em todas as combinações (de 1.21x a 2.40x). O ajuste é só configuração (`Deposits.PrizePerDefense`, defesas das faixas, `Value` e `UnitsPerEnergy` dos minérios).
 
 ### 3.6 Perfis de visita: vagonete, energia normal e energia de exploração
 
@@ -316,10 +325,12 @@ O jogador gasta **toda** a energia (normal e de exploração) em cada visita. O 
 | 3 | 320 | 2.000 | +0/dia (nenhum) | +100/dia (20 d) | +50/dia (40 d) |
 | 4 | 450 | 5.000 | +0/dia (nenhum) | +130/dia (38 d) | +65/dia (77 d) |
 | 5 | 600 | 6.000 | +0/dia (nenhum) | +25/dia (238 d) | +75/dia (80 d) |
+| 6 | 800 | 9.000 | +0/dia (nenhum) | +0/dia (nenhum) | +100/dia (90 d) |
+| 7 | 950 | 13.000 | +0/dia (nenhum) | +0/dia (nenhum) | +75/dia (173 d) |
 
-Leitura: para o diário o nível 4 é o último que rende (o vagonete já enche em ~24 h); o nível 5 só ajuda quem passa mais de 1 dia fora (o casual). Para o casual todos os níveis rendem, mas o retorno é lento.
+Leitura: para o diário o nível 4 é o último que rende (o vagonete já enche em ~24 h); os níveis 5 a 7 só ajudam quem passa mais de 1 dia fora (o casual). Para o casual todos os níveis rendem, mas o retorno é lento.
 
-**Energia normal (mineração ativa) por perfil** (teto e ritmo da configuração):
+**Energia normal (mineração ativa) por perfil** (teto e ritmo da configuração, sem a skill MaxEnergy):
 
 | perfil | minerações ativas por visita | por dia |
 |---|---|---|
@@ -339,17 +350,20 @@ Leitura: a mineração ativa rende 1 minério por ponto. Para o diário são ~10
 | 72 | assíduo (4x por dia) | 18 | 72 | 2.3 | 2.3 | 4.6 | 9.3 |
 | 72 | diário (1x por dia) | 72 | 72 | 2.3 | 2.3 | 4.6 | 9.3 |
 | 72 | a cada 2 dias | 72 | 36 | 4.6 | 4.6 | 9.3 | 18.5 |
+| 108 | assíduo (4x por dia) | 18 | 72 | 2.3 | 2.3 | 4.6 | 9.3 |
+| 108 | diário (1x por dia) | 72 | 72 | 2.3 | 2.3 | 4.6 | 9.3 |
+| 108 | a cada 2 dias | 108 | 54 | 3.1 | 3.1 | 6.2 | 12.4 |
 | 144 | assíduo (4x por dia) | 18 | 72 | 2.3 | 2.3 | 4.6 | 9.3 |
 | 144 | diário (1x por dia) | 72 | 72 | 2.3 | 2.3 | 4.6 | 9.3 |
 | 144 | a cada 2 dias | 144 | 72 | 2.3 | 2.3 | 4.6 | 9.3 |
 
 **Contra-ataque sem defesa, em barras de exploração** (quebrar a defesa inteira de uma vez, sem gemas defensoras):
 
-| faixa | energia perdida | barras com teto 30 | barras com teto 72 | barras com teto 144 |
-|---|---|---|---|---|
-| 1 Light | 8 | 0.27 | 0.11 | 0.06 |
-| 2 Medium | 30 | 1.00 | 0.42 | 0.21 |
-| 3 Hard | 120 | 4.00 | 1.67 | 0.83 |
+| faixa | energia perdida | barras com teto 30 | barras com teto 72 | barras com teto 108 | barras com teto 144 |
+|---|---|---|---|---|---|
+| 1 Light | 8 | 0.27 | 0.11 | 0.07 | 0.06 |
+| 2 Medium | 30 | 1.00 | 0.42 | 0.28 | 0.21 |
+| 3 Hard | 120 | 4.00 | 1.67 | 1.11 | 0.83 |
 
 Leitura: o teto da barra decide quanto o jogador extrai por visita. Com 30, o diário extrai 30 por dia; com 72 (um dia cheio de regeneração) aproveita tudo o que acumulou. O contra-ataque da faixa leve passa a caber folgado na barra maior.
 
@@ -358,24 +372,27 @@ Leitura: o teto da barra decide quanto o jogador extrai por visita. Com 30, o di
 A oficina e a skill de depósitos exigem um nível mínimo do jogador (`SkillRequirements`), para o jogador montar a renda de quartzo antes de gastar em munição. Perfil "misto" (gemas só nas minas 2 e 3), o que mais se parece com um jogador que lapida.
 | skill e nível | nível do jogador | assíduo (4x por dia) | diário (1x por dia) | a cada 2 dias |
 |---|---|---|---|---|
-| Workshop nível 1 | 10 | dia 3 | dia 9 | dia 17 |
+| Workshop nível 1 | 4 | dia 1 | dia 2 | dia 3 |
+| Workshop nível 2 | 7 | dia 2 | dia 5 | dia 9 |
+| MaxEnergy nível 1 | 10 | dia 3 | dia 9 | dia 17 |
 | Deposits nível 1 (exige Workshop 1) | 14 | dia 4 | dia 16 | dia 31 |
-| Workshop nível 2 | 14 | dia 4 | dia 16 | dia 31 |
-| Deposits nível 2 (exige Workshop 1) | 17 | dia 6 | dia 23 | dia 45 |
-| Deposits nível 3 (exige Workshop 2) | 20 | dia 8 | dia 32 | dia 63 |
+| GemAttack nível 1 (exige Deposits 1) | 14 | dia 4 | dia 16 | dia 31 |
+| MaxExploreEnergy nível 1 (exige Deposits 1) | 14 | dia 4 | dia 16 | dia 31 |
+| Deposits nível 2 (exige Workshop 1) | 17 | dia 6 | dia 22 | dia 43 |
+| Deposits nível 3 (exige Workshop 2) | 20 | dia 8 | dia 28 | dia 55 |
 
-**Pontos de habilidade:** as 5 skills somam 19 pontos (1 por nível do jogador).
+**Pontos de habilidade:** as 8 skills somam 42 pontos (1 por nível do jogador).
 
 | skill e nível | nível do jogador | assíduo (4x por dia) | diário (1x por dia) | a cada 2 dias |
 |---|---|---|---|---|
-| todos os pontos (19) | 19 | dia 8 | dia 29 | dia 57 |
+| todos os pontos (42) | 42 | dia 34 | depois do dia 90 | depois do dia 90 |
 
 **Custo do primeiro depósito** (faixa Light, defesa 50, só facetadas de Rubi, elemento neutro): 2 facetadas = 1.400 quartzos + 30 gemas brutas.
 
 | perfil | libera os depósitos (nível 14) no | renda de quartzo/dia (média 7d) | dias de renda para o 1º depósito |
 |---|---|---|---|
-| assíduo (4x por dia) | dia 4 | 1.317 | 1.1 |
-| diário (1x por dia) | dia 16 | 487 | 2.9 |
-| a cada 2 dias | dia 31 | 277 | 5.0 |
+| assíduo (4x por dia) | dia 4 | 1.147 | 1.2 |
+| diário (1x por dia) | dia 16 | 433 | 3.2 |
+| a cada 2 dias | dia 31 | 278 | 5.0 |
 
 Leitura: o custo do primeiro depósito deve caber em poucos dias da renda do perfil quando ele libera os depósitos, sem competir com minas e vagonetes (que já estão de pé pelo nível exigido).

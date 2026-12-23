@@ -502,3 +502,62 @@ Pedido do dono do projeto antes de o front integrar: as minas finitas estavam **
 - **Simulação:** seções 3.4 (contra-ataque por raridade), 3.5 (fechamento do ciclo por minério: prêmio/custo de 1,21x a 1,81x), 3.6 (perfis) e 3.7 (desbloqueio por nível: o diário libera a oficina no dia ~9 e os depósitos no dia ~16; o 1º depósito custa ~3 dias de renda do diário; os 19 pontos de habilidade duram até o dia ~29).
 - **Testes:** fixtures de depósitos reescritas para o minério vir do depósito; testes novos de sorteio ponderado e por nível, pré-requisitos (`SkillRequirementTests`), `GameWeek` no sábado e a cadeia nova. Atalho de teste `SeedChainAsync`.
 - **Observação:** a migration `AddMineStoredOres` (armazenamento do vagonete) diverge do modelo (`StoredOres` nullable na migration, não nulo no modelo); a `AddDepositOre` deixa isso de fora de propósito.
+
+---
+
+## 21. Evolução 14 — Mais destino para os pontos de habilidade  ✅ pronta (492 testes)
+
+Os 19 pontos acabavam no dia ~29 do diário. Agora são 31 (dia ~75).
+
+- **Vagonete níveis 6 e 7** (só configuração, `CartUpgrades`): 800 por 9.000 e 950 por 13.000 de quartzo, por mina. O nível 7 cobre 48 h de produção; ir além premiaria a ausência. Não muda a renda de quem entra todo dia.
+- **Skill `GemAttack`** (`SkillType` = 6, `Shards:Balance:GemAttack`: `MaxLevel` 10, `BonusPerLevel` 0,02): dano da gema = ataque x elemento x (1 + nível x 2%). Vale na prévia e no ataque real; não muda a defesa das gemas nem o contra-ataque por ponto de dano. O nível 1 exige jogador 14 e `Deposits` 1.
+- **Drop duplo mantido em 5 níveis (75%):** com mais 2 chegaria a 100% e deixaria de ser sorteio.
+- **API:** `state.skills[]` ganhou `GemAttack`; `state.combat` ganhou `gemAttackBonusPerLevel`. Sem migration.
+
+---
+
+## 22. Evolução 15 — Renomear as minas  ✅ pronta (504 testes)
+
+O jogador pode dar um nome a cada mina. É grátis, sem limite de vezes, e não mexe em vagonete, energia nem inventário. Só conclui a missão `NameMine` (seção 25).
+
+- **Regras:** até 20 caracteres (`MineDTO.NameMaxLength`), contados depois de tirar espaços das pontas e repetidos. Quebra de linha e tabulação são recusadas. Nulo ou vazio volta ao padrão "Mina N", texto montado no front. Nomes repetidos são permitidos: o identificador continua sendo o `MineNumber`.
+- **Sem filtro de palavrões**, porque só o dono vê o nome. Rever se as minas ficarem visíveis a outros jogadores.
+- **API:** `POST /Shards/mines/{n}/rename` com `{ "name": string | null }` devolve `{ mine, missions }`. `MineStateRes` ganhou `name`, sempre presente, mesmo nulo. Erro novo: `InvalidMineName` (400).
+- **Migration:** `AddMineName` (coluna opcional `Name` em `Mine`).
+
+---
+
+## 23. Teto das barras de energia por skill  ✅ pronta
+
+- **`MaxEnergy`** (`SkillType` = 7, `Shards:Balance:MaxEnergySkill`): 5 níveis de +10, de 100 para 150. Exige jogador 10, porque a mineração ativa dá XP e a skill não pode vir antes de minas e vagonete.
+- **`MaxExploreEnergy`** (`SkillType` = 8, `MaxExploreEnergySkill`): 6 níveis de +6, de 72 para 108. Exige jogador 14 e `Deposits` 1.
+- **Só o teto muda, nunca o ritmo.** Ao gastar o ponto, a barra é regenerada com o teto antigo e o espaço novo nasce vazio (`GameRules.ApplyEnergyCap`).
+- **O teto fica gravado no jogador** (`Player.MaxEnergy` e `ExploreMaxEnergy`, que já existiam; sem migration). Mudar o teto base ou os pontos por nível com jogadores em campo pede uma migration de dados que some o nível da skill.
+- **API:** `skills[]` ganhou os dois tipos e `pointsPerLevel` (nulo nas demais). O teto vigente continua em `player.maxEnergy` e `player.exploreMaxEnergy`.
+
+---
+
+## 24. A defesa derrubada regenera  ✅ pronta (527 testes)
+
+Antes, um depósito derrubado ficava aberto até o estoque acabar, sem custar mais nenhuma gema.
+
+- **Regra (`Shards:Balance:Deposits:Regen`):** a cada `StepHours` (24) volta `PercentPerStep` (5%) da defesa máxima, até `MaxPercent` (20%). O primeiro passo só vem depois de 24 h inteiras, que são a carência. `PercentPerStep` 0 desliga.
+- **Quando conta:** só depois da primeira derrubada. O dano parcial em depósito nunca derrubado continua valendo. Depois da derrubada, cada ataque recomeça a contagem.
+- **Efeito:** com defesa acima de zero a extração responde `DepositDefenseActive`; o ataque parte da defesa regenerada e gasta só as gemas dela. O depósito continua `Open` e não ocupa outra vaga.
+- **Cálculo na leitura:** `GameRules.CurrentDefense` e `NextDefenseRegen`, sem gravar nada. `DepositDTO.DefenseCurrent` é a defesa do último ataque; **use sempre `CurrentDefense`** para a de agora.
+- **API:** `deposits.items[]` ganhou `nextDefenseRegenAtUtc` e `nextDefenseRegen`; `defenseCurrent`, `canMine` e `canAttack` já vêm com a regeneração.
+- **Migration:** `AddDepositDefenseRegen` (coluna opcional `DefenseRegenFromUtc` em `Deposit`). Os depósitos já derrubados começam a contar na hora em que ela roda. **O dono aplica no banco.**
+- **Custo estimado:** 2 a 3 pontos por dia no leve, 5 no médio e 10 no difícil. Num difícil, que leva cerca de 9 dias para esgotar, soma até ~40% a mais de gemas. A simulação (`simulate_economy.py`) ainda não inclui esse custo.
+
+---
+
+## 25. Missões das funcionalidades novas  ✅ pronta (539 testes)
+
+Pedido em `AncestralShards/docs/PEDIDO-BACKEND-MISSOES-2.md`. As skills novas, a regeneração, o vagonete 6 e o nome das minas não tinham missão.
+
+- **Cadeia:** `NameMine` (24) depois de `ThirdMine`; `MaxEnergyTraining` (25) antes de `OpenDeposits`; e, depois de `Extractor`, `DepositDepleted` (26), `GemAttackTraining` (27), `MaxExploreTraining` (28) e `CartLevel6` (29), que agora fecha a cadeia.
+- **Por que `CartLevel6` é a última:** o nível 6 não rende para quem entra todo dia; no meio da cadeia, travaria as outras.
+- **Jogadores antigos:** `CreateMissingNext` entrega as missões que faltam no próximo `GET /state`, já concluídas se a condição vale. Sem migration.
+- **Diária `Explore` (8):** 20 pontos de exploração em extração. Só entra no sorteio com um depósito extraível e estoque para a meta (`GameRules.CanExtractPoints`), para não travar o baú.
+- **API:** `RenameMineRes` ganhou `missions`; `MineDepositRes` ganhou `dailyMissions`.
+- **Recompensas:** seguem o padrão das outras, mas não passaram pela simulação.

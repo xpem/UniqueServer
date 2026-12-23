@@ -11,10 +11,10 @@ namespace ShardsTests
         [TestMethod]
         public void AppSettings_Table_MatchesThePlan()
         {
-            int[] capacities = [150, 220, 320, 450, 600];
-            int[] costs = [300, 800, 2000, 5000, 6000];
+            int[] capacities = [150, 220, 320, 450, 600, 800, 950];
+            int[] costs = [300, 800, 2000, 5000, 6000, 9000, 13000];
 
-            Assert.AreEqual(5, Balance.CartUpgrades.Count);
+            Assert.AreEqual(7, Balance.CartUpgrades.Count);
             for (int i = 0; i < capacities.Length; i++)
             {
                 var upgrade = Balance.CartUpgrades.Single(u => u.Level == i + 1);
@@ -27,7 +27,7 @@ namespace ShardsTests
         [TestMethod]
         public void SkillMaxLevel_IsTheHighestConfiguredUpgrade()
         {
-            Assert.AreEqual(5, Rules.MaxSkillLevel(SkillType.CartCapacity));
+            Assert.AreEqual(7, Rules.MaxSkillLevel(SkillType.CartCapacity));
 
             Balance.CartUpgrades.Clear();
             Assert.AreEqual(0, Rules.MaxSkillLevel(SkillType.CartCapacity), "sem melhorias configuradas a skill não tem níveis");
@@ -37,8 +37,8 @@ namespace ShardsTests
         public void NextCartUpgrade_FollowsTheCurrentLevel()
         {
             Assert.AreEqual(1, Rules.NextCartUpgrade(0)?.Level);
-            Assert.AreEqual(5, Rules.NextCartUpgrade(4)?.Level);
-            Assert.IsNull(Rules.NextCartUpgrade(5));
+            Assert.AreEqual(7, Rules.NextCartUpgrade(6)?.Level);
+            Assert.IsNull(Rules.NextCartUpgrade(7));
         }
 
         [TestMethod]
@@ -235,16 +235,16 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        public async Task TopLevel_IsSixHundred_ThenCartMaxLevel()
+        public async Task TopLevel_IsNineHundredFifty_ThenCartMaxLevel()
         {
             await SeedPlayerAsync();
-            await SetSkillAsync(SkillType.CartCapacity, 5);
-            await GiveOresAsync(OreType.Quartz, 300 + 800 + 2000 + 5000 + 6000 + 9);
+            await SetSkillAsync(SkillType.CartCapacity, 7);
+            await GiveOresAsync(OreType.Quartz, 300 + 800 + 2000 + 5000 + 6000 + 9000 + 13000 + 9);
 
-            for (int i = 0; i < 5; i++) await Mines.UpgradeCartAsync(7, 1);
+            for (int i = 0; i < 7; i++) await Mines.UpgradeCartAsync(7, 1);
 
-            Assert.AreEqual(600, (await MineRow()).CartCapacity);
-            Assert.AreEqual(5, (await MineRow()).CartLevel);
+            Assert.AreEqual(950, (await MineRow()).CartCapacity);
+            Assert.AreEqual(7, (await MineRow()).CartLevel);
             Assert.AreEqual(9, await InventoryOf(OreType.Quartz));
 
             var ex = await Assert.ThrowsExactlyAsync<ShardsException>(() => Mines.UpgradeCartAsync(7, 1));
@@ -297,8 +297,8 @@ namespace ShardsTests
             await using (var ctx = Db.CreateDbContext())
             {
                 var mine = await ctx.Mine.SingleAsync();
-                mine.CartLevel = 5;
-                mine.CartCapacity = 600;
+                mine.CartLevel = 7;
+                mine.CartCapacity = 950;
                 await ctx.SaveChangesAsync();
             }
 
@@ -306,18 +306,18 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        public async Task SpendingSkillPoints_OnCartCapacity_StopsAtLevelFive()
+        public async Task SpendingSkillPoints_OnCartCapacity_StopsAtLevelSeven()
         {
             await SeedPlayerAsync();
-            await SetSkillAsync(SkillType.CartCapacity, 4);
+            await SetSkillAsync(SkillType.CartCapacity, 6);
             await using (var ctx = Db.CreateDbContext())
             {
                 (await ctx.Player.SingleAsync()).SkillPoints = 2;
                 await ctx.SaveChangesAsync();
             }
 
-            var fifth = await Skills.DistributeAsync(7, "CartCapacity");
-            Assert.AreEqual(5, fifth.Skills.Single(s => s.Type == SkillType.CartCapacity).Level);
+            var seventh = await Skills.DistributeAsync(7, "CartCapacity");
+            Assert.AreEqual(7, seventh.Skills.Single(s => s.Type == SkillType.CartCapacity).Level);
 
             var ex = await Assert.ThrowsExactlyAsync<ShardsException>(() => Skills.DistributeAsync(7, "CartCapacity"));
             Assert.AreEqual(ShardsErrorCode.SkillMaxLevel, ex.Code);

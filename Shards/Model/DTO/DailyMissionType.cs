@@ -14,5 +14,8 @@ namespace Shards.Model.DTO
         Gems = 5,
         Polish = 6,
         Facet = 7,
+
+        /// <summary>Extraia de depósitos: só entra no sorteio com um depósito derrubado e estoque para a meta.</summary>
+        Explore = 8,
     }
 }

@@ -40,6 +40,9 @@ namespace Shards.Model.Rules
             new(MissionType.ThirdMine, "Terceira Mina", "Tenha três minas.", 1,
                 new MissionReward(30, [new OreAmount { Ore = OreType.Quartz, Quantity = 300 }])),
 
+            new(MissionType.NameMine, "Batismo", "Dê um nome a uma de suas minas.", 1,
+                new MissionReward(10, [])),
+
             new(MissionType.FirstGem, "Primeira Gema", "Escolha uma gema para uma de suas minas produzir.", 1,
                 new MissionReward(50, [])),
 
@@ -74,6 +77,10 @@ namespace Shards.Model.Rules
             new(MissionType.FacetBatch, "Mestre Lapidador", "Faceteie 5 gemas na Oficina.", 5,
                 new MissionReward(80, [new OreAmount { Ore = OreType.Quartz, Quantity = 1000 }])),
 
+            // a energia máxima libera antes dos depósitos: preenche a espera até o nível deles
+            new(MissionType.MaxEnergyTraining, "Fôlego Extra", "Gaste um ponto de habilidade em Energia máxima (MaxEnergy). Exige um nível mínimo do jogador.", 1,
+                new MissionReward(40, [new OreAmount { Ore = OreType.Quartz, Quantity = 200 }])),
+
             // --- depósitos (skill Deposits; exige oficina e um nível mínimo do jogador)
             new(MissionType.OpenDeposits, "Abrir os Depósitos", "Gaste um ponto de habilidade em Depósitos (Deposits). Exige a Oficina e um nível mínimo do jogador.", 1,
                 new MissionReward(40, [new OreAmount { Ore = OreType.Quartz, Quantity = 200 }])),
@@ -86,6 +93,19 @@ namespace Shards.Model.Rules
 
             new(MissionType.Extractor, "Extrator", "Extraia 100 unidades de minério de depósitos.", 100,
                 new MissionReward(100, [new OreAmount { Ore = OreType.Quartz, Quantity = 1000 }])),
+
+            new(MissionType.DepositDepleted, "Até a Última Pedra", "Esgote o estoque de um depósito. Se a defesa voltar, ataque de novo.", 1,
+                new MissionReward(120, [new OreAmount { Ore = OreType.Quartz, Quantity = 1500 }])),
+
+            new(MissionType.GemAttackTraining, "Gemas Afiadas", "Gaste um ponto de habilidade em Ataque das gemas (GemAttack).", 1,
+                new MissionReward(50, [new OreAmount { Ore = OreType.Quartz, Quantity = 700 }])),
+
+            new(MissionType.MaxExploreTraining, "Explorador Incansável", "Gaste um ponto de habilidade em Exploração máxima (MaxExploreEnergy).", 1,
+                new MissionReward(50, [new OreAmount { Ore = OreType.Quartz, Quantity = 300 }])),
+
+            // meta longa: não rende para quem entra todo dia, então fica por último para não travar as outras
+            new(MissionType.CartLevel6, "Vagonete de Longo Curso", "Leve o vagonete de uma de suas minas ao nível 6.", 1,
+                new MissionReward(150, [new OreAmount { Ore = OreType.Quartz, Quantity = 2000 }])),
         ];
 
         public static MissionDefinition First => All[0];

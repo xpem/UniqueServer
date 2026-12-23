@@ -33,7 +33,7 @@ namespace Shards.Model.Rules
 
         /// <summary>
         /// Dano: aplica os atacantes na ordem em que vieram e PARA quando a defesa chega a zero, consumindo só as unidades necessárias
-        /// (o excesso da última unidade se perde). Cada unidade causa ataque do estágio x multiplicador (gema contra depósito).
+        /// (o excesso da última unidade se perde). Cada unidade causa ataque do estágio x multiplicador (gema contra depósito) x bônus da skill GemAttack.
         /// Contra-ataque: dano efetivo x CounterRatio da faixa. Absorção: os defensores, na ordem, só até cobrir o contra-ataque;
         /// cada unidade absorve defesa do estágio / multiplicador (depósito contra gema), então a fraqueza elemental absorve menos.
         /// O que não foi absorvido vira energia de exploração (EnergyPerCounterPoint por ponto, arredondado para cima).
@@ -43,10 +43,14 @@ namespace Shards.Model.Rules
             DepositDTO deposit,
             DepositTierOptions tier,
             IReadOnlyList<GemStack> attackers,
-            IReadOnlyList<GemStack> defenders)
+            IReadOnlyList<GemStack> defenders,
+            int gemAttackLevel = 0)
         {
+            double skillMultiplier = rules.GemAttackMultiplier(gemAttackLevel);
+
             // dano
-            double remaining = deposit.DefenseCurrent;
+            int defenseBefore = rules.CurrentDefense(deposit);
+            double remaining = defenseBefore;
             double damage = 0;
             List<GemStack> attackersUsed = [];
 
@@ -54,7 +58,7 @@ namespace Shards.Model.Rules
             {
                 if (remaining <= Epsilon) break;
 
-                double perUnit = rules.AttackOf(stack.Ore, stack.Stage) * rules.ElementMultiplier(rules.ElementOf(stack.Ore), deposit.Element);
+                double perUnit = rules.AttackOf(stack.Ore, stack.Stage) * rules.ElementMultiplier(rules.ElementOf(stack.Ore), deposit.Element) * skillMultiplier;
                 if (perUnit <= 0) continue;
 
                 int units = (int)Math.Min(stack.Quantity, Math.Max(1, Math.Ceiling(remaining / perUnit - Epsilon)));
@@ -65,7 +69,7 @@ namespace Shards.Model.Rules
             }
 
             // o dano total sobe para o inteiro seguinte (favorece o jogador em menos de 1 ponto e evita a defesa "presa" em 1)
-            int dealt = (int)Math.Min(deposit.DefenseCurrent, Math.Ceiling(damage - Epsilon));
+            int dealt = (int)Math.Min(defenseBefore, Math.Ceiling(damage - Epsilon));
             if (dealt < 0) dealt = 0;
 
             // contra-ataque e absorção
@@ -101,9 +105,9 @@ namespace Shards.Model.Rules
             int energy = unabsorbed == 0 ? 0 : (int)Math.Ceiling(unabsorbed * rules.Balance.Combat.EnergyPerCounterPoint - Epsilon);
 
             return new AttackOutcome(
-                DefenseBefore: deposit.DefenseCurrent,
+                DefenseBefore: defenseBefore,
                 DamageDealt: dealt,
-                DefenseAfter: deposit.DefenseCurrent - dealt,
+                DefenseAfter: defenseBefore - dealt,
                 AttackersUsed: attackersUsed,
                 CounterAttack: counter,
                 Absorbed: counter - unabsorbed,

@@ -12,6 +12,11 @@ namespace Shards.Model.DTO
         /// <summary>1 = mina inicial, 2 = segunda mina...</summary>
         public required int MineNumber { get; set; }
 
+        public const int NameMaxLength = 20;
+
+        /// <summary>Nome dado pelo jogador; nulo = sem nome próprio (o cliente mostra "Mina N").</summary>
+        public string? Name { get; set; }
+
         public required DateTime CreatedAt { get; set; }
 
         public int CartCapacity { get; set; } = 100;

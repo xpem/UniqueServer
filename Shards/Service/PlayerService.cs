@@ -59,7 +59,8 @@ namespace Shards.Service
 
                 var facts = new DailyFacts(
                     HasGemMine: mines.Any(m => m.ProductionType != OreType.Quartz),
-                    WorkshopLevel: skills.Where(s => s.SkillType == SkillType.Workshop).Select(s => s.Level).FirstOrDefault());
+                    WorkshopLevel: skills.Where(s => s.SkillType == SkillType.Workshop).Select(s => s.Level).FirstOrDefault(),
+                    HasExtractableDeposit: attacked.Any(d => rules.CanExtractPoints(d, DailyMissionCatalog.Get(DailyMissionType.Explore).Goal)));
 
                 List<DailyMissionDTO> createdDaily = DailyTracker.CreateMissingToday(today, player.Id, day, rules.Balance.Daily.MissionsPerDay, facts, rules.UtcNow);
                 if (createdDaily.Count > 0)

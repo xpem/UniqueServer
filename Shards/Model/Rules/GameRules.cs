@@ -242,6 +242,52 @@ namespace Shards.Model.Rules
         public DepositStatus EffectiveStatus(DepositDTO deposit) =>
             deposit.Status == DepositStatus.Sealed && deposit.WeekStart < GameWeek ? DepositStatus.Expired : deposit.Status;
 
+        /// <summary>Defesa do depósito agora: a gravada mais o que regenerou desde a derrubada (Deposits.Regen). Não grava nada.</summary>
+        public int CurrentDefense(DepositDTO deposit) => DefenseAfterSteps(deposit, RegenSteps(deposit));
+
+        /// <summary>O depósito pode ser extraído agora (aberto e com a defesa em zero) e ainda tem estoque para gastar os pontos de energia informados.</summary>
+        public bool CanExtractPoints(DepositDTO deposit, int points) =>
+            deposit.Status == DepositStatus.Open
+            && CurrentDefense(deposit) == 0
+            && DepositOf(deposit.Ore) is { } ore
+            && deposit.StockRemaining >= points * ore.UnitsPerEnergy;
+
+        /// <summary>Próximo passo da regeneração: quando vem e quantos pontos volta; nulo se a defesa não vai mais subir.</summary>
+        public (DateTime AtUtc, int Amount)? NextDefenseRegen(DepositDTO deposit)
+        {
+            if (deposit.Status != DepositStatus.Open || deposit.DefenseRegenFromUtc is not { } from) return null;
+
+            long steps = RegenSteps(deposit);
+            int current = DefenseAfterSteps(deposit, steps);
+            if (current >= RegenCap(deposit)) return null;
+
+            // numa defesa muito baixa um passo pode arredondar para 0: procura o primeiro que de fato sobe
+            for (long next = steps + 1; ; next++)
+            {
+                int amount = DefenseAfterSteps(deposit, next) - current;
+                if (amount > 0) return (from.AddHours(next * _balance.Deposits.Regen.StepHours), amount);
+                if (_balance.Deposits.Regen.PercentPerStep <= 0) return null;
+            }
+        }
+
+        private long RegenSteps(DepositDTO deposit) =>
+            deposit.DefenseRegenFromUtc is { } from && UtcNow > from
+                ? (long)((UtcNow - from).TotalHours / _balance.Deposits.Regen.StepHours)
+                : 0;
+
+        private int RegenCap(DepositDTO deposit) =>
+            (int)Math.Round(deposit.DefenseMax * _balance.Deposits.Regen.MaxPercent, MidpointRounding.AwayFromZero);
+
+        private int DefenseAfterSteps(DepositDTO deposit, long steps)
+        {
+            if (deposit.Status != DepositStatus.Open || deposit.DefenseRegenFromUtc is null) return deposit.DefenseCurrent;
+
+            double gained = Math.Round(deposit.DefenseMax * _balance.Deposits.Regen.PercentPerStep * steps, MidpointRounding.AwayFromZero);
+
+            // o teto limita só o que regenera: nunca baixa uma defesa que já estava acima dele
+            return Math.Max(deposit.DefenseCurrent, (int)Math.Min(RegenCap(deposit), deposit.DefenseCurrent + gained));
+        }
+
         #endregion
 
         #region Catálogo de minérios e combate
@@ -282,6 +328,9 @@ namespace Shards.Model.Rules
             Model.DTO.SkillType.CartCapacity => _balance.CartUpgrades.Select(u => u.Level).DefaultIfEmpty(0).Max(),
             Model.DTO.SkillType.Workshop => _balance.Workshop.Select(s => s.Level).DefaultIfEmpty(0).Max(),
             Model.DTO.SkillType.Deposits => _balance.Deposits.Tiers.Select(t => t.Tier).DefaultIfEmpty(0).Max(),
+            Model.DTO.SkillType.GemAttack => _balance.GemAttack.MaxLevel,
+            Model.DTO.SkillType.MaxEnergy => _balance.MaxEnergySkill.MaxLevel,
+            Model.DTO.SkillType.MaxExploreEnergy => _balance.MaxExploreEnergySkill.MaxLevel,
             _ => 0,
         };
 
@@ -301,6 +350,40 @@ namespace Shards.Model.Rules
             int level = Math.Clamp(skillLevel, 0, _balance.DoubleDrop.MaxLevel);
             return Math.Min(1.0, level * _balance.DoubleDrop.ChancePerLevel);
         }
+
+        /// <summary>Teto da energia normal com a skill MaxEnergy no nível informado.</summary>
+        public int MaxEnergyFor(int skillLevel) =>
+            _balance.Energy.MaxEnergy + Math.Clamp(skillLevel, 0, _balance.MaxEnergySkill.MaxLevel) * _balance.MaxEnergySkill.PointsPerLevel;
+
+        /// <summary>Teto da energia de exploração com a skill MaxExploreEnergy no nível informado.</summary>
+        public int MaxExploreEnergyFor(int skillLevel) =>
+            _balance.Explore.MaxEnergy + Math.Clamp(skillLevel, 0, _balance.MaxExploreEnergySkill.MaxLevel) * _balance.MaxExploreEnergySkill.PointsPerLevel;
+
+        /// <summary>
+        /// Aplica o efeito imediato de subir uma skill de teto de energia. Regenera antes com o teto ANTIGO: sem isso, o tempo em que a
+        /// barra ficou cheia contaria para o espaço novo. O espaço novo nasce vazio.
+        /// </summary>
+        public void ApplyEnergyCap(PlayerDTO player, SkillType type, int newLevel)
+        {
+            if (type == SkillType.MaxEnergy)
+            {
+                EnergyState energy = RegenerateMainEnergy(player);
+                player.Energy = energy.Energy;
+                player.LastEnergyUpdateUtc = energy.LastUpdateUtc;
+                player.MaxEnergy = MaxEnergyFor(newLevel);
+            }
+            else if (type == SkillType.MaxExploreEnergy)
+            {
+                EnergyState explore = RegenerateExploreEnergy(player);
+                player.ExploreEnergy = explore.Energy;
+                player.LastExploreEnergyUpdateUtc = explore.LastUpdateUtc;
+                player.ExploreMaxEnergy = MaxExploreEnergyFor(newLevel);
+            }
+        }
+
+        /// <summary>Multiplicador do dano das gemas atacantes pela skill GemAttack (nível 0 = 1).</summary>
+        public double GemAttackMultiplier(int skillLevel) =>
+            1 + Math.Clamp(skillLevel, 0, _balance.GemAttack.MaxLevel) * _balance.GemAttack.BonusPerLevel;
 
         public bool RollDoubleDrop(int skillLevel)
         {

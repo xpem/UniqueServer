@@ -61,6 +61,43 @@ namespace ShardsTests
         }
 
         [TestMethod]
+        [DataRow(0, 1.0)]
+        [DataRow(1, 1.02)]
+        [DataRow(10, 1.2)]
+        [DataRow(99, 1.2)]
+        [DataRow(-1, 1.0)]
+        public void GemAttackMultiplier_GrowsPerLevel_AndIsClamped(int level, double expected)
+        {
+            Assert.AreEqual(expected, Rules.GemAttackMultiplier(level), 1e-9);
+        }
+
+        [TestMethod]
+        public void Damage_GemAttackSkill_StacksWithTheElement()
+        {
+            // Safira facetada contra Fogo: 16 x 1,5 = 24; no nível 10, 24 x 1,2 = 28,8 por gema
+            var deposit = Deposit(Element.Fire, 200);
+            var outcome = DepositCombat.Resolve(Rules, deposit, Rules.TierOf(deposit)!, [Stack(OreType.Sapphire, ItemStage.Faceted, 5)], [], 10);
+
+            Assert.AreEqual(144, outcome.DamageDealt);
+        }
+
+        [TestMethod]
+        public void Damage_GemAttackSkill_SavesGems_ButDoesNotChangeAbsorption()
+        {
+            var deposit = Deposit(Element.Fire, 180);
+            GemStack[] attackers = [Stack(OreType.Ruby, ItemStage.Faceted, 10)];
+            GemStack[] defenders = [Stack(OreType.Ruby, ItemStage.Polished, 10)];
+
+            var before = DepositCombat.Resolve(Rules, deposit, Rules.TierOf(deposit)!, attackers, defenders);
+            var after = DepositCombat.Resolve(Rules, deposit, Rules.TierOf(deposit)!, attackers, defenders, 10);
+
+            Assert.AreEqual(6, before.AttackersUsed.Single().Quantity, "ceil(180 / 32)");
+            Assert.AreEqual(5, after.AttackersUsed.Single().Quantity, "ceil(180 / 38,4)");
+            Assert.AreEqual(before.CounterAttack, after.CounterAttack, 1e-9);
+            Assert.AreEqual(before.DefendersUsed.Single().Quantity, after.DefendersUsed.Single().Quantity);
+        }
+
+        [TestMethod]
         public void Damage_StopsAtZero_ConsumingOnlyTheNeededUnits()
         {
             var outcome = Resolve(Deposit(Element.Fire, 100), [Stack(OreType.Ruby, ItemStage.Faceted, 10)]);
@@ -223,6 +260,16 @@ namespace ShardsTests
         }
 
         [TestMethod]
+        public void GemAttack_RejectsBrokenNumbers()
+        {
+            Balance.GemAttack.MaxLevel = -1;
+            Balance.GemAttack.BonusPerLevel = 1.5;
+
+            Assert.IsTrue(Failures.Any(f => f.Contains("GemAttack.MaxLevel")));
+            Assert.IsTrue(Failures.Any(f => f.Contains("GemAttack.BonusPerLevel")));
+        }
+
+        [TestMethod]
         public void EnergyPerCounterPoint_AndMaxAttackStacks_MustBePositive()
         {
             Balance.Combat.EnergyPerCounterPoint = 0;
@@ -338,6 +385,26 @@ namespace ShardsTests
             Assert.AreEqual(1, res.Deposits.OpenCount);
             Assert.AreEqual(Balance.Explore.MaxEnergy - 15, res.Player.ExploreEnergy);
             Assert.AreEqual(6, res.Inventory.Items.Single(i => i.OreType == OreType.Ruby && i.Stage == ItemStage.Faceted).Quantity);
+        }
+
+        [TestMethod]
+        public async Task Attack_UsesTheGemAttackSkill_InThePreviewAndInTheRealAttack()
+        {
+            int id = await SeedDepositAsync();
+            await GiveStagedAsync(OreType.Ruby, ItemStage.Faceted, 10);
+            await using (var ctx = Db.CreateDbContext())
+            {
+                var player = await ctx.Player.SingleAsync(p => p.UserId == 7);
+                ctx.PlayerSkill.Add(new PlayerSkillDTO { PlayerId = player.Id, SkillType = SkillType.GemAttack, Level = 10 });
+                await ctx.SaveChangesAsync();
+            }
+
+            var preview = await Deposits.AttackAsync(7, id, Attack([Req("Ruby", "Faceted", 10)], preview: true));
+            var res = await Deposits.AttackAsync(7, id, Attack([Req("Ruby", "Faceted", 10)]));
+
+            Assert.AreEqual(3, preview.AttackersUsed.Single().Quantity, "ceil(100 / 38,4); sem a skill seriam 4");
+            Assert.AreEqual(3, res.AttackersUsed.Single().Quantity);
+            Assert.AreEqual(7, await StagedAsync(OreType.Ruby, ItemStage.Faceted));
         }
 
         [TestMethod]

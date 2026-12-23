@@ -26,7 +26,11 @@ namespace Shards.Model.DTO
 
         public required int DefenseMax { get; set; }
 
+        /// <summary>Defesa gravada no último ataque. A de agora, com a regeneração, é GameRules.CurrentDefense.</summary>
         public required int DefenseCurrent { get; set; }
+
+        /// <summary>De quando a defesa volta a regenerar: a derrubada ou o último ataque depois dela. Nulo se nunca foi derrubada.</summary>
+        public DateTime? DefenseRegenFromUtc { get; set; }
 
         public required int StockMax { get; set; }
 

@@ -14,5 +14,14 @@ namespace Shards.Model.DTO
 
         /// <summary>Depósitos (minas finitas): cada nível libera os minérios de uma raridade a mais nas ofertas semanais.</summary>
         Deposits = 5,
+
+        /// <summary>Ataque das gemas: cada nível aumenta o dano das gemas atacantes nos depósitos (GemAttack.BonusPerLevel).</summary>
+        GemAttack = 6,
+
+        /// <summary>Teto da energia normal: cada nível soma MaxEnergySkill.PointsPerLevel. Não muda o ritmo de regeneração.</summary>
+        MaxEnergy = 7,
+
+        /// <summary>Teto da energia de exploração: cada nível soma MaxExploreEnergySkill.PointsPerLevel. Não muda o ritmo de regeneração.</summary>
+        MaxExploreEnergy = 8,
     }
 }

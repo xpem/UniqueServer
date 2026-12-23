@@ -49,6 +49,9 @@ namespace Shards.Model.Res
 
         public int MaxLevel { get; set; }
 
+        /// <summary>Pontos que cada nível soma ao teto da barra (skills MaxEnergy e MaxExploreEnergy); nulo nas demais.</summary>
+        public int? PointsPerLevel { get; set; }
+
         /// <summary>O que falta para subir o próximo nível (nível do jogador e outra skill); nulo no nível máximo ou sem pré-requisito.</summary>
         public SkillRequirementRes? NextRequirement { get; set; }
     }
@@ -68,6 +71,9 @@ namespace Shards.Model.Res
     public record MineStateRes
     {
         public int MineNumber { get; set; }
+
+        /// <summary>Nome dado pelo jogador; nulo = sem nome próprio. Vem sempre na resposta, mesmo nulo.</summary>
+        public string? Name { get; set; }
 
         /// <summary>Minério em que a mina se especializa (Quartz por padrão).</summary>
         public OreType Production { get; set; }
@@ -263,6 +269,9 @@ namespace Shards.Model.Res
 
         /// <summary>Energia de exploração perdida por ponto de contra-ataque que as gemas de defesa não absorvem.</summary>
         public double EnergyPerCounterPoint { get; set; }
+
+        /// <summary>Aumento do dano das gemas atacantes por nível da skill GemAttack (0,02 = +2% por nível).</summary>
+        public double GemAttackBonusPerLevel { get; set; }
     }
 
     /// <summary>Resposta de GET /shards/state: o estado completo do jogador.</summary>
