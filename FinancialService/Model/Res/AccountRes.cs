@@ -10,6 +10,8 @@ namespace FinancialService.Model.Res
 
         public AccountType Type { get; set; }
 
+        public string? BankName { get; set; }
+
         public decimal CurrentBalance { get; set; }
 
         public bool IncludeInGeneralBalance { get; set; }
