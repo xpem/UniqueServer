@@ -49,20 +49,25 @@ namespace Shards.Model.Rules
             new(MissionType.NameMine, "Batismo", "Dê um nome a uma de suas minas.", 1,
                 new MissionReward(10, [])),
 
-            new(MissionType.FirstGem, "Primeira Gema", "Escolha uma gema para uma de suas minas produzir.", 1,
-                new MissionReward(50, [])),
+            // o vagonete vem antes de cada mina de gema: quem troca minas cedo demais fica sem quartzo para crescer.
+            // As missões que pedem gema devolvem ao menos o custo da troca de produção
+            new(MissionType.CartLevel2, "Vagonete Espaçoso", "Leve o vagonete de uma de suas minas ao nível 2.", 1,
+                new MissionReward(40, [new OreAmount { Ore = OreType.Quartz, Quantity = 200 }])),
 
-            new(MissionType.Diversification, "Diversificação", "Tenha duas minas produzindo gemas diferentes.", 1,
-                new MissionReward(30, [new OreAmount { Ore = OreType.Quartz, Quantity = 300 }])),
+            new(MissionType.FirstGem, "Primeira Gema", "Escolha uma gema para uma de suas minas produzir.", 1,
+                new MissionReward(50, [new OreAmount { Ore = OreType.Quartz, Quantity = 150 }])),
 
             new(MissionType.CartLevel3, "Vagonete Reforçado", "Leve o vagonete de uma de suas minas ao nível 3.", 1,
                 new MissionReward(60, [new OreAmount { Ore = OreType.Quartz, Quantity = 400 }])),
+
+            new(MissionType.Diversification, "Diversificação", "Tenha duas minas produzindo gemas diferentes.", 1,
+                new MissionReward(30, [new OreAmount { Ore = OreType.Quartz, Quantity = 600 }])),
 
             new(MissionType.DoubleLuck, "Dupla Sorte", "Leve a habilidade DoubleDrop ao nível 3.", 1,
                 new MissionReward(30, [])),
 
             new(MissionType.Collector, "Colecionador", "Obtenha as três gemas iniciais: Rubi, Safira e Esmeralda (em qualquer estágio).", 1,
-                new MissionReward(20, [new OreAmount { Ore = OreType.Quartz, Quantity = 200 }])),
+                new MissionReward(20, [new OreAmount { Ore = OreType.Quartz, Quantity = 1000 }])),
 
             // --- oficina (exige um nível mínimo do jogador): só depois de a renda estar de pé
             new(MissionType.OpenWorkshop, "Abrir a Oficina", "Gaste um ponto de habilidade em Oficina (Workshop). Exige um nível mínimo do jogador.", 1,

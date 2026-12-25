@@ -351,7 +351,10 @@ namespace ShardsTests
             Assert.AreEqual(MissionType.CartTraining, MissionCatalog.Next(MissionType.OperationalExpansion)?.Type, "depois da mina 2, o vagonete");
             Assert.AreEqual(MissionType.CartUpgrade, MissionCatalog.Next(MissionType.CartTraining)?.Type);
             Assert.AreEqual(MissionType.DoubleDropTraining, MissionCatalog.Next(MissionType.CartUpgrade)?.Type, "e o drop duplo");
-            Assert.AreEqual(MissionType.FirstGem, MissionCatalog.Next(MissionType.NameMine)?.Type);
+            Assert.AreEqual(MissionType.CartLevel2, MissionCatalog.Next(MissionType.NameMine)?.Type, "o vagonete antes da primeira gema");
+            Assert.AreEqual(MissionType.FirstGem, MissionCatalog.Next(MissionType.CartLevel2)?.Type);
+            Assert.AreEqual(MissionType.CartLevel3, MissionCatalog.Next(MissionType.FirstGem)?.Type, "e antes da segunda");
+            Assert.AreEqual(MissionType.Diversification, MissionCatalog.Next(MissionType.CartLevel3)?.Type);
             Assert.AreEqual(MissionType.OpenWorkshop, MissionCatalog.Next(MissionType.Collector)?.Type, "a oficina só depois da renda de pé");
             Assert.AreEqual(MissionType.FirstAttack, MissionCatalog.Next(MissionType.OpenDeposits)?.Type);
             Assert.AreEqual(MissionType.Extractor, MissionCatalog.Next(MissionType.VaultOpened)?.Type);
@@ -367,8 +370,8 @@ namespace ShardsTests
             MissionType[] expected =
             [
                 MissionType.FirstPickaxe, MissionType.Specialization, MissionType.OperationalExpansion, MissionType.CartTraining,
-                MissionType.CartUpgrade, MissionType.DoubleDropTraining, MissionType.FullCart, MissionType.ThirdMine, MissionType.NameMine, MissionType.FirstGem,
-                MissionType.Diversification, MissionType.CartLevel3, MissionType.DoubleLuck, MissionType.Collector,
+                MissionType.CartUpgrade, MissionType.DoubleDropTraining, MissionType.FullCart, MissionType.ThirdMine, MissionType.NameMine, MissionType.CartLevel2,
+                MissionType.FirstGem, MissionType.CartLevel3, MissionType.Diversification, MissionType.DoubleLuck, MissionType.Collector,
                 MissionType.OpenWorkshop, MissionType.FirstPolish, MissionType.PolishBatch, MissionType.FirstFacet, MissionType.FullSet, MissionType.FacetBatch,
                 MissionType.MaxEnergyTraining, MissionType.AlchemyTraining, MissionType.FirstBrew, MissionType.FirstPotion, MissionType.OpenDeposits, MissionType.FirstAttack, MissionType.VaultOpened, MissionType.Extractor,
                 MissionType.DepositDepleted, MissionType.GemAttackTraining, MissionType.MaxExploreTraining, MissionType.AncestralBrew, MissionType.CartLevel6,
@@ -411,6 +414,12 @@ namespace ShardsTests
             var m4 = MissionCatalog.Get(MissionType.FirstGem);
             Assert.AreEqual(1, m4.Goal);
             Assert.AreEqual(50, m4.Reward.Xp);
+
+            int Quartz(MissionType type) => MissionCatalog.Get(type).Reward.Ores.Single(o => o.Ore == OreType.Quartz).Quantity;
+            Assert.AreEqual(200, Quartz(MissionType.CartLevel2));
+            Assert.AreEqual(150, Quartz(MissionType.FirstGem));
+            Assert.AreEqual(600, Quartz(MissionType.Diversification));
+            Assert.AreEqual(1000, Quartz(MissionType.Collector));
         }
     }
 }

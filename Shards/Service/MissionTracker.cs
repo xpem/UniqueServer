@@ -120,6 +120,7 @@ namespace Shards.Service
                 MissionType.ThirdMine => mines.Count >= 3,
                 MissionType.DoubleLuck => SkillLevel(SkillType.DoubleDrop) >= 3,
                 MissionType.DoubleDropTraining => SkillLevel(SkillType.DoubleDrop) >= 1,
+                MissionType.CartLevel2 => mines.Any(m => m.CartLevel >= 2),
                 MissionType.CartLevel3 => mines.Any(m => m.CartLevel >= 3),
                 MissionType.OpenDeposits => SkillLevel(SkillType.Deposits) >= 1,
                 MissionType.FirstAttack => deposits.Any(d => d.Status != DepositStatus.Sealed || d.DefenseCurrent < d.DefenseMax),

@@ -333,19 +333,19 @@ namespace ShardsTests
 
             Assert.AreEqual(50, res.Rewards.Xp);
             Assert.AreEqual(xpBefore + 50, res.Player.Experience);
-            Assert.AreEqual(2, res.Missions.Count, "a Primeira Gema resgatada e a próxima da cadeia (Diversificação)");
-            Assert.AreEqual(MissionType.Diversification, (await Players.GetStateAsync(7)).Missions.Single().Type);
+            Assert.AreEqual(2, res.Missions.Count, "a Primeira Gema resgatada e a próxima da cadeia (Vagonete Reforçado)");
+            Assert.AreEqual(MissionType.CartLevel3, (await Players.GetStateAsync(7)).Missions.Single().Type);
         }
 
         [TestMethod]
         public async Task FirstGem_StartsCompleted_WhenAMineAlreadyProducesAGem()
         {
             await SeedPlayerAsync();
-            await SeedChainAsync(MissionType.NameMine, MissionStatus.Completed);
+            await SeedChainAsync(MissionType.CartLevel2, MissionStatus.Completed);
             await GiveOresAsync(OreType.Quartz, 500);
             await Mines.SetProductionAsync(7, 1, "Sapphire"); // antes de a Primeira Gema existir
 
-            var res = await Missions.ClaimAsync(7, "NameMine");
+            var res = await Missions.ClaimAsync(7, "CartLevel2");
 
             Assert.AreEqual(MissionStatus.Completed, res.Missions.Single(m => m.Type == MissionType.FirstGem).Status);
         }
