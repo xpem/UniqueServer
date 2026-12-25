@@ -1,16 +1,12 @@
 ﻿using Anthropic;
-using BookshelfRepo;
-using BookshelfServices;
-using BookshelfServices.Service;
+using Bookshelf.Repo;
+using Bookshelf.Service;
 using ClaudeService;
-using FinancialService.Repo;
-using FinancialService.Service;
-using InventoryBLL;
-using InventoryBLL.Interfaces;
-using InventoryRepo;
-using InventoryRepos;
-using InventoryRepos.Interfaces;
-using InventoryServices.Service;
+using Financial.Repo;
+using Financial.Service;
+using Inventory.Service;
+using Inventory.Repo;
+using Inventory.Repo.Interfaces;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -19,8 +15,8 @@ using Shards.Model.Rules;
 using Shards.Repo;
 using Shards.Service;
 using System.Threading.RateLimiting;
-using UserManagementService.Repo;
-using UserManagementService.Service;
+using UserManagement.Repo;
+using UserManagement.Service;
 
 namespace UniqueServer
 {
@@ -122,6 +118,13 @@ namespace UniqueServer
             services.AddScoped(provider => new InventoryDataRemover(
                 provider.GetRequiredService<IInventoryDataRepo>(),
                 Path.Combine(provider.GetRequiredService<IHostEnvironment>().ContentRootPath, "StaticFiles", "ItemsImages")));
+
+            // um por módulo, chamados nesta ordem pelo UserDataRemover na exclusão da conta
+            services.AddScoped<BaseModels.IUserDataEraser, BookshelfUserDataEraser>();
+            services.AddScoped<BaseModels.IUserDataEraser, FinancialUserDataEraser>();
+            services.AddScoped<BaseModels.IUserDataEraser, InventoryUserDataEraser>();
+            services.AddScoped<BaseModels.IUserDataEraser, ShardsUserDataEraser>();
+
             services.AddScoped<IDataDeletionRequestRepo, DataDeletionRequestRepo>();
             services.AddScoped<IDataDeletionRequestService, DataDeletionRequestService>();
             services.AddScoped<IUserSessionService, UserSessionService>(); // usa o TimeProvider registrado em "shards"

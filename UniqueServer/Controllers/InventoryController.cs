@@ -1,8 +1,7 @@
 ﻿using BaseModels;
-using InventoryBLL.Interfaces;
-using InventoryModels.Req;
-using InventoryModels.Res.Item;
-using InventoryServices.Service;
+using Inventory.Service;
+using Inventory.Model.Req;
+using Inventory.Model.Res.Item;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;

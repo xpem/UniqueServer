@@ -13,21 +13,21 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Inventory", "Inventory", "{
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BaseModels", "BaseModels\BaseModels.csproj", "{277B8036-919B-4FDA-8169-2AABC879FDB7}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "UserManagementService", "UserService\UserManagementService.csproj", "{A5804468-29B7-47ED-8E67-67AC6A773E0F}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "UserManagement", "UserManagement\UserManagement.csproj", "{A5804468-29B7-47ED-8E67-67AC6A773E0F}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BookshelfServices", "BookshelfService\BookshelfServices.csproj", "{3A05CB89-93C6-43E4-8ED0-20691F6BA196}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Bookshelf", "Bookshelf\Bookshelf.csproj", "{3A05CB89-93C6-43E4-8ED0-20691F6BA196}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BookshelfBLLTests", "BookshelfServiceTests\BookshelfBLLTests.csproj", "{46457F81-21BA-4454-90A1-1EBE71364C6F}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BookshelfTests", "BookshelfTests\BookshelfTests.csproj", "{46457F81-21BA-4454-90A1-1EBE71364C6F}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "UserManagementServiceTests", "UserManagementServiceTests\UserManagementServiceTests.csproj", "{54CEB18A-5A0C-4BF7-A311-8994700CC433}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "UserManagementTests", "UserManagementTests\UserManagementTests.csproj", "{54CEB18A-5A0C-4BF7-A311-8994700CC433}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InventoryServicesTests", "InventoryServiceTests\InventoryServicesTests.csproj", "{FBCE7724-7D91-443C-9A5F-2D97201077ED}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InventoryTests", "InventoryTests\InventoryTests.csproj", "{FBCE7724-7D91-443C-9A5F-2D97201077ED}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InventoryServices", "InventoryService\InventoryServices.csproj", "{8C955202-6EC0-AB51-79E5-0D4917CEA916}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Inventory", "Inventory\Inventory.csproj", "{8C955202-6EC0-AB51-79E5-0D4917CEA916}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Financial", "Financial", "{4CA2CDC6-E4A8-45E6-A851-52C912EC2248}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinancialService", "FinancialService\FinancialService.csproj", "{8A33FF01-8CFF-4C7D-812A-750567ADC91B}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Financial", "Financial\Financial.csproj", "{8A33FF01-8CFF-4C7D-812A-750567ADC91B}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Shards", "Shards", "{9CD54D0E-7676-62D9-49C5-5F92ACEC2E9C}"
 EndProject
@@ -37,7 +37,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ShardsTests", "ShardsTests\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClaudeService", "ClaudeService\ClaudeService.csproj", "{5938749A-B438-4D48-ACD8-023D9022A539}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinancialServiceTests", "FinancialServiceTests\FinancialServiceTests.csproj", "{8C02BEC5-53C0-49D5-BCB2-1453909A7FFB}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FinancialTests", "FinancialTests\FinancialTests.csproj", "{8C02BEC5-53C0-49D5-BCB2-1453909A7FFB}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

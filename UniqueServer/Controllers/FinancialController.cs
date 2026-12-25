@@ -1,7 +1,7 @@
-﻿using FinancialService.Model.DTO;
-using FinancialService.Model.Req;
-using FinancialService.Model.Res;
-using FinancialService.Service;
+﻿using Financial.Model.DTO;
+using Financial.Model.Req;
+using Financial.Model.Res;
+using Financial.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

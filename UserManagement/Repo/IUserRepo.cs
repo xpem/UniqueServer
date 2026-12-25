@@ -1,0 +1,17 @@
+﻿using UserManagement.Model;
+
+namespace UserManagement.Repo
+{
+    public interface IUserRepo
+    {
+        Task<int> CreateAsync(User user);
+
+        Task<int> UpdateAsync(User user);
+
+        Task<User?> GetByEmailAsync(string email);
+
+        Task<User?> GetByIdAsync(int uid);
+
+        Task DeleteAsync(int uid);
+    }
+}

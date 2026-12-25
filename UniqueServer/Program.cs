@@ -1,4 +1,4 @@
-using InventoryRepos;
+using Inventory.Repo;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;

@@ -60,10 +60,10 @@ A modular monolith: one host project exposes the HTTP API, and each domain lives
 ```mermaid
 flowchart LR
     clients[Web and mobile clients] --> host["UniqueServer (host)<br/>controllers, auth, rate limiting, OpenAPI"]
-    host --> users[UserService]
-    host --> books[BookshelfService]
-    host --> inventory[InventoryService]
-    host --> finance[FinancialService]
+    host --> users[UserManagement]
+    host --> books[Bookshelf]
+    host --> inventory[Inventory]
+    host --> finance[Financial]
     host --> shards[Shards]
     inventory --> claude[ClaudeService]
     claude --> anthropic[(Anthropic API)]
@@ -75,8 +75,8 @@ flowchart LR
 ```
 
 - Controllers stay thin; business rules live in the services, with data access behind repositories in most modules.
-- `Shards` has no reference to the other modules and links to users only by id, so it could be moved to its own service.
-- `BaseModels` holds types shared between modules.
+- Modules do not reference each other. `Shards` links to users only by id, so it could be moved to its own service.
+- `BaseModels` holds types shared between modules, such as `IUserDataEraser`: each module implements it to delete its own data, and account deletion runs all of them.
 
 ### Related repositories
 
@@ -118,9 +118,9 @@ flowchart LR
 | Project | Tests | Focus |
 |---|---|---|
 | `ShardsTests` | 482 | Game rules and services, with a controllable clock and fixed randomness |
-| `InventoryServiceTests` | 61 | Items, categories, thumbnails, photo identification (no real API calls) |
-| `UserManagementServiceTests` | 17 | Sign-in, sessions (on SQLite), encryption and JWT |
-| `BookshelfServiceTests` | 9 | Books and history |
+| `InventoryTests` | 61 | Items, categories, thumbnails, photo identification (no real API calls) |
+| `UserManagementTests` | 17 | Sign-in, sessions (on SQLite), encryption and JWT |
+| `BookshelfTests` | 9 | Books and history |
 
 Known gaps: the finance module has no tests yet, and PostgreSQL-specific behavior such as `xmin` conflicts is not covered by the in-memory providers.
 
@@ -207,10 +207,10 @@ Do this **before** the first run. In PowerShell (on bash, use `export ASPNETCORE
 
 ```powershell
 $env:ASPNETCORE_ENVIRONMENT = "Development"
-dotnet ef database update --project UserService --startup-project UniqueServer --context UserManagementDbCtx
-dotnet ef database update --project BookshelfService --startup-project UniqueServer --context BookshelfDbCtx
-dotnet ef database update --project InventoryService --startup-project UniqueServer --context InventoryDbCtx
-dotnet ef database update --project FinancialService --startup-project UniqueServer --context FinancialDbctx
+dotnet ef database update --project UserManagement --startup-project UniqueServer --context UserManagementDbCtx
+dotnet ef database update --project Bookshelf --startup-project UniqueServer --context BookshelfDbCtx
+dotnet ef database update --project Inventory --startup-project UniqueServer --context InventoryDbCtx
+dotnet ef database update --project Financial --startup-project UniqueServer --context FinancialDbctx
 dotnet ef database update --project Shards --startup-project UniqueServer --context ShardsDbctx
 ```
 
