@@ -22,6 +22,47 @@ namespace Shards.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Shards.Model.DTO.CollectionCardDTO", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ClaimedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ObtainedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("OreType")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("SeenAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Stage")
+                        .HasColumnType("integer");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlayerId", "OreType", "Stage")
+                        .IsUnique()
+                        .HasDatabaseName("IX_CollectionCard_PlayerId_OreType_Stage");
+
+                    b.ToTable("CollectionCard");
+                });
+
             modelBuilder.Entity("Shards.Model.DTO.DailyMissionDTO", b =>
                 {
                     b.Property<int>("Id")
@@ -399,6 +440,15 @@ namespace Shards.Migrations
                         .HasDatabaseName("IX_Potion_PlayerId_PotionType");
 
                     b.ToTable("Potion");
+                });
+
+            modelBuilder.Entity("Shards.Model.DTO.CollectionCardDTO", b =>
+                {
+                    b.HasOne("Shards.Model.DTO.PlayerDTO", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Shards.Model.DTO.DailyMissionDTO", b =>

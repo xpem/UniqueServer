@@ -13,7 +13,7 @@ namespace UniqueServer.Controllers
     [ApiController]
     [Authorize]
     [EnableRateLimiting(ShardsRateLimit.PolicyName)]
-    public class ShardsController(IPlayerService playerService, IMineService mineService, IPlayerSkillService playerSkillService, IPlayerMissionService playerMissionService, IInventoryService inventoryService, IWorkshopService workshopService, IPotionService potionService, IDailyService dailyService, IDepositService depositService) : BaseController
+    public class ShardsController(IPlayerService playerService, IMineService mineService, IPlayerSkillService playerSkillService, IPlayerMissionService playerMissionService, IInventoryService inventoryService, IWorkshopService workshopService, IPotionService potionService, IDailyService dailyService, IDepositService depositService, ICollectionService collectionService) : BaseController
     {
         /// <summary>
         /// Troca uma oferta de depósito intocada da semana por outra no mesmo slot. A primeira troca da semana é grátis;
@@ -86,6 +86,20 @@ namespace UniqueServer.Controllers
         [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
         public Task<IActionResult> UsePotion(string type) => RunAsync(() => potionService.UseAsync(Uid, type));
+
+        /// <summary>Marca a carta de um minério (ex.: Ruby) como vista: os acabamentos já obtidos deixam de ser novidade.</summary>
+        [HttpPost("collection/{oreType}/seen")]
+        [ProducesResponseType<List<CollectionCardRes>>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> MarkCardSeen(string oreType) => RunAsync(() => collectionService.MarkSeenAsync(Uid, oreType));
+
+        /// <summary>Resgata a recompensa de um acabamento obtido (ex.: Ruby, Polished). Uma vez só por acabamento.</summary>
+        [HttpPost("collection/{oreType}/{stage}/claim")]
+        [ProducesResponseType<CollectionClaimRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> ClaimCard(string oreType, string stage) => RunAsync(() => collectionService.ClaimAsync(Uid, oreType, stage));
 
         /// <summary>Inventário completo por minério e estágio (bruto, polido, facetado); só itens com quantidade maior que zero.</summary>
         [HttpGet("inventory")]

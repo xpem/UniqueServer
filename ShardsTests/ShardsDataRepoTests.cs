@@ -29,8 +29,9 @@ namespace ShardsTests
             [
                 await check.PlayerSkill.CountAsync(), await check.Mine.CountAsync(), await check.InventoryItem.CountAsync(),
                 await check.PlayerMission.CountAsync(), await check.DailyMission.CountAsync(), await check.Deposit.CountAsync(),
+                await check.CollectionCard.CountAsync(),
             ];
-            CollectionAssert.AreEqual(new[] { 1, 1, 1, 1, 1, 1 }, counts);
+            CollectionAssert.AreEqual(new[] { 1, 1, 1, 1, 1, 1, 1 }, counts);
         }
 
         private static async Task AddPlayerAsync(TestFactory factory, int uid)
@@ -46,6 +47,7 @@ namespace ShardsTests
             db.Add(new PlayerSkillDTO { PlayerId = player.Id, SkillType = default });
             db.Add(new MineDTO { PlayerId = player.Id, MineNumber = 1, CreatedAt = now, LastCartCollectionUtc = now });
             db.Add(new InventoryItemDTO { PlayerId = player.Id, OreType = OreType.Quartz });
+            db.Add(new CollectionCardDTO { PlayerId = player.Id, OreType = OreType.Ruby });
             db.Add(new PlayerMissionDTO { PlayerId = player.Id, MissionType = default });
             db.Add(new DailyMissionDTO { PlayerId = player.Id, Day = day, DailyType = default });
             db.Add(new DepositDTO

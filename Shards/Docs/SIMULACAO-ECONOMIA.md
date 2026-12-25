@@ -433,3 +433,26 @@ Minas 2, 3 e 4 em Safira, Rubi e Esmeralda. O Elixir supõe ametista sempre disp
 - **Se for preciso conter o XP,** reduza a energia recuperada antes de encarecer a receita.
 
 Com a skill `Alchemy`, as 9 skills somam 45 pontos.
+
+## Coleção de minérios (25/12/2026)
+
+Efeito das recompensas da coleção em 90 dias, para um jogador que persegue as cartas (abre a oficina assim que pode e lapida o que falta sem guardar reserva). Reproduzir com `python Shards/tools/simulate_economy.py --markdown`.
+
+### Tabela 5. Coleção: com e sem as recompensas, por perfil
+
+| perfil | recompensas | nível d7 | d14 | d30 | d60 | d90 | XP total | quartzo total | cartas (de 9) | 1ª facetada (dia) | 9 cartas (dia) | vagonete 3 (dia) | quartzo/dia no fim |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4x por dia | não | 18 | 26 | 39 | 56 | 68 | +0% | +0.0% | 9 | 4 | 11 | 14 | 1.786 |
+| 4x por dia | sim | 19 | 27 | 39 | 56 | 69 | +1% | +1.1% | 9 | 4 | 12 | 15 | 1.786 |
+| diário | não | 9 | 13 | 21 | 32 | 40 | +0% | +0.0% | 9 | 14 | 21 | 33 | 1.332 |
+| diário | sim | 9 | 13 | 22 | 32 | 40 | +2% | +3.3% | 9 | 13 | 20 | 32 | 1.336 |
+| a cada 2 dias | não | 6 | 9 | 13 | 21 | 27 | +0% | +0.0% | 9 | 27 | 41 | 65 | 469 |
+| a cada 2 dias | sim | 7 | 9 | 14 | 22 | 27 | +5% | +8.4% | 9 | 25 | 39 | 63 | 477 |
+
+Minas 2, 3 e 4 em Safira, Rubi e Esmeralda, com a mineração ativa no quartzo. As 9 cartas das minas pagam 1.350 quartzos e 240 XP; com a ametista, 1.800 quartzos e 320 XP, uma vez só.
+
+- **O ritmo não muda:** no máximo 1 nível a mais nos pontos medidos. O quartzo total sobe de 1% a 3% para quem entra todo dia e 8% para quem entra a cada 2 dias.
+- **Não acelera compras:** o vagonete nível 3 chega no máximo 2 dias antes.
+- **Fora da simulação:** a carta da ametista, que depende dos depósitos (raridade 3, nível 20) e paga 450 quartzos e 80 XP.
+- **Jogadores antigos** podem resgatar tudo o que já obtiveram de uma vez: no máximo 1.800 quartzos.
+- **Minério novo no catálogo** soma até 450 quartzos e 80 XP por carta.

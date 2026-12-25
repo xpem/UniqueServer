@@ -238,7 +238,36 @@ namespace Shards.Service
             Craftable = o.Craftable,
             Attack = o.Attack.OrderBy(a => a.Key).Select(a => new OreAttackRes { Stage = a.Key, Attack = a.Value }).ToList(),
             Defense = o.Defense.OrderBy(d => d.Key).Select(d => new OreDefenseRes { Stage = d.Key, Defense = d.Value }).ToList(),
+            Rarity = o.Deposit?.Tier,
         }).ToList();
+
+        /// <summary>A coleção, com as cartas na ordem do catálogo, inclusive as que o jogador ainda não tem.</summary>
+        public List<CollectionCardRes> ToCollectionRes(IReadOnlyCollection<CollectionCardDTO> cards) => rules.Balance.Ores
+            .Select(o => new CollectionCardRes
+            {
+                OreType = o.Ore,
+                Stages = rules.CollectionStagesOf(o.Ore).Select(stage =>
+                {
+                    CollectionCardDTO? card = cards.FirstOrDefault(c => c.OreType == o.Ore && c.Stage == stage);
+                    return new CollectionStageRes
+                    {
+                        Stage = stage,
+                        Obtained = card is not null,
+                        ObtainedAtUtc = card?.ObtainedAtUtc,
+                        Seen = card?.SeenAtUtc is not null,
+                        Claimed = card?.ClaimedAtUtc is not null,
+                        Reward = ToRewardRes(rules.CollectionRewardOf(stage)),
+                    };
+                }).ToList(),
+            })
+            .Where(c => c.Stages.Count > 0) // a moeda não tem carta
+            .ToList();
+
+        public static MissionRewardRes ToRewardRes(CollectionStageRewardOptions reward) => new()
+        {
+            Xp = reward.Xp,
+            Ores = reward.Quartz > 0 ? [new OreAmountRes { OreType = OreType.Quartz, Quantity = reward.Quartz }] : [],
+        };
 
         public CombatRes ToCombatRes() => new()
         {
@@ -405,6 +434,7 @@ namespace Shards.Service
             IReadOnlyCollection<MineDTO> mines,
             IReadOnlyCollection<PlayerMissionDTO> missions,
             PotionsStateRes potions,
+            IReadOnlyCollection<CollectionCardDTO> cards,
             DailyStateRes? daily = null,
             DepositsStateRes? deposits = null) => new()
         {
@@ -421,6 +451,7 @@ namespace Shards.Service
             Workshop = ToWorkshopRes(inventory, skills),
             Potions = potions,
             Ores = ToOresRes(),
+            Collection = ToCollectionRes(cards),
             Combat = ToCombatRes(),
             Daily = daily,
             Deposits = deposits,

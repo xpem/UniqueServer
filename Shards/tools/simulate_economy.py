@@ -71,6 +71,7 @@ class Cfg:
         potions = raw.get('Potions', {})
         self.potions = {r['Type']: r for r in potions.get('Recipes', [])}
         self.potion_uses = potions.get('UsesPerBarPerDay', 0)
+        self.collection = raw.get('Collection', {'Stages': []})
         self.alchemy_max = max([r['Level'] for r in self.potions.values()] or [0])
         self.cart_max_level = len(self.cart_upgrades)
         self.workshop_max_level = len(self.workshop)
@@ -114,6 +115,8 @@ class Player:
     potion_day: int = -1
     potion_uses: int = 0
     potions_used: int = 0
+    cards: set = field(default_factory=set)   # (gema, estágio) já obtidos
+    collection_quartz: float = 0.0            # quartzo recebido da coleção
     xp: float = 0.0
     energy: float = 100.0
     gross_quartz: float = 0.0   # quartzo que entrou (sem contar o que foi gasto)
@@ -140,6 +143,8 @@ class Strategy:
     craft_reserve: float = 1500  # quartzo mínimo mantido antes de lapidar (e nunca abaixo da próxima compra estrutural)
     gem_mines: tuple = (2, 3, 4, 5)  # quais minas viram gema (as outras ficam em quartzo)
     active_on_gem: bool = True       # a mineração ativa usa a mina de gema (True) ou a de quartzo (False)
+    collect: bool = False            # persegue a coleção: abre a oficina assim que pode e lapida o que falta sem guardar reserva
+    collection_pay: bool = False     # recebe as recompensas da coleção
     potion: str = ''                 # poção usada todo dia para mineração ('' = nenhuma); a ametista do Elixir é dada como disponível
 
 
@@ -155,6 +160,8 @@ def allocate_skill(cfg, p, strategy):
     if strategy.potion and p.skills['Alchemy'] < 1 and p.skills['Workshop'] >= 1 and cfg.level_for_xp(p.xp) >= skill_level(cfg, 'Alchemy', 1):
         return 'Alchemy'  # as missões puxam a Alquimia assim que ela libera
     if strategy.potion and p.skills['Workshop'] < 1 and cfg.level_for_xp(p.xp) >= skill_level(cfg, 'Workshop', 1):
+        return 'Workshop'
+    if strategy.collect and p.skills['Workshop'] < cfg.workshop_max_level and cfg.level_for_xp(p.xp) >= skill_level(cfg, 'Workshop', p.skills['Workshop'] + 1):
         return 'Workshop'
     if p.skills['CartCapacity'] < cfg.cart_max_level:
         return 'CartCapacity'
@@ -241,32 +248,55 @@ def try_purchases(cfg, p, strategy, hour):
     if strategy.craft:
         pending = pending_structural_costs(cfg, p, strategy)
         reserve = max(strategy.craft_reserve, min(pending) if pending else 0)
+        if missing_cards(strategy, p):
+            reserve = 0
         return try_craft(cfg, p, strategy, hour, reserve)
     return False
 
 
+def missing_cards(strategy, p):
+    return strategy.collect and len(p.cards) < len(GEMS) * 3
+
+
 def try_craft(cfg, p, strategy, hour, reserve):
     pol = cfg.workshop.get('Polished'); fac = cfg.workshop.get('Faceted')
-    for gem in GEMS:
+    gems = sorted(GEMS, key=lambda g: (g, 'Faceted') in p.cards) if strategy.collect else GEMS
+    for gem in gems:
         if fac and p.skills['Workshop'] >= fac['Level'] and p.polished[gem] >= fac['InputQuantity']:
             cost = sum(c['Quantity'] for c in fac['Cost'])
             if p.quartz - cost >= reserve:
                 p.quartz -= cost; p.spent_quartz += cost
                 p.polished[gem] -= fac['InputQuantity']; p.faceted[gem] += 1
                 p.log.setdefault('primeira facetada', hour)
+                obtain(cfg, p, strategy, gem, 'Faceted', hour)
                 return True
-    for gem in GEMS:
+    for gem in gems:
+        if missing_cards(strategy, p) and fac and p.polished[gem] >= fac['InputQuantity']:
+            continue  # já tem as polidas da próxima facetada: guarda o quartzo para ela
         if pol and p.skills['Workshop'] >= pol['Level'] and p.raw[gem] >= pol['InputQuantity']:
             cost = sum(c['Quantity'] for c in pol['Cost'])
             if p.quartz - cost >= reserve:
                 p.quartz -= cost; p.spent_quartz += cost
                 p.raw[gem] -= pol['InputQuantity']; p.polished[gem] += 1
                 p.log.setdefault('primeira polida', hour)
+                obtain(cfg, p, strategy, gem, 'Polished', hour)
                 return True
     return False
 
 
 # ----------------------------------------------------------------------------- ações do jogador
+def obtain(cfg, p, strategy, gem, stage, hour):
+    """Primeira vez que o jogador obtém (gema, estágio): marca a carta e, se a estratégia recebe, paga a recompensa na hora."""
+    if (gem, stage) in p.cards:
+        return
+    p.cards.add((gem, stage))
+    if len(p.cards) == len(GEMS) * 3:
+        p.log.setdefault('9 cartas', hour)
+    if strategy.collection_pay:
+        reward = next((r for r in cfg.collection['Stages'] if r['Stage'] == stage), {'Xp': 0, 'Quartz': 0})
+        p.quartz += reward['Quartz']; p.collection_quartz += reward['Quartz']; p.xp += reward['Xp']
+
+
 def add_gems(p, focus, amount):
     if focus in p.raw:
         p.raw[focus] += amount
@@ -321,6 +351,9 @@ def visit(cfg, p, strategy, hour):
     for mine in p.mines:
         collect_cart(cfg, p, mine, hour)
     mine_active(cfg, p, strategy)
+    for gem in GEMS:
+        if p.raw[gem] >= 1:
+            obtain(cfg, p, strategy, gem, 'Raw', hour)
     if drink(cfg, p, strategy, hour):
         mine_active(cfg, p, strategy)
     while True:
@@ -442,6 +475,30 @@ def report_potions(cfg, days, md):
                              f'{p.xp / base[1] - 1:+.0%}', fmt(quartz), f'{quartz / base[0] - 1:+.0%}', p.potions_used, fmt(tl[-1]['raw'])])
     print(table(rows, ['perfil', 'ativa em', 'poção', 'nível d14', 'd30', 'd60', f'd{days}', 'XP total', 'quartzo/dia', 'dif.', 'poções usadas', 'gemas brutas no fim'], md))
     print('\nMinas 2, 3 e 4 em Safira, Rubi e Esmeralda. O Elixir supõe ametista sempre disponível: é o teto, não o esperado.')
+
+
+def report_collection(cfg, days, md):
+    print('\n## 5. Coleção: com e sem as recompensas, por perfil\n' if md else '\n=== 5. Coleção ===')
+    stages = cfg.collection['Stages']
+    n = len(GEMS)
+    paid_q = n * sum(r['Quartz'] for r in stages); paid_xp = n * sum(r['Xp'] for r in stages)
+    rows = []
+    for visits, profile in ((4, '4x por dia'), (1, 'diário'), (0.5, 'a cada 2 dias')):
+        base = None
+        for pay in (False, True):
+            s = Strategy('', visits, gems=True, craft=True, gem_mines=(2, 3, 4), active_on_gem=False, collect=True, collection_pay=pay)
+            p, tl = simulate(cfg, s, days)
+            income = sum(t['income_q'] for t in tl[-14:]) / 14
+            total = p.gross_quartz + p.collection_quartz
+            base = base or (p.gross_quartz, p.xp)
+            day = lambda key: f"{p.log[key] // 24 + 1:.0f}" if key in p.log else '-'
+            rows.append([profile, 'sim' if pay else 'não', *(tl[d - 1]['level'] for d in (7, 14, 30, 60, days)), f'{p.xp / base[1] - 1:+.0%}',
+                         f'{total / base[0] - 1:+.1%}', len(p.cards), day('primeira facetada'), day('9 cartas'), day('vagonete nível 3'), fmt(income)])
+    print(table(rows, ['perfil', 'recompensas', 'nível d7', 'd14', 'd30', 'd60', f'd{days}', 'XP total', 'quartzo total', 'cartas (de 9)', '1ª facetada (dia)', '9 cartas (dia)', 'vagonete 3 (dia)', 'quartzo/dia no fim'], md))
+    cards = len([o for o in cfg.attack if o != 'Quartz'])
+    full_q = cards * sum(r['Quartz'] for r in stages); full_xp = cards * sum(r['Xp'] for r in stages)
+    print(f'\nPago nas 9 cartas das minas: {fmt(paid_q)} quartzos e {fmt(paid_xp)} XP. Com a ametista ({cards * len(stages)} acabamentos): '
+          f'{fmt(full_q)} quartzos e {fmt(full_xp)} XP, uma vez só. A ametista fica fora da linha do tempo (depende dos depósitos).')
 
 
 def faceted_unit(cfg):
@@ -768,6 +825,7 @@ def main():
     report_visit_profiles(cfg, a.markdown, [int(x) for x in a.explore_max_options.split(',')], a.explore_minutes_per_point, a.raw_gem_value, a.amethyst_value)
     report_unlocks(cfg, a.days, a.markdown, a.raw_gem_value)
     report_potions(cfg, a.days, a.markdown)
+    report_collection(cfg, a.days, a.markdown)
 
 
 if __name__ == '__main__':

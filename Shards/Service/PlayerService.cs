@@ -43,7 +43,7 @@ namespace Shards.Service
             // missões novas do catálogo chegam a quem já resgatou a anterior (só grava quando falta alguma)
             var potions = await ShardsQueries.GetPotionsAsync(ctx, player.Id);
             var attacked = await ShardsQueries.GetAttackedDepositsAsync(ctx, player.Id);
-            List<PlayerMissionDTO> created = MissionTracker.CreateMissingNext(missions, player.Id, new MissionFacts(skills, mines, inventory, rules.GemOres, attacked, potions, player.PotionDay), rules.UtcNow);
+            List<PlayerMissionDTO> created = MissionTracker.CreateMissingNext(missions, player.Id, new MissionFacts(skills, mines, inventory, attacked, potions, player.PotionDay), rules.UtcNow);
             if (created.Count > 0)
             {
                 ctx.PlayerMission.AddRange(created);
@@ -99,7 +99,9 @@ namespace Shards.Service
             if (DepositTracker.IsUnlocked(depositsLevel) || rows.Any(d => d.Status == DepositStatus.Open))
                 deposits = mapper.ToDepositsStateRes(rows, inventory, depositsLevel);
 
-            return mapper.ToStateRes(player, skills, inventory, mines, missions, potionsState, daily, deposits);
+            var cards = await ctx.CollectionCard.AsNoTracking().Where(c => c.PlayerId == player.Id).ToListAsync();
+
+            return mapper.ToStateRes(player, skills, inventory, mines, missions, potionsState, cards, daily, deposits);
         });
 
         private async Task<PlayerDTO> FindOrCreatePlayerAsync(ShardsDbctx ctx, int uid)

@@ -47,5 +47,8 @@ namespace Shards.Model.Errors
         PotionNotOwned = 42,
         PotionDailyLimit = 43,
         EnergyFull = 44,
+        InvalidCard = 45,
+        CardNotObtained = 46,
+        CardAlreadyClaimed = 47,
     }
 }

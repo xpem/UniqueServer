@@ -13,6 +13,12 @@ namespace Shards.Model.Rules
     /// </summary>
     public static class MissionCatalog
     {
+        /// <summary>
+        /// As gemas iniciais, que Collector e FullSet pedem. Lista fixa de propósito: o catálogo de minérios cresce, e uma missão que exigisse
+        /// todos mudaria de alvo a cada minério novo e travaria a cadeia de quem está nela.
+        /// </summary>
+        public static IReadOnlyList<OreType> StarterGems { get; } = [OreType.Ruby, OreType.Sapphire, OreType.Emerald];
+
         public static IReadOnlyList<MissionDefinition> All { get; } =
         [
             // --- começo do jogo: minerar, expandir as minas, ampliar o vagonete e o drop duplo (a renda de quartzo vem antes da munição)
@@ -55,7 +61,7 @@ namespace Shards.Model.Rules
             new(MissionType.DoubleLuck, "Dupla Sorte", "Leve a habilidade DoubleDrop ao nível 3.", 1,
                 new MissionReward(30, [])),
 
-            new(MissionType.Collector, "Colecionador", "Obtenha as três gemas: Rubi, Safira e Esmeralda (em qualquer estágio).", 1,
+            new(MissionType.Collector, "Colecionador", "Obtenha as três gemas iniciais: Rubi, Safira e Esmeralda (em qualquer estágio).", 1,
                 new MissionReward(20, [new OreAmount { Ore = OreType.Quartz, Quantity = 200 }])),
 
             // --- oficina (exige um nível mínimo do jogador): só depois de a renda estar de pé
@@ -71,7 +77,7 @@ namespace Shards.Model.Rules
             new(MissionType.FirstFacet, "Gema Facetada", "Faceteie uma gema na Oficina.", 1,
                 new MissionReward(100, [])),
 
-            new(MissionType.FullSet, "Conjunto Completo", "Tenha uma gema facetada de cada tipo: Rubi, Safira e Esmeralda.", 1,
+            new(MissionType.FullSet, "Trio Facetado", "Tenha uma gema facetada de cada uma das três iniciais: Rubi, Safira e Esmeralda.", 1,
                 new MissionReward(60, [new OreAmount { Ore = OreType.Quartz, Quantity = 500 }])),
 
             new(MissionType.FacetBatch, "Mestre Lapidador", "Faceteie 5 gemas na Oficina.", 5,

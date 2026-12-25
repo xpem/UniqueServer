@@ -185,12 +185,12 @@ namespace Shards.Service
 
             List<InventoryItemDTO> inventory = await ShardsQueries.GetInventoryAsync(ctx, player.Id);
             bool wasFull = amount >= mine.CartCapacity;
-            SortedDictionary<OreType, int> collected = EmptyCart(ctx, mine, player.Id, inventory, now);
+            SortedDictionary<OreType, int> collected = await EmptyCartAsync(ctx, mine, player.Id, inventory, now);
 
             // Vagonete Cheio (coletou na capacidade máxima) e Colecionador (a coleta pode trazer uma gema nova)
             List<PlayerMissionDTO> missions = await ShardsQueries.GetMissionsAsync(ctx, player.Id);
             List<PlayerMissionDTO> changedMissions = wasFull ? MissionTracker.AdvanceChanged(missions, MissionType.FullCart, 1, now) : [];
-            changedMissions.AddRange(MissionTracker.CompleteSatisfiedChanged(missions, [MissionType.Collector], new MissionFacts(Inventory: inventory, Gems: rules.GemOres), now));
+            changedMissions.AddRange(MissionTracker.CompleteSatisfiedChanged(missions, [MissionType.Collector], new MissionFacts(Inventory: inventory), now));
 
             // diárias: vagonete esvaziado e minérios obtidos
             List<DailyMissionDTO> today = await ShardsQueries.GetDailyAsync(ctx, player.Id, rules.DailyDay);
@@ -227,7 +227,7 @@ namespace Shards.Service
                 List<InventoryItemDTO> inventory = await ShardsQueries.GetInventoryAsync(ctx, player.Id);
 
                 // 1) esvazia o vagonete com a produção ANTIGA: o tempo acumulado foi trabalhado nela
-                SortedDictionary<OreType, int> collected = EmptyCart(ctx, mine, player.Id, inventory, now);
+                SortedDictionary<OreType, int> collected = await EmptyCartAsync(ctx, mine, player.Id, inventory, now);
 
                 // 2) paga a nova produção. O que acabou de sair do vagonete já conta para pagar; sem recursos
                 //    suficientes lançamos antes do SaveChanges e nada, nem a coleta, é gravado
@@ -246,7 +246,7 @@ namespace Shards.Service
                     // Diversificação (duas minas em gemas diferentes) e Colecionador (a coleta antes da troca pode trazer uma gema nova)
                     List<MineDTO> mines = await ctx.Mine.Where(m => m.PlayerId == player.Id).ToListAsync();
                     changedMissions.AddRange(MissionTracker.CompleteSatisfiedChanged(
-                        missions, [MissionType.Diversification, MissionType.Collector], new MissionFacts(Mines: mines, Inventory: inventory, Gems: rules.GemOres), now));
+                        missions, [MissionType.Diversification, MissionType.Collector], new MissionFacts(Mines: mines, Inventory: inventory), now));
                 }
 
                 await ctx.SaveChangesAsync();
@@ -306,7 +306,7 @@ namespace Shards.Service
             List<InventoryItemDTO> inventory = await ShardsQueries.GetInventoryAsync(ctx, player.Id);
 
             // esvazia antes: sem isso, a capacidade nova contaria o tempo em que o vagonete já estava cheio (produção parada)
-            SortedDictionary<OreType, int> collected = EmptyCart(ctx, mine, player.Id, inventory, now);
+            SortedDictionary<OreType, int> collected = await EmptyCartAsync(ctx, mine, player.Id, inventory, now);
 
             // o que saiu do vagonete já conta para pagar; sem recursos, lançamos antes do SaveChanges e nada é gravado
             List<(OreType Ore, int Quantity)> cost = next.Cost.Select(c => (c.Ore, c.Quantity)).ToList();
@@ -336,7 +336,7 @@ namespace Shards.Service
         /// (por tipo, sem sortear de novo) e a produção automática (sorteando a tabela da produção atual da mina, sem XP
         /// nem drop duplo). O relógio volta para agora. Se não há nada, não altera nada.
         /// </summary>
-        private SortedDictionary<OreType, int> EmptyCart(ShardsDbctx ctx, MineDTO mine, int playerId, List<InventoryItemDTO> inventory, DateTime now)
+        private async Task<SortedDictionary<OreType, int>> EmptyCartAsync(ShardsDbctx ctx, MineDTO mine, int playerId, List<InventoryItemDTO> inventory, DateTime now)
         {
             SortedDictionary<OreType, int> collected = [];
 
@@ -356,6 +356,8 @@ namespace Shards.Service
 
             foreach ((OreType ore, int quantity) in collected)
                 InventoryItemService.Add(ctx, inventory, playerId, ore, quantity);
+
+            await CollectionTracker.RecordRawAsync(ctx, rules, playerId, collected.Keys, now);
 
             mine.StoredOres = [];
             mine.LastCartCollectionUtc = now;

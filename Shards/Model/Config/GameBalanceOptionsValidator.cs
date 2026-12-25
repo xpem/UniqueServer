@@ -40,6 +40,7 @@ namespace Shards.Model.Config
             ValidateCartUpgrades(options, errors);
             ValidateWorkshop(options, errors);
             ValidatePotions(options, errors);
+            ValidateCollection(options, errors);
             ValidateCombat(options, errors);
             ValidateOres(options, errors);
 
@@ -93,6 +94,17 @@ namespace Shards.Model.Config
                 if (i > 0 && upgrade.Capacity <= upgrades[i - 1].Capacity) errors.Add($"CartUpgrades[{upgrade.Level}]: Capacity deve ser maior que a do nível anterior.");
                 if (upgrade.Cost.Any(c => c.Quantity <= 0)) errors.Add($"CartUpgrades[{upgrade.Level}]: toda Quantity de Cost deve ser maior que 0.");
             }
+        }
+
+        /// <summary>Todo acabamento possível (Raw e os da oficina) tem exatamente uma recompensa, sem valores negativos.</summary>
+        private static void ValidateCollection(GameBalanceOptions options, List<string> errors)
+        {
+            CollectionOptions collection = options.Collection;
+
+            foreach (ItemStage stage in options.Workshop.Select(s => s.Stage).Append(ItemStage.Raw).Distinct())
+                if (collection.Stages.Count(s => s.Stage == stage) != 1) errors.Add($"Collection.Stages: deve haver exatamente uma recompensa para {stage}.");
+
+            if (collection.Stages.Any(r => r.Xp < 0 || r.Quartz < 0)) errors.Add("Collection: as recompensas não podem ter valores negativos.");
         }
 
         /// <summary>Os níveis vão de 1 a N sem buracos e cada nível produz o estágio de mesmo número (1 = Polished, 2 = Faceted).</summary>

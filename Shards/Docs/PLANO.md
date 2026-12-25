@@ -582,3 +582,20 @@ Pedido em `AncestralShards/docs/PEDIDO-BACKEND-POCOES.md`. Dá uso às gemas bru
 - **Erros:** `InvalidPotion` 40, `PotionLocked` 41, `PotionNotOwned` 42, `PotionDailyLimit` 43, `EnergyFull` 44.
 - **Migration:** `AddPotions` (tabela `Potion` e três colunas em `Player`). **O dono aplica no banco.**
 - **Simulação:** `SIMULACAO-ECONOMIA.md`, seção "Poções de energia".
+
+---
+
+## 27. Coleção de minérios  ✅ pronta (577 testes)
+
+Pedido em `AncestralShards/docs/PEDIDO-BACKEND-COLECAO.md`, ampliado pelo dono: tabela própria, data, carta vista e recompensas (o pedido usava a linha do inventário como fonte e deixava as recompensas de fora). Uma carta por minério que não é moeda e um acabamento por estágio. Hoje são 4 cartas e 12 acabamentos.
+
+- **Fonte:** tabela `CollectionCard` (jogador, minério, estágio), com `ObtainedAtUtc`, `SeenAtUtc` e `ClaimedAtUtc`. O saldo e as linhas do inventário não interferem nela.
+- **Registro:** `CollectionTracker`, no mesmo `SaveChanges` de quem entrega o item: vagonete (coleta, troca de produção e melhoria), extração, oficina, missões e diárias. **Toda origem nova de minério ou gema precisa chamá-lo**; a que não deva contar não chama. Minerar para o vagonete não conta.
+- **Recompensas (`Shards:Balance:Collection`):** bruto 10 XP + 50 quartzos; polido 20 + 100; facetado 50 + 300. Cada uma sai uma vez só. Só XP e quartzo, para não desbloquear outra carta.
+- **Sem recompensa por coleção completa**, por decisão do dono: o catálogo vai ganhar minérios, e "completo" deixaria de valer a cada um.
+- **Cresce sozinha:** minério novo no catálogo vira carta. Os acabamentos são `Raw` e, se `Craftable`, os das receitas de `Workshop`.
+- **API:** `state.collection[]` (`oreType` e `stages[]`) e `ores[].rarity`; rotas `POST /Shards/collection/{oreType}/seen` e `.../{oreType}/{stage}/claim`.
+- **Erros:** `InvalidCard` 45, `CardNotObtained` 46, `CardAlreadyClaimed` 47.
+- **Missões de conjunto:** `Collector` e `FullSet` (agora "Trio Facetado") pedem só as três gemas iniciais (`MissionCatalog.StarterGems`), e não mais todo minério `Kind = Gem` do catálogo (seção 14). Assim um minério novo não trava a cadeia. Não criar missão que exija todos os minérios.
+- **Migration:** `AddCollectionCards` (tabela `CollectionCard`). Preenche os jogadores atuais a partir do inventário, com a data vazia (desconhecida), já como vistas e com a recompensa por resgatar. **O dono aplica no banco.** Aplique junto com a publicação: o que for obtido entre uma e outra só entra na coleção na próxima vez que o item for obtido.
+- **Simulação:** `SIMULACAO-ECONOMIA.md`, seção "Coleção de minérios".

@@ -36,6 +36,9 @@ namespace Shards.Model.Config
         /// <summary>Poções da oficina. O nível máximo da skill Alchemy é o maior nível das receitas.</summary>
         public PotionsOptions Potions { get; set; } = new();
 
+        /// <summary>Recompensas da coleção de minérios. As cartas saem do catálogo (Ores) e os acabamentos, da oficina (Workshop).</summary>
+        public CollectionOptions Collection { get; set; } = new();
+
         public DailyOptions Daily { get; set; } = new();
 
         public List<MineOptions> Mines { get; set; } = [];
@@ -299,6 +302,24 @@ namespace Shards.Model.Config
 
         /// <summary>Minérios brutos gastos por poção (pelo menos 2 diferentes).</summary>
         public List<OreAmount> Cost { get; set; } = [];
+    }
+
+    /// <summary>
+    /// Recompensas da coleção: uma por acabamento obtido em cada carta, paga uma vez só no resgate.
+    /// Só XP e quartzo, para a recompensa nunca desbloquear outra carta.
+    /// </summary>
+    public class CollectionOptions
+    {
+        public List<CollectionStageRewardOptions> Stages { get; set; } = [];
+    }
+
+    public class CollectionStageRewardOptions
+    {
+        public ItemStage Stage { get; set; }
+
+        public int Xp { get; set; }
+
+        public int Quartz { get; set; }
     }
 
     /// <summary>

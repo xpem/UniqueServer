@@ -98,7 +98,6 @@ namespace Shards.Service
             IReadOnlyCollection<PlayerSkillDTO> skills = facts.Skills ?? [];
             IReadOnlyCollection<MineDTO> mines = facts.Mines ?? [];
             IReadOnlyCollection<InventoryItemDTO> inventory = facts.Inventory ?? [];
-            IReadOnlyCollection<OreType> gems = facts.Gems ?? [];
             IReadOnlyCollection<DepositDTO> deposits = facts.Deposits ?? [];
             IReadOnlyCollection<PotionDTO> potions = facts.Potions ?? [];
 
@@ -116,8 +115,8 @@ namespace Shards.Service
                 MissionType.FirstPolish => inventory.Any(i => i.Stage is ItemStage.Polished or ItemStage.Faceted),
                 MissionType.FirstFacet => inventory.Any(i => i.Stage == ItemStage.Faceted),
                 MissionType.Diversification => mines.Select(m => m.ProductionType).Where(p => p != OreType.Quartz).Distinct().Count() >= 2,
-                MissionType.Collector => gems.Count > 0 && gems.All(gem => inventory.Any(i => i.OreType == gem)),
-                MissionType.FullSet => gems.Count > 0 && gems.All(gem => Has(gem, ItemStage.Faceted)),
+                MissionType.Collector => MissionCatalog.StarterGems.All(gem => inventory.Any(i => i.OreType == gem)),
+                MissionType.FullSet => MissionCatalog.StarterGems.All(gem => Has(gem, ItemStage.Faceted)),
                 MissionType.ThirdMine => mines.Count >= 3,
                 MissionType.DoubleLuck => SkillLevel(SkillType.DoubleDrop) >= 3,
                 MissionType.DoubleDropTraining => SkillLevel(SkillType.DoubleDrop) >= 1,
@@ -145,7 +144,6 @@ namespace Shards.Service
         IReadOnlyCollection<PlayerSkillDTO>? Skills = null,
         IReadOnlyCollection<MineDTO>? Mines = null,
         IReadOnlyCollection<InventoryItemDTO>? Inventory = null,
-        IReadOnlyCollection<OreType>? Gems = null,
         IReadOnlyCollection<DepositDTO>? Deposits = null,
         IReadOnlyCollection<PotionDTO>? Potions = null,
         DateOnly? PotionDay = null);
