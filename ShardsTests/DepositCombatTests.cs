@@ -35,9 +35,9 @@ namespace ShardsTests
         [TestMethod]
         public void Damage_SameElement_UsesTheCatalogAttack()
         {
-            var outcome = Resolve(Deposit(Element.Fire, 100), [Stack(OreType.Ruby, ItemStage.Polished, 10)]);
+            var outcome = Resolve(Deposit(Element.Root, 100), [Stack(OreType.Ruby, ItemStage.Polished, 10)]);
 
-            Assert.AreEqual(40, outcome.DamageDealt, "Rubi polida ataca 4 e Fogo contra Fogo vale x1");
+            Assert.AreEqual(40, outcome.DamageDealt, "Rubi polida ataca 4 e Raiz contra Raiz vale x1");
             Assert.AreEqual(60, outcome.DefenseAfter);
             Assert.AreEqual(10, outcome.AttackersUsed.Single().Quantity);
         }
@@ -45,8 +45,8 @@ namespace ShardsTests
         [TestMethod]
         public void Damage_Advantage_Multiplies()
         {
-            // Água vence Fogo (x1,5): Safira facetada 16 x 1,5 = 24 por gema
-            var outcome = Resolve(Deposit(Element.Fire, 100), [Stack(OreType.Sapphire, ItemStage.Faceted, 2)]);
+            // Visão vence Raiz (x1,5): Safira facetada 16 x 1,5 = 24 por gema
+            var outcome = Resolve(Deposit(Element.Root, 100), [Stack(OreType.Sapphire, ItemStage.Faceted, 2)]);
 
             Assert.AreEqual(48, outcome.DamageDealt);
         }
@@ -54,8 +54,8 @@ namespace ShardsTests
         [TestMethod]
         public void Damage_Disadvantage_Reduces()
         {
-            // Vento contra Fogo é desvantagem (x0,75): Esmeralda facetada 24 x 0,75 = 18 por gema
-            var outcome = Resolve(Deposit(Element.Fire, 100), [Stack(OreType.Emerald, ItemStage.Faceted, 2)]);
+            // Coração contra Raiz é desvantagem (x0,75): Esmeralda facetada 24 x 0,75 = 18 por gema
+            var outcome = Resolve(Deposit(Element.Root, 100), [Stack(OreType.Emerald, ItemStage.Faceted, 2)]);
 
             Assert.AreEqual(36, outcome.DamageDealt);
         }
@@ -74,8 +74,8 @@ namespace ShardsTests
         [TestMethod]
         public void Damage_GemAttackSkill_StacksWithTheElement()
         {
-            // Safira facetada contra Fogo: 16 x 1,5 = 24; no nível 10, 24 x 1,2 = 28,8 por gema
-            var deposit = Deposit(Element.Fire, 200);
+            // Safira facetada contra Raiz: 16 x 1,5 = 24; no nível 10, 24 x 1,2 = 28,8 por gema
+            var deposit = Deposit(Element.Root, 200);
             var outcome = DepositCombat.Resolve(Rules, deposit, Rules.TierOf(deposit)!, [Stack(OreType.Sapphire, ItemStage.Faceted, 5)], [], 10);
 
             Assert.AreEqual(144, outcome.DamageDealt);
@@ -84,7 +84,7 @@ namespace ShardsTests
         [TestMethod]
         public void Damage_GemAttackSkill_SavesGems_ButDoesNotChangeAbsorption()
         {
-            var deposit = Deposit(Element.Fire, 180);
+            var deposit = Deposit(Element.Root, 180);
             GemStack[] attackers = [Stack(OreType.Ruby, ItemStage.Faceted, 10)];
             GemStack[] defenders = [Stack(OreType.Ruby, ItemStage.Polished, 10)];
 
@@ -100,7 +100,7 @@ namespace ShardsTests
         [TestMethod]
         public void Damage_StopsAtZero_ConsumingOnlyTheNeededUnits()
         {
-            var outcome = Resolve(Deposit(Element.Fire, 100), [Stack(OreType.Ruby, ItemStage.Faceted, 10)]);
+            var outcome = Resolve(Deposit(Element.Root, 100), [Stack(OreType.Ruby, ItemStage.Faceted, 10)]);
 
             Assert.AreEqual(4, outcome.AttackersUsed.Single().Quantity, "ceil(100 / 32) = 4 gemas; as outras 6 não são gastas");
             Assert.AreEqual(100, outcome.DamageDealt, "o dano nunca passa da defesa que restava (128 de dano bruto)");
@@ -110,7 +110,7 @@ namespace ShardsTests
         [TestMethod]
         public void Damage_AppliesStacksInTheListedOrder_AndSkipsTheRestAfterZero()
         {
-            var outcome = Resolve(Deposit(Element.Fire, 70), [
+            var outcome = Resolve(Deposit(Element.Root, 70), [
                 Stack(OreType.Ruby, ItemStage.Faceted, 2),
                 Stack(OreType.Ruby, ItemStage.Polished, 10),
                 Stack(OreType.Sapphire, ItemStage.Faceted, 5),
@@ -125,13 +125,13 @@ namespace ShardsTests
         [TestMethod]
         public void Damage_FractionalTotalRoundsUp_AtMostOnePoint()
         {
-            // Esmeralda polida contra Fogo: 3 x 0,75 = 2,25 por gema
-            var outcome = Resolve(Deposit(Element.Fire, 100), [Stack(OreType.Emerald, ItemStage.Polished, 1)]);
+            // Esmeralda polida contra Raiz: 3 x 0,75 = 2,25 por gema
+            var outcome = Resolve(Deposit(Element.Root, 100), [Stack(OreType.Emerald, ItemStage.Polished, 1)]);
 
             Assert.AreEqual(3, outcome.DamageDealt, "2,25 sobe para 3");
             Assert.AreEqual(97, outcome.DefenseAfter);
 
-            var small = Resolve(Deposit(Element.Fire, 2), [Stack(OreType.Emerald, ItemStage.Polished, 5)]);
+            var small = Resolve(Deposit(Element.Root, 2), [Stack(OreType.Emerald, ItemStage.Polished, 5)]);
             Assert.AreEqual(1, small.AttackersUsed.Single().Quantity, "ceil(2 / 2,25) = 1");
             Assert.AreEqual(2, small.DamageDealt, "limitado ao que restava");
         }
@@ -139,9 +139,9 @@ namespace ShardsTests
         [TestMethod]
         public void Damage_ImmuneElement_DealsNothing()
         {
-            Balance.Combat.Effectiveness.Add(new EffectivenessOptions { Attacker = Element.Fire, Defender = Element.Fire, Multiplier = 0 });
+            Balance.Combat.Effectiveness.Add(new EffectivenessOptions { Attacker = Element.Root, Defender = Element.Root, Multiplier = 0 });
 
-            var outcome = Resolve(Deposit(Element.Fire, 100), [Stack(OreType.Ruby, ItemStage.Faceted, 5)]);
+            var outcome = Resolve(Deposit(Element.Root, 100), [Stack(OreType.Ruby, ItemStage.Faceted, 5)]);
 
             Assert.AreEqual(0, outcome.DamageDealt);
             Assert.AreEqual(0, outcome.AttackersUsed.Count);
@@ -153,7 +153,7 @@ namespace ShardsTests
         [DataRow(OreType.Amethyst, 20.0, 60)]
         public void Counter_IsProportionalToTheDamage_AndPerRarity(OreType ore, double counter, int energy)
         {
-            var outcome = Resolve(Deposit(Element.Fire, 100, ore), [Stack(OreType.Ruby, ItemStage.Faceted, 10)]);
+            var outcome = Resolve(Deposit(Element.Root, 100, ore), [Stack(OreType.Ruby, ItemStage.Faceted, 10)]);
 
             Assert.AreEqual(counter, outcome.CounterAttack, 1e-9);
             Assert.AreEqual(counter, outcome.Unabsorbed, 1e-9, "sem defensores nada é absorvido");
@@ -164,7 +164,7 @@ namespace ShardsTests
         public void Counter_UsesTheEffectiveDamage_NotTheRawOne()
         {
             // 128 de dano bruto, mas a defesa era 100: o contra-ataque vem dos 100
-            var outcome = Resolve(Deposit(Element.Fire, 100), [Stack(OreType.Ruby, ItemStage.Faceted, 10)]);
+            var outcome = Resolve(Deposit(Element.Root, 100), [Stack(OreType.Ruby, ItemStage.Faceted, 10)]);
 
             Assert.AreEqual(5.0, outcome.CounterAttack, 1e-9);
         }
@@ -172,8 +172,8 @@ namespace ShardsTests
         [TestMethod]
         public void Absorb_DefenderCoversTheCounter_AndOnlyTheNeededUnitsAreSpent()
         {
-            // Fogo contra Água (x0,75): Safira polida defende 4 / 0,75 = 5,33 por gema; contra-ataque 5 cabe em 1 gema
-            var outcome = Resolve(Deposit(Element.Fire, 100), [Stack(OreType.Ruby, ItemStage.Faceted, 4)], Stack(OreType.Sapphire, ItemStage.Polished, 5));
+            // Raiz contra Visão (x0,75): Safira polida defende 4 / 0,75 = 5,33 por gema; contra-ataque 5 cabe em 1 gema
+            var outcome = Resolve(Deposit(Element.Root, 100), [Stack(OreType.Ruby, ItemStage.Faceted, 4)], Stack(OreType.Sapphire, ItemStage.Polished, 5));
 
             Assert.AreEqual(1, outcome.DefendersUsed.Single().Quantity);
             Assert.AreEqual(5.0, outcome.Absorbed, 1e-9);
@@ -184,13 +184,13 @@ namespace ShardsTests
         [TestMethod]
         public void Absorb_WeaknessAbsorbsLess()
         {
-            // Fogo contra Vento (x1,5): Esmeralda polida defende 3 / 1,5 = 2 por gema; contra-ataque 5 pede 3 gemas
-            var enough = Resolve(Deposit(Element.Fire, 100), [Stack(OreType.Ruby, ItemStage.Faceted, 4)], Stack(OreType.Emerald, ItemStage.Polished, 5));
+            // Raiz contra Coração (x1,5): Esmeralda polida defende 3 / 1,5 = 2 por gema; contra-ataque 5 pede 3 gemas
+            var enough = Resolve(Deposit(Element.Root, 100), [Stack(OreType.Ruby, ItemStage.Faceted, 4)], Stack(OreType.Emerald, ItemStage.Polished, 5));
             Assert.AreEqual(3, enough.DefendersUsed.Single().Quantity);
             Assert.AreEqual(0, enough.EnergyCost);
 
             // só 1 gema: absorve 2 e sobram 3 pontos, 9 de energia
-            var short1 = Resolve(Deposit(Element.Fire, 100), [Stack(OreType.Ruby, ItemStage.Faceted, 4)], Stack(OreType.Emerald, ItemStage.Polished, 1));
+            var short1 = Resolve(Deposit(Element.Root, 100), [Stack(OreType.Ruby, ItemStage.Faceted, 4)], Stack(OreType.Emerald, ItemStage.Polished, 1));
             Assert.AreEqual(2.0, short1.Absorbed, 1e-9);
             Assert.AreEqual(3.0, short1.Unabsorbed, 1e-9);
             Assert.AreEqual(9, short1.EnergyCost);
@@ -200,7 +200,7 @@ namespace ShardsTests
         public void Absorb_PartialConsumption_SpendsOnlyWhatAbsorbs()
         {
             // contra-ataque 10 (dano 200 na faixa leve); Safira polida absorve 5,33: ceil(10 / 5,33) = 2 de 10
-            var outcome = Resolve(Deposit(Element.Fire, 200), [Stack(OreType.Ruby, ItemStage.Faceted, 7)], Stack(OreType.Sapphire, ItemStage.Polished, 10));
+            var outcome = Resolve(Deposit(Element.Root, 200), [Stack(OreType.Ruby, ItemStage.Faceted, 7)], Stack(OreType.Sapphire, ItemStage.Polished, 10));
 
             Assert.AreEqual(2, outcome.DefendersUsed.Single().Quantity);
             Assert.AreEqual(0, outcome.EnergyCost);
@@ -210,7 +210,7 @@ namespace ShardsTests
         public void Absorb_FollowsTheListedOrder_AcrossStacks()
         {
             // contra-ataque 10; 1 Safira facetada (32 / 0,75 = 42,7) cobre sozinha, então a segunda pilha não é tocada
-            var outcome = Resolve(Deposit(Element.Fire, 200), [Stack(OreType.Ruby, ItemStage.Faceted, 7)],
+            var outcome = Resolve(Deposit(Element.Root, 200), [Stack(OreType.Ruby, ItemStage.Faceted, 7)],
                 Stack(OreType.Sapphire, ItemStage.Faceted, 1), Stack(OreType.Sapphire, ItemStage.Polished, 10));
 
             Assert.AreEqual(1, outcome.DefendersUsed.Count);
@@ -219,9 +219,9 @@ namespace ShardsTests
         [TestMethod]
         public void Absorb_ImmuneDefender_AbsorbsEverythingWithOneUnit()
         {
-            Balance.Combat.Effectiveness.First(e => e.Attacker == Element.Fire && e.Defender == Element.Wind).Multiplier = 0;
+            Balance.Combat.Effectiveness.First(e => e.Attacker == Element.Root && e.Defender == Element.Heart).Multiplier = 0;
 
-            var outcome = Resolve(Deposit(Element.Fire, 800, OreType.Amethyst), [Stack(OreType.Ruby, ItemStage.Faceted, 30)], Stack(OreType.Emerald, ItemStage.Polished, 5));
+            var outcome = Resolve(Deposit(Element.Root, 800, OreType.Amethyst), [Stack(OreType.Ruby, ItemStage.Faceted, 30)], Stack(OreType.Emerald, ItemStage.Polished, 5));
 
             Assert.AreEqual(1, outcome.DefendersUsed.Single().Quantity);
             Assert.AreEqual(0, outcome.EnergyCost);
@@ -231,7 +231,7 @@ namespace ShardsTests
         public void Energy_RoundsUp()
         {
             // 1 ponto de dano na faixa leve = 0,05 de contra-ataque = 0,15 de energia, que vira 1
-            var outcome = Resolve(Deposit(Element.Fire, 1), [Stack(OreType.Ruby, ItemStage.Polished, 1)]);
+            var outcome = Resolve(Deposit(Element.Root, 1), [Stack(OreType.Ruby, ItemStage.Polished, 1)]);
 
             Assert.AreEqual(1, outcome.DamageDealt);
             Assert.AreEqual(1, outcome.EnergyCost);
@@ -320,7 +320,7 @@ namespace ShardsTests
         }
 
         /// <summary>Cria as ofertas e fixa elemento e defesa de um slot, para o cálculo ser previsível nos testes.</summary>
-        private async Task<int> SeedDepositAsync(int slot = 1, Element element = Element.Fire, int defense = 100, int uid = 7, OreType ore = OreType.Ruby)
+        private async Task<int> SeedDepositAsync(int slot = 1, Element element = Element.Root, int defense = 100, int uid = 7, OreType ore = OreType.Ruby)
         {
             await SeedPlayerAsync(uid);
             await UnlockDepositsAsync(uid);
@@ -585,7 +585,7 @@ namespace ShardsTests
             Balance.Deposits.MaxOpen = 1;
             int light = await SeedDepositAsync(slot: 1);
             int medium = (await Players.GetStateAsync(7)).Deposits!.Items.Single(i => i.Slot == 2).Id;
-            await UpdateDepositAsync(medium, d => { d.Ore = OreType.Ruby; d.Element = Element.Fire; d.DefenseMax = 400; d.DefenseCurrent = 400; });
+            await UpdateDepositAsync(medium, d => { d.Ore = OreType.Ruby; d.Element = Element.Root; d.DefenseMax = 400; d.DefenseCurrent = 400; });
             await GiveStagedAsync(OreType.Ruby, ItemStage.Polished, 100);
 
             await Deposits.AttackAsync(7, light, Attack([Req("Ruby", "Polished", 10)]));
@@ -694,7 +694,7 @@ namespace ShardsTests
         [TestMethod]
         public async Task Attack_ThatDealsNoDamage_IsRefused_AndConsumesNothing()
         {
-            Balance.Combat.Effectiveness.Add(new EffectivenessOptions { Attacker = Element.Fire, Defender = Element.Fire, Multiplier = 0 });
+            Balance.Combat.Effectiveness.Add(new EffectivenessOptions { Attacker = Element.Root, Defender = Element.Root, Multiplier = 0 });
             int id = await SeedDepositAsync();
             await GiveStagedAsync(OreType.Ruby, ItemStage.Faceted, 5);
 

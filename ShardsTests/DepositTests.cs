@@ -74,7 +74,7 @@ namespace ShardsTests
         {
             DepositDTO Make(DateOnly week, DepositStatus status) => new()
             {
-                PlayerId = 1, Slot = 1, Ore = OreType.Ruby, WeekStart = week, Element = Element.Fire, DefenseMax = 10, DefenseCurrent = 10,
+                PlayerId = 1, Slot = 1, Ore = OreType.Ruby, WeekStart = week, Element = Element.Root, DefenseMax = 10, DefenseCurrent = 10,
                 StockMax = 10, StockRemaining = 10, Status = status, CreatedAt = Start,
             };
 
@@ -104,6 +104,9 @@ namespace ShardsTests
             Assert.AreEqual(1000, Rules.StockFor(OreType.Sapphire, 50), "50 x 40 / 2");
             Assert.AreEqual(667, Rules.StockFor(OreType.Emerald, 100), "100 x 40 / 6");
             Assert.AreEqual(667, Rules.StockFor(OreType.Amethyst, 200), "200 x 40 / 12");
+            Assert.AreEqual(667, Rules.StockFor(OreType.Orpiment, 200), "200 x 40 / 12");
+            Assert.AreEqual(1000, Rules.StockFor(OreType.Jasper, 50), "50 x 40 / 2");
+            Assert.AreEqual(667, Rules.StockFor(OreType.Aragonite, 100), "100 x 40 / 6");
             Assert.ThrowsExactly<KeyNotFoundException>(() => Rules.StockFor(OreType.Quartz, 50));
         }
 
@@ -132,13 +135,13 @@ namespace ShardsTests
         public void Roll_OnlyDrawsOresUpToTheUnlockedTier()
         {
             var level1 = Enumerable.Range(1, 300).Select(p => DepositTracker.Roll(Rules, p, Saturday, 1, 0, 1, null).Ore).ToHashSet();
-            CollectionAssert.AreEquivalent(new[] { OreType.Ruby, OreType.Sapphire }, level1.ToArray());
+            CollectionAssert.AreEquivalent(new[] { OreType.Ruby, OreType.Sapphire, OreType.Jasper }, level1.ToArray());
 
             var level2 = Enumerable.Range(1, 300).Select(p => DepositTracker.Roll(Rules, p, Saturday, 1, 0, 2, null).Ore).ToHashSet();
-            CollectionAssert.AreEquivalent(new[] { OreType.Ruby, OreType.Sapphire, OreType.Emerald }, level2.ToArray());
+            CollectionAssert.AreEquivalent(new[] { OreType.Ruby, OreType.Sapphire, OreType.Jasper, OreType.Emerald, OreType.Aragonite }, level2.ToArray());
 
             var level3 = Enumerable.Range(1, 600).Select(p => DepositTracker.Roll(Rules, p, Saturday, 1, 0, 3, null).Ore).ToHashSet();
-            CollectionAssert.AreEquivalent(new[] { OreType.Ruby, OreType.Sapphire, OreType.Emerald, OreType.Amethyst }, level3.ToArray());
+            CollectionAssert.AreEquivalent(new[] { OreType.Ruby, OreType.Sapphire, OreType.Emerald, OreType.Amethyst, OreType.Orpiment, OreType.Jasper, OreType.Aragonite }, level3.ToArray());
         }
 
         [TestMethod]
@@ -148,10 +151,11 @@ namespace ShardsTests
 
             double Share(OreType ore) => draws.Count(o => o == ore) / (double)draws.Count;
 
-            // pesos 4, 4, 3 e 2 (total 13): a ametista sai ~15% das vezes, a esmeralda ~23%
-            Assert.IsTrue(Share(OreType.Amethyst) is > 0.11 and < 0.20, Share(OreType.Amethyst).ToString());
-            Assert.IsTrue(Share(OreType.Emerald) is > 0.18 and < 0.28, Share(OreType.Emerald).ToString());
+            // pesos 4 (três comuns), 3 (duas médias) e 2 (duas raras), total 22: a ametista sai ~9% das vezes, a esmeralda ~14%
+            Assert.IsTrue(Share(OreType.Amethyst) is > 0.06 and < 0.12, Share(OreType.Amethyst).ToString());
+            Assert.IsTrue(Share(OreType.Emerald) is > 0.10 and < 0.18, Share(OreType.Emerald).ToString());
             Assert.IsTrue(Share(OreType.Amethyst) < Share(OreType.Emerald));
+            Assert.IsTrue(Share(OreType.Orpiment) < Share(OreType.Aragonite) && Share(OreType.Aragonite) < Share(OreType.Jasper));
         }
 
         [TestMethod]
@@ -168,6 +172,7 @@ namespace ShardsTests
         public void Roll_WithASingleOreAvailable_MayRepeatIt()
         {
             Balance.Ores.Single(o => o.Ore == OreType.Sapphire).Deposit = null;
+            Balance.Ores.Single(o => o.Ore == OreType.Jasper).Deposit = null;
 
             Assert.AreEqual(OreType.Ruby, DepositTracker.Roll(Rules, 7, Saturday, 1, 1, 1, OreType.Ruby).Ore);
         }
@@ -226,6 +231,7 @@ namespace ShardsTests
         {
             DepositOf(OreType.Emerald).Tier = 1; // a faixa 2 fica sem minério
 
+            DepositOf(OreType.Aragonite).Tier = 1;
             Assert.IsTrue(Failures.Any(f => f.Contains("Tiers[2]") && f.Contains("nenhum minério")));
         }
 
@@ -397,7 +403,7 @@ namespace ShardsTests
 
             Assert.AreEqual(1, deposits.UnlockedTier);
             Assert.AreEqual(3, deposits.Items.Count);
-            Assert.IsTrue(deposits.Items.All(i => i.Rarity == 1 && i.OreType is OreType.Ruby or OreType.Sapphire));
+            Assert.IsTrue(deposits.Items.All(i => i.Rarity == 1 && i.OreType is OreType.Ruby or OreType.Sapphire or OreType.Jasper));
         }
 
         [TestMethod]
@@ -410,7 +416,7 @@ namespace ShardsTests
                 playerId = (await ctx.Player.SingleAsync(p => p.UserId == 7)).Id;
                 ctx.Deposit.Add(new DepositDTO
                 {
-                    PlayerId = playerId, Slot = 1, Ore = OreType.Amethyst, WeekStart = new DateOnly(2026, 9, 26), Element = Element.Wind,
+                    PlayerId = playerId, Slot = 1, Ore = OreType.Amethyst, WeekStart = new DateOnly(2026, 9, 26), Element = Element.Crown,
                     DefenseMax = 100, DefenseCurrent = 10, StockMax = 100, StockRemaining = 100, Status = DepositStatus.Open, CreatedAt = Start,
                 });
                 await ctx.SaveChangesAsync();
@@ -552,8 +558,8 @@ namespace ShardsTests
             var item = deposits.GetProperty("items")[0];
             Assert.IsTrue(new[] { "Light", "Medium", "Hard" }.Contains(item.GetProperty("tier").GetString()));
             Assert.AreEqual("Sealed", item.GetProperty("status").GetString());
-            Assert.IsTrue(new[] { "Ruby", "Sapphire", "Emerald", "Amethyst" }.Contains(item.GetProperty("oreType").GetString()));
-            Assert.IsTrue(new[] { "Fire", "Water", "Wind" }.Contains(item.GetProperty("element").GetString()));
+            Assert.IsTrue(new[] { "Ruby", "Sapphire", "Emerald", "Amethyst", "Orpiment", "Jasper", "Aragonite" }.Contains(item.GetProperty("oreType").GetString()));
+            Assert.IsTrue(new[] { "Root", "Vision", "Heart", "Crown", "Flow", "Sun" }.Contains(item.GetProperty("element").GetString()));
             Assert.IsTrue(item.GetProperty("rarity").GetInt32() is >= 1 and <= 3);
             Assert.IsTrue(item.GetProperty("unitsPerEnergy").GetInt32() >= 1);
             Assert.IsTrue(item.GetProperty("canRotate").GetBoolean());

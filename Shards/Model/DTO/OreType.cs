@@ -15,5 +15,14 @@ namespace Shards.Model.DTO
 
         /// <summary>Ametista: minério exclusivo dos depósitos (minas finitas). Não é produzida por minas comuns.</summary>
         Amethyst = 7,
+
+        /// <summary>Ouropigmento: exclusivo dos depósitos (raridade 3).</summary>
+        Orpiment = 8,
+
+        /// <summary>Jaspe: exclusivo dos depósitos (raridade 1).</summary>
+        Jasper = 9,
+
+        /// <summary>Aragonita: exclusivo dos depósitos (raridade 2).</summary>
+        Aragonite = 10,
     }
 }

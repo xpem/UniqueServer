@@ -3,7 +3,6 @@
 | Workflow | Quando | O que guarda | Destino no Drive |
 |---|---|---|---|
 | `backup-postgres.yml` | Todo dia, 02:00 UTC | Bancos Postgres e fotos | `Backups/postgres` e `Backups/arquivos` |
-| `backup-mysql.yml` | Todo dia, 02:30 UTC | Banco MySQL do XpemMercurio, criptografado | `Backups/mysql` |
 | `backup-servidor.yml` | Domingo, 03:00 UTC | Configuração do servidor, criptografada | `Backups/servidor` |
 
 Para remontar o servidor inteiro numa máquina nova, siga [restaurar-servidor.md](restaurar-servidor.md).
@@ -18,7 +17,7 @@ Para remontar o servidor inteiro numa máquina nova, siga [restaurar-servidor.md
 
 A lista de caminhos fica em `scripts/backup-servidor.sh`.
 
-**Não entra:** bancos MySQL (têm o workflow próprio, abaixo), volumes do Docker, o que estiver em outro servidor e o que o deploy gera a partir do Git.
+**Não entra:** volumes do Docker, o que estiver em outro servidor e o que o deploy gera a partir do Git.
 
 ## Ativar
 
@@ -44,23 +43,3 @@ tar -xzf servidor.tar.gz
 O `gpg` pede a senha. Os arquivos extraídos contêm senhas e chaves: apague a pasta depois de usar.
 
 No servidor novo, copie os arquivos um a um para os mesmos caminhos, em vez de extrair tudo sobre `/`. O `etc/fstab` e a configuração de rede são específicos da máquina antiga.
-
-## Banco MySQL do XpemMercurio
-
-### Ativar
-
-1. No servidor que roda as actions, instale o cliente: `apt install default-mysql-client`.
-2. Nos secrets do repositório no Gitea, crie `MERCURIO_DB_HOST`, `MERCURIO_DB_USER` e `MERCURIO_DB_PASS`, com os dados da connection string `LogisticsConn` de produção. `BACKUP_PASSPHRASE` é a mesma do backup da configuração.
-3. Se o MySQL estiver em outro servidor, ele precisa aceitar a conexão desse usuário a partir do IP do servidor das actions, com TLS.
-
-A porta (3306) e o nome do banco (`XpemMercurio`) são os padrões de `scripts/backup-mysql.sh`.
-
-### Restaurar
-
-O arquivo contém o `CREATE DATABASE`: restaurar **substitui as tabelas** do banco `XpemMercurio` no servidor de destino. Confira o destino antes.
-
-```bash
-gpg --output mercurio.sql.gz --decrypt XpemMercurio_<data>.sql.gz.gpg
-gunzip mercurio.sql.gz
-mysql -h <servidor> -u <usuario> -p < mercurio.sql
-```

@@ -21,7 +21,6 @@ CAMINHOS=(
   etc/letsencrypt
   etc/ssl/private
   etc/postgresql
-  etc/mysql
   etc/cron.d
   etc/crontab
   var/spool/cron

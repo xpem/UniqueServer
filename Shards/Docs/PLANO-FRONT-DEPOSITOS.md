@@ -59,7 +59,7 @@ As mesmas de `PLANO-FRONT-OFICINA.md` (rotas em `/Shards/...`, JSON camelCase, e
   "rerolls": { "used": 0, "freeLeft": 1, "nextCost": null, "canAfford": true },
   "items": [
     {
-      "id": 41, "slot": 1, "oreType": "Ruby", "rarity": 1, "tier": "Light", "element": "Fire",
+      "id": 41, "slot": 1, "oreType": "Ruby", "rarity": 1, "tier": "Light", "element": "Root",
       "defenseCurrent": 52, "defenseMax": 52,
       "stockRemaining": 693, "stockMax": 693,
       "status": "Sealed", "canRotate": true, "canAttack": true, "canMine": false,
@@ -83,7 +83,7 @@ As mesmas de `PLANO-FRONT-OFICINA.md` (rotas em `/Shards/...`, JSON camelCase, e
 - `slot`: posição na semana (1 a 3). **A dificuldade não vem do slot, vem do minério.**
 - `oreType`: o minério que o depósito rende (`Ruby`, `Sapphire`, `Emerald`, `Amethyst`). É sorteado entre os minérios das raridades liberadas, com **peso pela raridade** (os mais raros aparecem menos). O quartzo nunca aparece.
 - `rarity` / `tier`: raridade do minério (1 a 3) e o nome da faixa (`Light`, `Medium`, `Hard`). **A defesa depende da raridade** (maior raridade, mais defesa e mais contra-ataque).
-- `element`: o elemento **do minério** (Rubi Fogo, Safira Água, Esmeralda e Ametista Vento). Use `state.combat.effectiveness[]` para mostrar vantagem e desvantagem contra as gemas do jogador.
+- `element`: o elemento **do minério** (Rubi Raiz, Safira Visão, Esmeralda Coração, Ametista Coroa, Ouropigmento Sol, Jaspe Raiz, Aragonita Fluxo). Use `state.combat.effectiveness[]` para mostrar vantagem e desvantagem contra as gemas do jogador.
 - `defenseCurrent` / `defenseMax`: pontos de defesa a derrubar. `stockRemaining` / `stockMax`: o que há para extrair, **em unidades do minério** (o estoque de minérios baratos é maior em unidades).
 - `unitsPerEnergy`: unidades extraídas por **ponto** de energia de exploração (minério barato rende mais por ponto, o raro menos, para o prêmio por energia ser parecido). `xpPerEnergy`: XP por ponto gasto na extração.
 - `status`: `Sealed` (intocado), `Open` (já atacado, persiste até esgotar), `Depleted`, `Expired`. Ofertas intocadas de semanas passadas **não são enviadas** (já contam como expiradas).

@@ -215,7 +215,7 @@ namespace ShardsTests
             Assert.AreEqual(5, polished.InputQuantity);
             Assert.AreEqual(25, polished.Cost.Single().Quantity);
             Assert.IsFalse(polished.SkillAllows, "sem a skill");
-            Assert.AreEqual(4, polished.Gems.Count, "Ruby, Sapphire, Emerald e Amethyst (sem Quartz)");
+            Assert.AreEqual(7, polished.Gems.Count, "as três gemas e os quatro exclusivos (sem Quartz)");
             Assert.IsTrue(polished.Gems.Single(g => g.OreType == OreType.Ruby).CanAfford);
             Assert.AreEqual(5, polished.Gems.Single(g => g.OreType == OreType.Ruby).Available);
             Assert.IsFalse(polished.Gems.Single(g => g.OreType == OreType.Sapphire).CanAfford);

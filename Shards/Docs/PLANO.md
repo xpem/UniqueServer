@@ -599,3 +599,49 @@ Pedido em `AncestralShards/docs/PEDIDO-BACKEND-COLECAO.md`, ampliado pelo dono: 
 - **Missões de conjunto:** `Collector` e `FullSet` (agora "Trio Facetado") pedem só as três gemas iniciais (`MissionCatalog.StarterGems`), e não mais todo minério `Kind = Gem` do catálogo (seção 14). Assim um minério novo não trava a cadeia. Não criar missão que exija todos os minérios.
 - **Migration:** `AddCollectionCards` (tabela `CollectionCard`). Preenche os jogadores atuais a partir do inventário, com a data vazia (desconhecida), já como vistas e com a recompensa por resgatar. **O dono aplica no banco.** Aplique junto com a publicação: o que for obtido entre uma e outra só entra na coleção na próxima vez que o item for obtido.
 - **Simulação:** `SIMULACAO-ECONOMIA.md`, seção "Coleção de minérios".
+
+---
+
+## 28. Elementos viram chacras  ✅ pronta (578 testes)
+
+Fogo, Água e Vento saem; o elemento de um minério passa a ser o seu **chacra**. As seções anteriores ainda citam os nomes antigos.
+
+- **Regra:** os chacras formam uma coluna de 7 e **cada um vence os três acima dele**, voltando à base depois do topo. ×1,5 e ×0,75 continuam iguais.
+
+| Posição | Chacra | `Element` | Minério | Vence hoje |
+|---|---|---|---|---|
+| 1 | Básico (Raiz) | `Root` | Rubi | Coração |
+| 2 | Sacral | ainda não existe | | |
+| 3 | Plexo solar | ainda não existe | | |
+| 4 | Cardíaco (Coração) | `Heart` | Esmeralda | Visão, Coroa |
+| 5 | Laríngeo | ainda não existe | | |
+| 6 | Frontal (Visão) | `Vision` | Safira | Coroa, Raiz |
+| 7 | Coronário (Coroa) | `Crown` | Ametista | Raiz |
+
+- **Chacra novo:** entra junto do minério que o introduz (enum, matriz e catálogo), na posição dele. As relações que já existem não mudam.
+- **O que mudou no combate:** só a ametista, que era Vento. Rubi, esmeralda e safira mantêm as relações entre si. Contra o depósito de ametista, a melhor atacante passa de Rubi (48 por facetada) para Esmeralda (36).
+- **Economia:** depósito de ametista com defesa 200, contra-ataque incluído: o prêmio paga cerca de 1,55x o custo com Esmeralda (era 1,81x com Rubi) e 1,08x só com Rubi. O `simulate_economy.py` usa só o maior e o menor multiplicador da matriz, então a saída dele não muda e **não vê** essa diferença: o "com vantagem" dele supõe Rubi, que já não tem vantagem sobre a ametista.
+- **API:** o campo continua `element`; só os valores mudam. Um front antigo mostra o nome em inglês com um ícone de interrogação, sem quebrar.
+- **Migration:** `ConvertElementsToChakras`. Os números gravados continuam valendo (1 Raiz, 2 Visão, 3 Coração); só os depósitos de ametista passam a 4 (Coroa). **O dono aplica no banco**, depois de publicar o backend novo: o antigo não conhece o valor 4. Até lá, os depósitos de ametista já criados seguem como Coração.
+- **Sem** skill, missão, diária, rota ou erro novos: é a mesma mecânica com outros nomes.
+
+---
+
+## 29. Ouropigmento, jaspe e aragonita  ✅ pronta (582 testes)
+
+Três minérios `Exclusive`: como a ametista, só saem dos depósitos semanais, por sorteio. São lapidáveis e têm carta na coleção.
+
+| Minério | `OreType` | Chacra | Raridade | Peso | Valor | Un. por energia | Ataque / defesa (polida; facetada ×8) | Papel |
+|---|---|---|---|---|---|---|---|---|
+| Jaspe | `Jasper` (9) | Raiz | 1 | 4 | 2 | 6 | 2 / 4 | Protetiva |
+| Aragonita | `Aragonite` (10) | Fluxo (`Flow`, 5) | 2 | 3 | 6 | 2 | 3 / 3 | Equilibrada |
+| Ouropigmento | `Orpiment` (8) | Sol (`Sun`, 6) | 3 | 2 | 12 | 1 | 5 / 1 | A mais ofensiva, oposta à ametista |
+
+- **Uma por raridade**, com os números dos minérios que já existem na mesma faixa. A soma dos atributos continua 6.
+- **Quem vence quem:** Raiz > Fluxo, Sol, Coração; Fluxo > Sol, Coração; Sol > Coração, Visão; Coração > Visão, Coroa; Visão > Coroa, Raiz, Fluxo; Coroa > Raiz, Fluxo, Sol. Só falta o chacra 5 (laríngeo).
+- **Sorteio com tudo liberado** (soma dos pesos 22, antes 13): Rubi, Safira e Jaspe 18% cada; Esmeralda e Aragonita 14%; Ametista e Ouropigmento 9%. **A ametista cai de 15% para 9% por oferta**; a chance de vir ao menos uma nas 3 ofertas da semana vai de 39% para 25%.
+- **Economia:** com a melhor gema das minas, o prêmio paga de 1,27x (raridade 1) a 1,81x (ouropigmento, com Rubi) o custo. O pior caso é só com Rubi contra Safira (0,87x), que já existia. Sempre há uma gema das minas com vantagem (teste `EveryDepositOre_HasACommonGemWithAdvantage`). Sem ciclo infinito: depósito não paga quartzo.
+- **Coleção:** mais 3 cartas e 9 acabamentos, até 1.350 quartzos e 240 XP, uma vez só.
+- **Habilidades, missões e diárias:** nenhuma nova. A skill `Deposits` (1 a 3) já libera cada raridade; as missões de conjunto e a diária de gemas continuam só com as gemas das minas.
+- **Sem uso próprio ainda:** nenhuma poção os pede. É o próximo destino natural.
+- **Migration:** nenhuma. As ofertas já criadas ficam como estão; os novos entram nas próximas semanas e nas trocas.

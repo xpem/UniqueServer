@@ -6,11 +6,9 @@ Roteiro para remontar o servidor numa máquina nova, a partir dos backups do Goo
 
 Guarde uma cópia deste arquivo no Drive: o Gitea cai junto com o servidor.
 
-**Fora deste roteiro:** o XpemMercurio, publicado por SSH em um servidor definido nos secrets do GitHub. A restauração do banco dele está em [backup.md](backup.md#banco-mysql-do-xpemmercurio).
-
 ## O que você precisa ter fora do servidor
 
-- [ ] `BACKUP_PASSPHRASE`. Sem ela, não há como abrir o backup da configuração nem o do MySQL.
+- [ ] `BACKUP_PASSPHRASE`. Sem ela, não há como abrir o backup da configuração.
 - [ ] Acesso à conta do Google do Drive, incluindo o segundo fator.
 - [ ] Acesso ao roteador, ao DNS dos domínios e, se usado, ao Cloudflare.
 - [ ] Keystore do Android do XpemFinancial e a senha dela.
@@ -74,7 +72,6 @@ Use `pacotes.txt` como lista de conferência, sem instalar tudo de uma vez. O ne
 | Node | Actions e, conforme `servicos.txt`, sites em Node |
 | Google Chrome | Testes no deploy do AncestralShards |
 | Proxy (nginx, Apache, Caddy ou cloudflared) | Acesso externo **[confirmar]** |
-| `default-mysql-client` | Backup do MySQL |
 | Workload `maui-android` do .NET | Deploy do XpemFinancial |
 
 A versão do Postgres antigo está no começo do dump:
@@ -195,7 +192,7 @@ Instale um Gitea novo, crie os repositórios vazios com os mesmos nomes e envie 
 
 | Repositório | Secrets e variáveis |
 |---|---|
-| UniqueServer | `BACKUP_PASSPHRASE`, `DB_USER`, `DB_PASS`, `MERCURIO_DB_HOST`, `MERCURIO_DB_USER`, `MERCURIO_DB_PASS` |
+| UniqueServer | `BACKUP_PASSPHRASE`, `DB_USER`, `DB_PASS` |
 | XPEMInventory | variáveis `DEPLOY_DIR` e `SERVICE_NAME` |
 | XpemFinancial | `API_ADDRESS`, `KEY32`, `IV16`, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` |
 | AncestralShards | nenhum |
@@ -268,7 +265,7 @@ Ative também os outros serviços listados em `inventario/servicos.txt` que fore
 - [ ] O jogo carrega o estado de uma conta existente.
 - [ ] Os certificados são válidos.
 - [ ] Um PR mergeado publica sozinho.
-- [ ] Os três backups voltam a rodar: `git push origin main:run-backup`. Confira os arquivos novos no Drive.
+- [ ] Os dois backups voltam a rodar: `git push origin main:run-backup`. Confira os arquivos novos no Drive.
 
 Por fim, apague os arquivos temporários, que contêm senhas e chaves:
 

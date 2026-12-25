@@ -35,7 +35,7 @@ namespace ShardsTests
                 var d = await ctx.Deposit.SingleAsync(x => x.Id == id);
                 d.Status = DepositStatus.Open;
                 d.Ore = OreType.Amethyst;
-                d.Element = Element.Wind;
+                d.Element = Element.Crown;
                 d.DefenseCurrent = 0;
                 d.DefenseRegenFromUtc = Rules.UtcNow;
                 d.StockMax = d.StockRemaining = stock;
