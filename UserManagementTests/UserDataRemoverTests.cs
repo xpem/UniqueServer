@@ -1,10 +1,6 @@
-using Bookshelf.Service;
-using Financial.Repo;
-using Inventory.Repo.Interfaces;
-using Inventory.Service;
+using BaseModels;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using Shards.Repo;
 using UserManagement.Model;
 using UserManagement.Repo;
 using UserManagement.Service;
@@ -18,6 +14,8 @@ namespace UserManagementTests
         const int Uid = 7;
 
         readonly List<string> calls = [];
+        Mock<IUserRepo> userRepo = null!;
+        Mock<IUserHistoricRepo> userHistoric = null!;
         UserDataRemover remover = null!;
 
         [TestInitialize]
@@ -25,60 +23,35 @@ namespace UserManagementTests
         {
             calls.Clear();
 
-            Mock<IUserRepo> userRepo = new();
+            userRepo = new();
             userRepo.Setup(r => r.DeleteAsync(Uid)).Callback(() => calls.Add("user")).Returns(Task.CompletedTask);
 
-            Mock<IUserHistoricRepo> userHistoric = new();
+            userHistoric = new();
             userHistoric.Setup(r => r.DeleteAllAsync(Uid)).Callback(() => calls.Add("userHistoric")).Returns(Task.CompletedTask);
 
-            Mock<IBookService> books = new();
-            books.Setup(r => r.DeleteAllAsync(Uid)).Callback(() => calls.Add("books")).ReturnsAsync(0);
+            remover = CreateRemover("bookshelf", "financial", "inventory", "shards");
+        }
 
-            Mock<IBookHistoricService> bookHistoric = new();
-            bookHistoric.Setup(r => r.DeleteAllAsync(Uid)).Callback(() => calls.Add("bookHistoric")).ReturnsAsync(0);
+        private UserDataRemover CreateRemover(params string[] systems) =>
+            new(userRepo.Object, userHistoric.Object, systems.Select(Eraser).ToList());
 
-            Mock<IFinancialDataRepo> financial = new();
-            financial.Setup(r => r.DeleteAllAsync(Uid)).Callback(() => calls.Add("financial")).Returns(Task.CompletedTask);
-
-            Mock<IShardsDataRepo> shards = new();
-            shards.Setup(r => r.DeleteAllAsync(Uid)).Callback(() => calls.Add("shards")).Returns(Task.CompletedTask);
-
-            Mock<IInventoryDataRepo> inventoryRepo = new();
-            inventoryRepo.Setup(r => r.GetImageNamesAsync(Uid)).ReturnsAsync([]);
-            inventoryRepo.Setup(r => r.DeleteAllAsync(Uid)).Callback(() => calls.Add("inventory")).Returns(Task.CompletedTask);
-
-            Mock<IItemIdentificationRepo> identificationRepo = new();
-            identificationRepo.Setup(r => r.GetPhotoNamesAsync(Uid)).ReturnsAsync([]);
-            identificationRepo.Setup(r => r.DeleteAllAsync(Uid)).Callback(() => calls.Add("identification")).Returns(Task.CompletedTask);
-            IdentificationDataRemover identification = new(identificationRepo.Object, new IdentificationPhotoStore(Path.GetTempPath()));
-
-            remover = new UserDataRemover(userRepo.Object, userHistoric.Object, books.Object, bookHistoric.Object,
-                identification, new InventoryDataRemover(inventoryRepo.Object, Path.GetTempPath()),
-                financial.Object, shards.Object);
+        private IUserDataEraser Eraser(string system)
+        {
+            Mock<IUserDataEraser> eraser = new();
+            eraser.Setup(e => e.System).Returns(system);
+            eraser.Setup(e => e.DeleteAllAsync(Uid)).Callback(() => calls.Add(system)).Returns(Task.CompletedTask);
+            return eraser.Object;
         }
 
         [TestMethod]
-        public async Task DeleteSystem_Bookshelf_DeletesOnlyBooks()
+        [DataRow(DataDeletionSystems.Bookshelf)]
+        [DataRow(DataDeletionSystems.Financial)]
+        [DataRow(DataDeletionSystems.Inventory)]
+        public async Task DeleteSystem_DeletesOnlyThatSystem(string system)
         {
-            await remover.DeleteSystemAsync(Uid, DataDeletionSystems.Bookshelf);
+            await remover.DeleteSystemAsync(Uid, system);
 
-            CollectionAssert.AreEqual(new[] { "bookHistoric", "books" }, calls);
-        }
-
-        [TestMethod]
-        public async Task DeleteSystem_Financial_DeletesOnlyFinancial()
-        {
-            await remover.DeleteSystemAsync(Uid, DataDeletionSystems.Financial);
-
-            CollectionAssert.AreEqual(new[] { "financial" }, calls);
-        }
-
-        [TestMethod]
-        public async Task DeleteSystem_Inventory_DeletesIdentificationsAndInventory()
-        {
-            await remover.DeleteSystemAsync(Uid, DataDeletionSystems.Inventory);
-
-            CollectionAssert.AreEqual(new[] { "identification", "inventory" }, calls);
+            CollectionAssert.AreEqual(new[] { system }, calls);
         }
 
         [TestMethod]
@@ -89,12 +62,43 @@ namespace UserManagementTests
         }
 
         [TestMethod]
+        public async Task DeleteSystem_NotRegistered_Throws()
+        {
+            remover = CreateRemover("financial");
+
+            await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => remover.DeleteSystemAsync(Uid, DataDeletionSystems.Bookshelf));
+            Assert.AreEqual(0, calls.Count);
+        }
+
+        [TestMethod]
         public async Task DeleteAccount_DeletesEverySystem_ShardsIncluded_AndTheUserLast()
         {
             await remover.DeleteAccountAsync(Uid);
 
-            CollectionAssert.AreEqual(
-                new[] { "bookHistoric", "books", "financial", "identification", "inventory", "shards", "userHistoric", "user" }, calls);
+            CollectionAssert.AreEqual(new[] { "bookshelf", "financial", "inventory", "shards", "userHistoric", "user" }, calls);
+        }
+
+        [TestMethod]
+        public async Task DeleteAccount_RunsNewModulesToo()
+        {
+            remover = CreateRemover("bookshelf", "financial", "inventory", "shards", "novo");
+
+            await remover.DeleteAccountAsync(Uid);
+
+            CollectionAssert.AreEqual(new[] { "bookshelf", "financial", "inventory", "shards", "novo", "userHistoric", "user" }, calls);
+        }
+
+        [TestMethod]
+        [DataRow("bookshelf")]
+        [DataRow("financial")]
+        [DataRow("inventory")]
+        [DataRow("shards")]
+        public async Task DeleteAccount_WithASystemMissing_DeletesNothing(string missing)
+        {
+            remover = CreateRemover([.. DataDeletionSystems.RequiredForAccount.Where(s => s != missing)]);
+
+            await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => remover.DeleteAccountAsync(Uid));
+            Assert.AreEqual(0, calls.Count);
         }
     }
 }

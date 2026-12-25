@@ -75,8 +75,8 @@ flowchart LR
 ```
 
 - Controllers stay thin; business rules live in the services, with data access behind repositories in most modules.
-- `Shards` has no reference to the other modules and links to users only by id, so it could be moved to its own service.
-- `BaseModels` holds types shared between modules.
+- Modules do not reference each other. `Shards` links to users only by id, so it could be moved to its own service.
+- `BaseModels` holds types shared between modules, such as `IUserDataEraser`: each module implements it to delete its own data, and account deletion runs all of them.
 
 ### Related repositories
 

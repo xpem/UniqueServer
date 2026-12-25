@@ -1,7 +1,4 @@
-using Bookshelf.Service;
-using Financial.Repo;
-using Inventory.Service;
-using Shards.Repo;
+using BaseModels;
 using UserManagement.Model;
 using UserManagement.Repo;
 
@@ -21,41 +18,39 @@ namespace UserManagement.Service
     }
 
     public class UserDataRemover(IUserRepo userRepo, IUserHistoricRepo userHistoricRepo,
-        IBookService bookService, IBookHistoricService bookHistoricService,
-        IdentificationDataRemover identificationDataRemover, InventoryDataRemover inventoryDataRemover,
-        IFinancialDataRepo financialDataRepo, IShardsDataRepo shardsDataRepo) : IUserDataRemover
+        IEnumerable<IUserDataEraser> erasers) : IUserDataRemover
     {
+        private readonly List<IUserDataEraser> _erasers = [.. erasers];
+
         public async Task DeleteSystemAsync(int uid, string system)
         {
-            switch (system)
-            {
-                case DataDeletionSystems.Bookshelf:
-                    await bookHistoricService.DeleteAllAsync(uid);
-                    await bookService.DeleteAllAsync(uid);
-                    break;
-                case DataDeletionSystems.Financial:
-                    await financialDataRepo.DeleteAllAsync(uid);
-                    break;
-                case DataDeletionSystems.Inventory:
-                    await identificationDataRemover.DeleteAllAsync(uid);
-                    await inventoryDataRemover.DeleteAllAsync(uid);
-                    break;
-                default:
-                    throw new ArgumentException($"Unknown system: {system}", nameof(system));
-            }
+            if (!DataDeletionSystems.All.Contains(system))
+                throw new ArgumentException($"Unknown system: {system}", nameof(system));
+
+            EnsureRegistered([system]);
+
+            foreach (IUserDataEraser eraser in _erasers.Where(e => e.System == system))
+                await eraser.DeleteAllAsync(uid);
         }
 
         public async Task DeleteAccountAsync(int uid)
         {
-            foreach (string system in DataDeletionSystems.All)
-                await DeleteSystemAsync(uid, system);
+            // antes de apagar qualquer coisa: um módulo sem registro deixaria os dados dele para trás em silêncio
+            EnsureRegistered(DataDeletionSystems.RequiredForAccount);
 
-            // o Shards não é uma opção da página de exclusão, mas a conta não pode deixar o jogador sem dono
-            await shardsDataRepo.DeleteAllAsync(uid);
+            foreach (IUserDataEraser eraser in _erasers)
+                await eraser.DeleteAllAsync(uid);
 
             // por último: se algo acima falhar, a conta continua existindo e o pedido pode ser repetido
             await userHistoricRepo.DeleteAllAsync(uid);
             await userRepo.DeleteAsync(uid);
+        }
+
+        private void EnsureRegistered(IEnumerable<string> systems)
+        {
+            string[] missing = [.. systems.Where(s => !_erasers.Any(e => e.System == s))];
+            if (missing.Length > 0)
+                throw new InvalidOperationException($"No {nameof(IUserDataEraser)} registered for: {string.Join(", ", missing)}");
         }
     }
 }

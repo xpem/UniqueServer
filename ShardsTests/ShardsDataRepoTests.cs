@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Shards.Model.DTO;
 using Shards.Repo;
+using Shards.Service;
 
 namespace ShardsTests
 {
@@ -21,7 +22,9 @@ namespace ShardsTests
             await AddPlayerAsync(factory, 1);
             await AddPlayerAsync(factory, 2);
 
-            await new ShardsDataRepo(factory).DeleteAllAsync(1);
+            ShardsUserDataEraser eraser = new(new ShardsDataRepo(factory));
+            Assert.AreEqual("shards", eraser.System);
+            await eraser.DeleteAllAsync(1);
 
             using var check = factory.CreateDbContext();
             Assert.AreEqual(2, (await check.Player.SingleAsync()).UserId);

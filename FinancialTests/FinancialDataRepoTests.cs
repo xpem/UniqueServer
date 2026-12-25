@@ -1,5 +1,6 @@
 using Financial.Model.DTO;
 using Financial.Repo;
+using Financial.Service;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -64,7 +65,9 @@ namespace FinancialTests
         {
             CollectionAssert.AreEqual(new[] { 1, 1, 1, 1, 4 }, await CountAsync(1));
 
-            await new FinancialDataRepo(_factory).DeleteAllAsync(1);
+            FinancialUserDataEraser eraser = new(new FinancialDataRepo(_factory));
+            Assert.AreEqual("financial", eraser.System);
+            await eraser.DeleteAllAsync(1);
 
             CollectionAssert.AreEqual(new[] { 0, 0, 0, 0, 0 }, await CountAsync(1));
             CollectionAssert.AreEqual(new[] { 1, 1, 1, 1, 4 }, await CountAsync(2));

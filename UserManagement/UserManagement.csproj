@@ -26,10 +26,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BaseModels\BaseModels.csproj" />
-    <ProjectReference Include="..\Bookshelf\Bookshelf.csproj" />
-    <ProjectReference Include="..\Inventory\Inventory.csproj" />
-    <ProjectReference Include="..\Financial\Financial.csproj" />
-    <ProjectReference Include="..\Shards\Shards.csproj" />
   </ItemGroup>
 
 </Project>

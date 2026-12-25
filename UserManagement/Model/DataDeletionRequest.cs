@@ -49,6 +49,13 @@ namespace UserManagement.Model
         public const string Financial = "financial";
         public const string Inventory = "inventory";
 
+        /// <summary>Os que o usuário pode escolher na página de exclusão.</summary>
         public static readonly IReadOnlyList<string> All = [Bookshelf, Financial, Inventory];
+
+        /// <summary>Não é uma opção da página, mas a conta não pode deixar o jogador sem dono.</summary>
+        public const string Shards = "shards";
+
+        /// <summary>Sem um destes registrado, a exclusão da conta é recusada, para não deixar dados para trás.</summary>
+        public static readonly IReadOnlyList<string> RequiredForAccount = [.. All, Shards];
     }
 }

@@ -118,6 +118,13 @@ namespace UniqueServer
             services.AddScoped(provider => new InventoryDataRemover(
                 provider.GetRequiredService<IInventoryDataRepo>(),
                 Path.Combine(provider.GetRequiredService<IHostEnvironment>().ContentRootPath, "StaticFiles", "ItemsImages")));
+
+            // um por módulo, chamados nesta ordem pelo UserDataRemover na exclusão da conta
+            services.AddScoped<BaseModels.IUserDataEraser, BookshelfUserDataEraser>();
+            services.AddScoped<BaseModels.IUserDataEraser, FinancialUserDataEraser>();
+            services.AddScoped<BaseModels.IUserDataEraser, InventoryUserDataEraser>();
+            services.AddScoped<BaseModels.IUserDataEraser, ShardsUserDataEraser>();
+
             services.AddScoped<IDataDeletionRequestRepo, DataDeletionRequestRepo>();
             services.AddScoped<IDataDeletionRequestService, DataDeletionRequestService>();
             services.AddScoped<IUserSessionService, UserSessionService>(); // usa o TimeProvider registrado em "shards"
