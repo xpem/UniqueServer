@@ -317,11 +317,24 @@ namespace Shards.Model.Rules
 
         public OreOptions? FindOre(OreType ore) => _balance.Ores.FirstOrDefault(o => o.Ore == ore);
 
-        /// <summary>Gemas de mina comum (Kind Gem): as missões de coleção (Collector, FullSet) olham este conjunto.</summary>
+        /// <summary>Gemas de mina comum (Kind Gem): contam para a diária Gems. Cresce com o catálogo.</summary>
         public IReadOnlyCollection<OreType> GemOres => _balance.Ores.Where(o => o.Kind == OreKind.Gem).Select(o => o.Ore).ToList();
 
         /// <summary>Minérios que a oficina aceita lapidar, na ordem do catálogo.</summary>
         public IReadOnlyCollection<OreType> CraftableOres => _balance.Ores.Where(o => o.Craftable).Select(o => o.Ore).ToList();
+
+        /// <summary>Os acabamentos possíveis da carta de um minério: Raw e, se ele é lapidável, os da oficina. Vazio para a moeda, que não tem carta.</summary>
+        public IReadOnlyList<ItemStage> CollectionStagesOf(OreType ore)
+        {
+            OreOptions? entry = FindOre(ore);
+            if (entry is null || entry.Kind == OreKind.Currency) return [];
+
+            return entry.Craftable ? [ItemStage.Raw, .. _balance.Workshop.OrderBy(s => s.Level).Select(s => s.Stage)] : [ItemStage.Raw];
+        }
+
+        public CollectionStageRewardOptions CollectionRewardOf(ItemStage stage) =>
+            _balance.Collection.Stages.FirstOrDefault(s => s.Stage == stage)
+            ?? throw new InvalidOperationException($"Collection.Stages sem recompensa para {stage}.");
 
         public bool IsCraftable(OreType ore) => FindOre(ore)?.Craftable == true;
 

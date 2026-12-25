@@ -206,6 +206,7 @@ namespace UniqueServer
             services.AddScoped<IWorkshopService, WorkshopService>();
             services.AddScoped<IPotionService, PotionService>();
             services.AddScoped<IDailyService, DailyService>();
+            services.AddScoped<ICollectionService, CollectionService>();
             services.AddScoped<IDepositService, DepositService>();
             services.AddScoped<IPlayerSkillService, PlayerSkillService>();
             services.AddScoped<IPlayerMissionService, PlayerMissionService>();

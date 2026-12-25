@@ -225,6 +225,7 @@ namespace Shards.Service
                 List<InventoryItemDTO> inventory = await ShardsQueries.GetInventoryAsync(ctx, player.Id);
                 foreach ((OreType ore, int quantity) in drops)
                     InventoryItemService.Add(ctx, inventory, player.Id, ore, quantity);
+                await CollectionTracker.RecordRawAsync(ctx, rules, player.Id, drops.Keys, now);
 
                 XpResult xp = rules.AddExperience(player.Level, player.Experience, xpGained);
                 player.Level = xp.Level;

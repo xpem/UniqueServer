@@ -49,7 +49,7 @@ namespace ShardsTests
         public void Craftable_IsTheThreeGemsAndTheAmethyst()
         {
             CollectionAssert.AreEqual(new[] { OreType.Ruby, OreType.Sapphire, OreType.Emerald, OreType.Amethyst }, Rules.CraftableOres.ToArray());
-            CollectionAssert.AreEqual(new[] { OreType.Ruby, OreType.Sapphire, OreType.Emerald }, Rules.GemOres.ToArray(), "a ametista é Exclusive: não entra em Collector nem FullSet");
+            CollectionAssert.AreEqual(new[] { OreType.Ruby, OreType.Sapphire, OreType.Emerald }, Rules.GemOres.ToArray(), "a ametista é Exclusive: não conta como gema comum");
             Assert.IsTrue(Rules.IsCraftable(OreType.Amethyst));
             Assert.IsFalse(Rules.IsCraftable(OreType.Quartz));
         }
@@ -336,21 +336,11 @@ namespace ShardsTests
         [TestMethod]
         public void Collector_DoesNotNeedAmethyst()
         {
-            // a ametista é Exclusive: não entra nas missões de coleção (Collector, FullSet)
+            // as missões de coleção (Collector, FullSet) pedem só as três gemas iniciais
             var facts = new MissionFacts(
-                Inventory: [new InventoryItemDTO { PlayerId = 1, OreType = OreType.Ruby }, new InventoryItemDTO { PlayerId = 1, OreType = OreType.Sapphire }, new InventoryItemDTO { PlayerId = 1, OreType = OreType.Emerald }],
-                Gems: Rules.GemOres);
+                Inventory: [new InventoryItemDTO { PlayerId = 1, OreType = OreType.Ruby }, new InventoryItemDTO { PlayerId = 1, OreType = OreType.Sapphire }, new InventoryItemDTO { PlayerId = 1, OreType = OreType.Emerald }]);
 
             Assert.IsTrue(MissionTracker.IsSatisfied(MissionType.Collector, facts));
-        }
-
-        [TestMethod]
-        public void Collector_IsNeverSatisfied_WhenTheGemListIsMissing()
-        {
-            var facts = new MissionFacts(Inventory: [new InventoryItemDTO { PlayerId = 1, OreType = OreType.Ruby }]);
-
-            Assert.IsFalse(MissionTracker.IsSatisfied(MissionType.Collector, facts));
-            Assert.IsFalse(MissionTracker.IsSatisfied(MissionType.FullSet, facts));
         }
 
         [TestMethod]

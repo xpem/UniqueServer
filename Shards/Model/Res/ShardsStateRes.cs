@@ -250,6 +250,9 @@ namespace Shards.Model.Res
         public List<OreAttackRes> Attack { get; set; } = [];
 
         public List<OreDefenseRes> Defense { get; set; } = [];
+
+        /// <summary>Raridade do minério como depósito (o mesmo valor de deposits.items[].rarity); nulo se ele não aparece em depósitos.</summary>
+        public int? Rarity { get; set; }
     }
 
     /// <summary>Um par da matriz de efetividade: o ataque do atacante contra a defesa do defensor é multiplicado por Multiplier.</summary>
@@ -309,6 +312,9 @@ namespace Shards.Model.Res
 
         /// <summary>Catálogo de minérios (tipo, elemento, ataque por estágio). Vem da configuração.</summary>
         public List<OreInfoRes> Ores { get; set; } = [];
+
+        /// <summary>Coleção: uma carta por minério que não é moeda, com os acabamentos obtidos e as recompensas. Vem sempre.</summary>
+        public List<CollectionCardRes> Collection { get; set; } = [];
 
         /// <summary>Ciclo de elementos e multiplicadores de combate.</summary>
         public required CombatRes Combat { get; set; }

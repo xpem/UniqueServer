@@ -55,6 +55,9 @@ namespace Shards.Model.Errors
             ShardsErrorCode.PotionNotOwned => "Você não tem esta poção.",
             ShardsErrorCode.PotionDailyLimit => "Você já usou a poção de hoje.",
             ShardsErrorCode.EnergyFull => "A energia já está cheia.",
+            ShardsErrorCode.InvalidCard => "Carta inválida.",
+            ShardsErrorCode.CardNotObtained => "Você ainda não obteve esta carta.",
+            ShardsErrorCode.CardAlreadyClaimed => "A recompensa desta carta já foi resgatada.",
             ShardsErrorCode.InvalidTimes => "Quantidade de ações inválida.",
             ShardsErrorCode.ConcurrencyConflict => "A operação conflitou com outra em andamento. Tente novamente.",
             _ => "Erro de regra do jogo.",
@@ -79,6 +82,12 @@ namespace Shards.Model.Errors
 
         public static PotionType ParsePotion(string? value) =>
             TryParseName(value, out PotionType result) ? result : throw new ShardsException(ShardsErrorCode.InvalidPotion);
+
+        public static OreType ParseCardOre(string? value) =>
+            TryParseName(value, out OreType result) ? result : throw new ShardsException(ShardsErrorCode.InvalidCard);
+
+        public static ItemStage ParseCardStage(string? value) =>
+            TryParseName(value, out ItemStage result) ? result : throw new ShardsException(ShardsErrorCode.InvalidCard);
 
         /// <summary>Gema da oficina: qualquer minério menos o quartzo (moeda, sem estágios).</summary>
         public static OreType ParseGem(string? value) =>

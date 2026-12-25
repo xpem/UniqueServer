@@ -46,6 +46,7 @@ namespace Shards.Service
                 List<InventoryItemDTO> inventory = await ShardsQueries.GetInventoryAsync(ctx, player.Id);
                 foreach (var ore in definition.Reward.Ores)
                     InventoryItemService.Add(ctx, inventory, player.Id, ore.Ore, ore.Quantity);
+                await CollectionTracker.RecordRawAsync(ctx, rules, player.Id, definition.Reward.Ores.Select(o => o.Ore), now);
 
                 mission.Status = MissionStatus.Claimed;
                 mission.ClaimedAt = now;
@@ -62,7 +63,7 @@ namespace Shards.Service
 
                     List<PotionDTO> potions = await ShardsQueries.GetPotionsAsync(ctx, player.Id);
 
-                    List<PlayerMissionDTO> created = MissionTracker.CreateMissingNext(missions, player.Id, new MissionFacts(skills, mines, inventory, rules.GemOres, attacked, potions, player.PotionDay), now);
+                    List<PlayerMissionDTO> created = MissionTracker.CreateMissingNext(missions, player.Id, new MissionFacts(skills, mines, inventory, attacked, potions, player.PotionDay), now);
                     ctx.PlayerMission.AddRange(created);
                     changedMissions.AddRange(created);
                 }

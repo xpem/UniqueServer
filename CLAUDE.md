@@ -1,5 +1,14 @@
 # UniqueServer
 
+## Nomes de projetos
+
+- Módulos não levam o sufixo `Service`: `Shards`, `Financial`, `Inventory`, `Bookshelf`, `UserManagement`.
+- Pasta, `.csproj` e namespace raiz têm o mesmo nome.
+- Testes: `<Módulo>Tests`, como `ShardsTests`.
+- `ClaudeService` é uma integração, não um módulo, e mantém o nome.
+
+Use o padrão em projetos novos. Os antigos (`FinancialService`, `InventoryService`, `BookshelfService`, `UserService`) ainda não o seguem: só renomeie quando o usuário pedir, um módulo por PR.
+
 ## Banco de desenvolvimento local
 
 Há um **Postgres 17 local** (`localhost:5432`, usuário `shards_dev`) com os bancos `Shards`, `User_Management`, `Financial`, `Inventory` e `Bookshelf`. Vale para todos os módulos.

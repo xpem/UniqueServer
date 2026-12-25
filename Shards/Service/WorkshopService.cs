@@ -54,11 +54,13 @@ namespace Shards.Service
                 InventoryItemService.Remove(inventory, cost);
                 InventoryItemService.Add(ctx, inventory, player.Id, ore, times, target);
 
-                // missões da oficina: as de condição (FirstPolish, FirstFacet, FullSet) e as de contagem (PolishBatch, FacetBatch)
                 DateTime now = rules.UtcNow;
+                await CollectionTracker.RecordAsync(ctx, rules, player.Id, [(ore, target)], now);
+
+                // missões da oficina: as de condição (FirstPolish, FirstFacet, FullSet) e as de contagem (PolishBatch, FacetBatch)
                 List<PlayerMissionDTO> missions = await ShardsQueries.GetMissionsAsync(ctx, player.Id);
                 List<PlayerMissionDTO> changedMissions = MissionTracker.CompleteSatisfiedChanged(
-                    missions, [MissionType.FirstPolish, MissionType.FirstFacet, MissionType.FullSet], new MissionFacts(Inventory: inventory, Gems: rules.GemOres), now);
+                    missions, [MissionType.FirstPolish, MissionType.FirstFacet, MissionType.FullSet], new MissionFacts(Inventory: inventory), now);
                 changedMissions.AddRange(MissionTracker.AdvanceChanged(
                     missions, target == ItemStage.Polished ? MissionType.PolishBatch : MissionType.FacetBatch, times, now));
 

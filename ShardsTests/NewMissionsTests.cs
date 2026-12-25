@@ -10,7 +10,6 @@ namespace ShardsTests
     public class MissionConditionTests
     {
         /// <summary>As gemas de mina comum do catálogo (Kind Gem); as missões de coleção recebem essa lista nos fatos.</summary>
-        private static readonly OreType[] Gems3 = [OreType.Ruby, OreType.Sapphire, OreType.Emerald];
 
         private static InventoryItemDTO Row(OreType ore, ItemStage stage, int quantity = 1) =>
             new() { PlayerId = 1, OreType = ore, Stage = stage, Quantity = quantity };
@@ -37,8 +36,8 @@ namespace ShardsTests
         [TestMethod]
         public void Collector_NeedsAllThreeGems_InAnyStage_AndIgnoresQuartz()
         {
-            var two = new MissionFacts(Inventory: [Row(OreType.Ruby, ItemStage.Raw), Row(OreType.Sapphire, ItemStage.Polished), Row(OreType.Quartz, ItemStage.Raw)], Gems: Gems3);
-            var three = new MissionFacts(Inventory: [Row(OreType.Ruby, ItemStage.Raw), Row(OreType.Sapphire, ItemStage.Polished), Row(OreType.Emerald, ItemStage.Faceted)], Gems: Gems3);
+            var two = new MissionFacts(Inventory: [Row(OreType.Ruby, ItemStage.Raw), Row(OreType.Sapphire, ItemStage.Polished), Row(OreType.Quartz, ItemStage.Raw)]);
+            var three = new MissionFacts(Inventory: [Row(OreType.Ruby, ItemStage.Raw), Row(OreType.Sapphire, ItemStage.Polished), Row(OreType.Emerald, ItemStage.Faceted)]);
 
             Assert.IsFalse(MissionTracker.IsSatisfied(MissionType.Collector, two));
             Assert.IsTrue(MissionTracker.IsSatisfied(MissionType.Collector, three));
@@ -47,8 +46,8 @@ namespace ShardsTests
         [TestMethod]
         public void FullSet_NeedsAFacetedGemOfEachType()
         {
-            var raw = new MissionFacts(Inventory: [Row(OreType.Ruby, ItemStage.Faceted), Row(OreType.Sapphire, ItemStage.Faceted), Row(OreType.Emerald, ItemStage.Polished)], Gems: Gems3);
-            var full = new MissionFacts(Inventory: [Row(OreType.Ruby, ItemStage.Faceted), Row(OreType.Sapphire, ItemStage.Faceted), Row(OreType.Emerald, ItemStage.Faceted)], Gems: Gems3);
+            var raw = new MissionFacts(Inventory: [Row(OreType.Ruby, ItemStage.Faceted), Row(OreType.Sapphire, ItemStage.Faceted), Row(OreType.Emerald, ItemStage.Polished)]);
+            var full = new MissionFacts(Inventory: [Row(OreType.Ruby, ItemStage.Faceted), Row(OreType.Sapphire, ItemStage.Faceted), Row(OreType.Emerald, ItemStage.Faceted)]);
 
             Assert.IsFalse(MissionTracker.IsSatisfied(MissionType.FullSet, raw));
             Assert.IsTrue(MissionTracker.IsSatisfied(MissionType.FullSet, full));
@@ -305,6 +304,27 @@ namespace ShardsTests
             var res = await Workshop.CraftAsync(7, "Emerald", "Faceted", 1);
 
             AssertCompleted(res.Missions, MissionType.FullSet);
+        }
+
+        [TestMethod]
+        public async Task NewGemInTheCatalog_DoesNotChangeCollectorNorFullSet()
+        {
+            Balance.Ores.Single(o => o.Ore == OreType.Amethyst).Kind = OreKind.Gem; // faz o papel de uma quarta gema comum
+            Assert.AreEqual(4, Rules.GemOres.Count);
+
+            await SeedPlayerAsync();
+            await SetSkillAsync(SkillType.Workshop, 2);
+            await ActivateAsync(MissionType.FullSet);
+            await GiveStagedAsync(OreType.Ruby, ItemStage.Faceted, 1);
+            await GiveStagedAsync(OreType.Sapphire, ItemStage.Faceted, 1);
+            await GiveStagedAsync(OreType.Emerald, ItemStage.Polished, 3);
+            await GiveOresAsync(OreType.Quartz, 625);
+
+            AssertCompleted((await Workshop.CraftAsync(7, "Emerald", "Faceted", 1)).Missions, MissionType.FullSet);
+
+            await ActivateAsync(MissionType.Collector);
+            Time.Advance(TimeSpan.FromHours(1));
+            AssertCompleted((await Mines.CollectCartAsync(7, 1)).Missions, MissionType.Collector);
         }
 
         [TestMethod]

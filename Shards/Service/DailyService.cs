@@ -40,7 +40,7 @@ namespace Shards.Service
                 // o token xmin da missão garante que dois resgates simultâneos paguem uma vez só
                 DailyMissionDefinition definition = DailyMissionCatalog.Get(dailyType);
                 List<InventoryItemDTO> inventory = await ShardsQueries.GetInventoryAsync(ctx, player.Id);
-                XpResult xp = Pay(ctx, player, inventory, definition.Reward.Xp, definition.Reward.Ores, now);
+                XpResult xp = await PayAsync(ctx, player, inventory, definition.Reward.Xp, definition.Reward.Ores, now);
 
                 mission.Status = MissionStatus.Claimed;
                 mission.ClaimedAt = now;
@@ -69,7 +69,7 @@ namespace Shards.Service
             List<OreAmount> ores = [new OreAmount { Ore = OreType.Quartz, Quantity = chestQuartz }];
 
             List<InventoryItemDTO> inventory = await ShardsQueries.GetInventoryAsync(ctx, player.Id);
-            XpResult xp = Pay(ctx, player, inventory, chestXp, ores, now);
+            XpResult xp = await PayAsync(ctx, player, inventory, chestXp, ores, now);
 
             player.DailyStreak = streakDay;
             player.LastChestDay = day;
@@ -82,7 +82,7 @@ namespace Shards.Service
         });
 
         /// <summary>Paga XP (pode subir de nível e dar ponto de habilidade) e minério bruto.</summary>
-        private XpResult Pay(ShardsDbctx ctx, PlayerDTO player, List<InventoryItemDTO> inventory, int xpGained, IEnumerable<OreAmount> ores, DateTime now)
+        private async Task<XpResult> PayAsync(ShardsDbctx ctx, PlayerDTO player, List<InventoryItemDTO> inventory, int xpGained, IReadOnlyCollection<OreAmount> ores, DateTime now)
         {
             XpResult xp = rules.AddExperience(player.Level, player.Experience, xpGained);
             player.Level = xp.Level;
@@ -92,6 +92,7 @@ namespace Shards.Service
 
             foreach (OreAmount ore in ores)
                 InventoryItemService.Add(ctx, inventory, player.Id, ore.Ore, ore.Quantity);
+            await CollectionTracker.RecordRawAsync(ctx, rules, player.Id, ores.Select(o => o.Ore), now);
 
             return xp;
         }
