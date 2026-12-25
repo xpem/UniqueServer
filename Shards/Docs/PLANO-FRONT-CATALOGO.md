@@ -12,7 +12,7 @@ As mesmas de `PLANO-FRONT-OFICINA.md` (rotas em `/Shards/...`, JSON camelCase, e
 |---|---|
 | `OreType` | Ganhou **`Amethyst`**: `Quartz \| Ruby \| Sapphire \| Emerald \| Amethyst`. A ametista **ainda não pode ser obtida** (só sairá dos depósitos): nunca aparece no inventário nem nas respostas de ação por enquanto. |
 | `GET /state` | Dois campos **novos**: `ores[]` (catálogo de minérios, com ataque e defesa) e `combat` (matriz de efetividade entre elementos). |
-| Enums novos | `OreKind` = `Currency \| Gem \| Exclusive`; `Element` = `Neutral \| Root \| Heart \| Vision \| Crown` (**só o quartzo é `Neutral`**). |
+| Enums novos | `OreKind` = `Currency \| Gem \| Exclusive`; `Element` = `Neutral \| Root \| Flow \| Sun \| Heart \| Vision \| Crown` (**só o quartzo é `Neutral`**). |
 | `state.workshop[].gems` | **Inalterado**: continua só com Ruby, Sapphire e Emerald. A ametista não é lapidável ainda (`craftable: false`). |
 | `state.inventory`, `GET /inventory`, `productions`, missões, diárias | **Inalterados**. |
 | `POST /workshop/craft` com `"gem": "Amethyst"` | `400 InvalidGem`, como Quartz. |
@@ -40,7 +40,7 @@ Uma entrada por minério, na ordem da configuração (Quartz, Ruby, Sapphire, Em
 ```
 
 - `kind`: `Currency` é o quartzo (moeda: sem elemento, ataque nem defesa); `Gem` são as gemas de mina comum; `Exclusive` é a ametista (só dos depósitos).
-- `element`: elemento do minério. **Todo minério tem elemento, menos o quartzo.** O elemento é um **chacra**: `Root` (Raiz, rubi), `Heart` (Coração, esmeralda), `Vision` (Visão, safira) e `Crown` (Coroa, ametista).
+- `element`: elemento do minério. **Todo minério tem elemento, menos o quartzo.** O elemento é um **chacra**: `Root` (Raiz, rubi), `Heart` (Coração, esmeralda), `Vision` (Visão, safira) e `Crown` (Coroa, ametista), mais `Flow` (Fluxo, aragonita) e `Sun` (Sol, ouropigmento). O jaspe também é `Root`. Os exemplos abaixo e acima são parciais: a lista completa vem do servidor.
 - `craftable`: a oficina aceita lapidar este minério.
 - `attack` e `defense`: pontos por **estágio lapidado**. A mesma gema serve para atacar ou para defender (no futuro, o jogador divide o que leva entre as duas coisas). Gema **bruta não ataca nem defende** (não há entrada `Raw`).
 - **Perfis atuais (polida; a facetada multiplica por 8):** Rubi ataca (4 de ataque e 2 de defesa), Safira defende (2 e 4), Esmeralda é equilibrada (3 e 3), Ametista é defensiva (1 e 5). Valores **iniciais**, sujeitos a ajuste.
@@ -66,7 +66,7 @@ Uma entrada por minério, na ordem da configuração (Quartz, Ruby, Sapphire, Em
 }
 ```
 
-Cada par diz o **multiplicador do ataque** do elemento `attacker` contra a defesa do elemento `defender`: `1.5` é vantagem, `0.75` é desvantagem, `0` seria imune. **Par que não aparece vale 1** (inclusive elementos iguais). Hoje: Raiz vence Coração; Coração vence Visão e Coroa; Visão vence Coroa e Raiz; Coroa vence Raiz (a regra está em `PLANO.md`, seção 28). A matriz cresce por configuração quando entrarem elementos novos, então **não presuma quantos elementos existem nem um ciclo fechado**: leia o que vier.
+Cada par diz o **multiplicador do ataque** do elemento `attacker` contra a defesa do elemento `defender`: `1.5` é vantagem, `0.75` é desvantagem, `0` seria imune. **Par que não aparece vale 1** (inclusive elementos iguais). A regra está em `PLANO.md`, seção 28, e os pares de hoje na seção 29. A matriz cresce por configuração quando entrarem elementos novos, então **não presuma quantos elementos existem nem um ciclo fechado**: leia o que vier.
 
 ```ts
 function elementMultiplier(c: Combat, attacker: Element, defender: Element): number {
@@ -79,9 +79,9 @@ Use para tooltips e para desenhar a roda de vantagens (a partir dos pares com `m
 ## 5. Interfaces TypeScript
 
 ```ts
-export type OreType = 'Quartz' | 'Ruby' | 'Sapphire' | 'Emerald' | 'Amethyst';
+export type OreType = 'Quartz' | 'Ruby' | 'Sapphire' | 'Emerald' | 'Amethyst' | 'Orpiment' | 'Jasper' | 'Aragonite';
 export type OreKind = 'Currency' | 'Gem' | 'Exclusive';
-export type Element = 'Neutral' | 'Root' | 'Heart' | 'Vision' | 'Crown';
+export type Element = 'Neutral' | 'Root' | 'Flow' | 'Sun' | 'Heart' | 'Vision' | 'Crown';
 
 export interface OreAttack  { stage: ItemStage; attack: number; }
 export interface OreDefense { stage: ItemStage; defense: number; }

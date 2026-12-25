@@ -95,6 +95,6 @@ Mande o mesmo corpo com `"preview": true`: **nada é gravado** e a resposta desc
 ## 6. Sugestões de tela (livres)
 - Tela de ataque por depósito: seletor de gemas atacantes e defensoras (do `GET /inventory`, só `Polished` e `Faceted`), com a **prévia chamada a cada mudança** (com debounce) mostrando dano, defesa restante, gemas que serão gastas, contra-ataque, energia perdida e a barra de exploração depois.
 - Botão "Atacar" habilitado só com `canConfirm: true`; mostrar o `blocker` traduzido quando falso.
-- Mostrar a vantagem elemental (`combat.effectiveness`) ao escolher as gemas: Raiz vence Coração; Coração vence Visão e Coroa; Visão vence Coroa e Raiz; Coroa vence Raiz.
+- Mostrar a vantagem elemental (`combat.effectiveness`) ao escolher as gemas: cada chacra vence os três acima dele (`PLANO.md`, seções 28 e 29).
 - Dica de balanceamento para o texto da tela: na faixa 1 (minérios comuns) o contra-ataque custa só ~0,1 barra de exploração (nem vale defender); na faixa 2 ~0,4 barra; na faixa 3 ~1,7 barras, então levar gemas de defesa (Safira e Ametista são as melhores) costuma sair mais barato que perder energia.
 - Depósito `Open` com `broken: true` mostra "pronto para extração" (a ação de extrair chega na próxima fatia).

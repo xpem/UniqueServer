@@ -26,6 +26,9 @@ namespace ShardsTests
             Assert.AreEqual(Element.Vision, Rules.ElementOf(OreType.Sapphire));
             Assert.AreEqual(Element.Heart, Rules.ElementOf(OreType.Emerald));
             Assert.AreEqual(Element.Crown, Rules.ElementOf(OreType.Amethyst));
+            Assert.AreEqual(Element.Sun, Rules.ElementOf(OreType.Orpiment));
+            Assert.AreEqual(Element.Root, Rules.ElementOf(OreType.Jasper));
+            Assert.AreEqual(Element.Flow, Rules.ElementOf(OreType.Aragonite));
             Assert.AreEqual(Element.Neutral, Rules.ElementOf(OreType.Quartz));
         }
 
@@ -36,20 +39,21 @@ namespace ShardsTests
                 Assert.AreNotEqual(Element.Neutral, ore.Element, $"{ore.Ore} deveria ter elemento");
 
             Assert.AreEqual(OreKind.Currency, Rules.FindOre(OreType.Quartz)!.Kind);
-            Assert.AreEqual(OreKind.Exclusive, Rules.FindOre(OreType.Amethyst)!.Kind);
+            foreach (OreType ore in new[] { OreType.Amethyst, OreType.Orpiment, OreType.Jasper, OreType.Aragonite })
+                Assert.AreEqual(OreKind.Exclusive, Rules.FindOre(ore)!.Kind, ore.ToString());
         }
 
         [TestMethod]
-        public void Gems_AreTheKindGemOres_AndExcludeQuartzAndAmethyst()
+        public void Gems_AreTheKindGemOres_AndExcludeQuartzAndTheExclusives()
         {
             CollectionAssert.AreEquivalent(new[] { OreType.Ruby, OreType.Sapphire, OreType.Emerald }, Rules.GemOres.ToArray());
         }
 
         [TestMethod]
-        public void Craftable_IsTheThreeGemsAndTheAmethyst()
+        public void Craftable_IsTheThreeGemsAndTheExclusives()
         {
-            CollectionAssert.AreEqual(new[] { OreType.Ruby, OreType.Sapphire, OreType.Emerald, OreType.Amethyst }, Rules.CraftableOres.ToArray());
-            CollectionAssert.AreEqual(new[] { OreType.Ruby, OreType.Sapphire, OreType.Emerald }, Rules.GemOres.ToArray(), "a ametista é Exclusive: não conta como gema comum");
+            CollectionAssert.AreEqual(new[] { OreType.Ruby, OreType.Sapphire, OreType.Emerald, OreType.Amethyst, OreType.Orpiment, OreType.Jasper, OreType.Aragonite }, Rules.CraftableOres.ToArray());
+            CollectionAssert.AreEqual(new[] { OreType.Ruby, OreType.Sapphire, OreType.Emerald }, Rules.GemOres.ToArray(), "os exclusivos dos depósitos não contam como gema comum");
             Assert.IsTrue(Rules.IsCraftable(OreType.Amethyst));
             Assert.IsFalse(Rules.IsCraftable(OreType.Quartz));
         }
@@ -59,6 +63,9 @@ namespace ShardsTests
         [DataRow(OreType.Sapphire, 2, 16, 4, 32)]
         [DataRow(OreType.Emerald, 3, 24, 3, 24)]
         [DataRow(OreType.Amethyst, 1, 8, 5, 40)]
+        [DataRow(OreType.Orpiment, 5, 40, 1, 8)]
+        [DataRow(OreType.Jasper, 2, 16, 4, 32)]
+        [DataRow(OreType.Aragonite, 3, 24, 3, 24)]
         public void Profiles_AttackAndDefenseByStage(OreType ore, int attackPolished, int attackFaceted, int defensePolished, int defenseFaceted)
         {
             Assert.AreEqual(attackPolished, Rules.AttackOf(ore, ItemStage.Polished), $"{ore}: ataque polida");
@@ -108,7 +115,7 @@ namespace ShardsTests
         [TestMethod]
         public void Matrix_HasOppositeEffects_ForEachPairOfElements()
         {
-            var elements = new[] { Element.Root, Element.Heart, Element.Vision, Element.Crown };
+            var elements = new[] { Element.Root, Element.Flow, Element.Sun, Element.Heart, Element.Vision, Element.Crown };
 
             foreach (var a in elements)
                 foreach (var d in elements.Where(x => x != a))
@@ -122,8 +129,8 @@ namespace ShardsTests
         [TestMethod]
         public void Matrix_FollowsTheChakraColumn_EachBeatsTheThreeAbove()
         {
-            // posição na coluna dos 7 chacras; as que faltam (2, 3 e 5) ainda não têm minério
-            var position = new Dictionary<Element, int> { [Element.Root] = 1, [Element.Heart] = 4, [Element.Vision] = 6, [Element.Crown] = 7 };
+            // posição na coluna dos 7 chacras; a 5 (laríngeo) ainda não tem minério
+            var position = new Dictionary<Element, int> { [Element.Root] = 1, [Element.Flow] = 2, [Element.Sun] = 3, [Element.Heart] = 4, [Element.Vision] = 6, [Element.Crown] = 7 };
 
             foreach (var (a, pa) in position)
                 foreach (var (d, pd) in position.Where(x => x.Key != a))
@@ -131,6 +138,14 @@ namespace ShardsTests
                     bool wins = (pd - pa + 7) % 7 <= 3;
                     Assert.AreEqual(wins ? 1.5 : 0.75, Rules.ElementMultiplier(a, d), 1e-9, $"{a} x {d}");
                 }
+        }
+
+        [TestMethod]
+        public void EveryDepositOre_HasACommonGemWithAdvantage()
+        {
+            // quem só tem as gemas das minas sempre acha uma com vantagem, seja qual for o depósito sorteado
+            foreach (OreOptions ore in Rules.DepositOres(int.MaxValue))
+                Assert.IsTrue(Rules.GemOres.Any(gem => Rules.ElementMultiplier(Rules.ElementOf(gem), ore.Element) > 1), ore.Ore.ToString());
         }
 
         [TestMethod]
@@ -288,7 +303,7 @@ namespace ShardsTests
             var state = await Players.GetStateAsync(7);
 
             CollectionAssert.AreEqual(
-                new[] { OreType.Quartz, OreType.Ruby, OreType.Sapphire, OreType.Emerald, OreType.Amethyst },
+                new[] { OreType.Quartz, OreType.Ruby, OreType.Sapphire, OreType.Emerald, OreType.Amethyst, OreType.Orpiment, OreType.Jasper, OreType.Aragonite },
                 state.Ores.Select(o => o.OreType).ToArray());
 
             var ruby = state.Ores.Single(o => o.OreType == OreType.Ruby);
@@ -310,7 +325,7 @@ namespace ShardsTests
             Assert.AreEqual(0, quartz.Attack.Count);
             Assert.AreEqual(0, quartz.Defense.Count);
 
-            Assert.AreEqual(12, state.Combat.Effectiveness.Count);
+            Assert.AreEqual(30, state.Combat.Effectiveness.Count);
             var rootVsHeart = state.Combat.Effectiveness.Single(e => e.Attacker == Element.Root && e.Defender == Element.Heart);
             Assert.AreEqual(1.5, rootVsHeart.Multiplier, 1e-9);
             var heartVsRoot = state.Combat.Effectiveness.Single(e => e.Attacker == Element.Heart && e.Defender == Element.Root);
@@ -318,12 +333,12 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        public async Task Workshop_ListsTheThreeGemsAndTheAmethyst()
+        public async Task Workshop_ListsTheThreeGemsAndTheExclusives()
         {
             var workshop = (await Players.GetStateAsync(7)).Workshop;
 
             foreach (var recipe in workshop)
-                CollectionAssert.AreEqual(new[] { OreType.Ruby, OreType.Sapphire, OreType.Emerald, OreType.Amethyst }, recipe.Gems.Select(g => g.OreType).ToArray());
+                CollectionAssert.AreEqual(new[] { OreType.Ruby, OreType.Sapphire, OreType.Emerald, OreType.Amethyst, OreType.Orpiment, OreType.Jasper, OreType.Aragonite }, recipe.Gems.Select(g => g.OreType).ToArray());
         }
 
         [TestMethod]

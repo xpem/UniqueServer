@@ -497,8 +497,8 @@ def report_collection(cfg, days, md):
     print(table(rows, ['perfil', 'recompensas', 'nível d7', 'd14', 'd30', 'd60', f'd{days}', 'XP total', 'quartzo total', 'cartas (de 9)', '1ª facetada (dia)', '9 cartas (dia)', 'vagonete 3 (dia)', 'quartzo/dia no fim'], md))
     cards = len([o for o in cfg.attack if o != 'Quartz'])
     full_q = cards * sum(r['Quartz'] for r in stages); full_xp = cards * sum(r['Xp'] for r in stages)
-    print(f'\nPago nas 9 cartas das minas: {fmt(paid_q)} quartzos e {fmt(paid_xp)} XP. Com a ametista ({cards * len(stages)} acabamentos): '
-          f'{fmt(full_q)} quartzos e {fmt(full_xp)} XP, uma vez só. A ametista fica fora da linha do tempo (depende dos depósitos).')
+    print(f'\nPago nas 9 cartas das minas: {fmt(paid_q)} quartzos e {fmt(paid_xp)} XP. Com os exclusivos dos depósitos ({cards * len(stages)} acabamentos): '
+          f'{fmt(full_q)} quartzos e {fmt(full_xp)} XP, uma vez só. Os exclusivos ficam fora da linha do tempo (dependem dos depósitos).')
 
 
 def faceted_unit(cfg):

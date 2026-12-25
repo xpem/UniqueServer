@@ -3,7 +3,7 @@ namespace Shards.Model.Req
     /// <summary>Uma pilha de gemas lapidadas no ataque. Minério e estágio são texto para um valor inválido sair como InvalidGem / InvalidStage.</summary>
     public record GemStackReq
     {
-        /// <summary>Minério da gema (Ruby, Sapphire, Emerald ou Amethyst).</summary>
+        /// <summary>Minério da gema (qualquer OreType com Craftable no catálogo, como Ruby ou Jasper).</summary>
         public string? Ore { get; set; }
 
         /// <summary>Estágio lapidado (Polished ou Faceted). Gema bruta não ataca nem defende.</summary>

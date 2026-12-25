@@ -455,4 +455,4 @@ Minas 2, 3 e 4 em Safira, Rubi e Esmeralda, com a mineração ativa no quartzo. 
 - **Não acelera compras:** o vagonete nível 3 chega no máximo 2 dias antes.
 - **Fora da simulação:** a carta da ametista, que depende dos depósitos (raridade 3, nível 20) e paga 450 quartzos e 80 XP.
 - **Jogadores antigos** podem resgatar tudo o que já obtiveram de uma vez: no máximo 1.800 quartzos.
-- **Minério novo no catálogo** soma até 450 quartzos e 80 XP por carta.
+- **Minério novo no catálogo** soma até 450 quartzos e 80 XP por carta. Com ouropigmento, jaspe e aragonita, o total possível passa a 3.150 quartzos e 560 XP.
