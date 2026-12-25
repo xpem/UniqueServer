@@ -1,4 +1,4 @@
-using InventoryServices.Service;
+using Inventory.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;

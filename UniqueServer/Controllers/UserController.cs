@@ -2,8 +2,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
-using UserManagementService.Model.Request.User;
-using UserManagementService.Service;
+using UserManagement.Model.Request.User;
+using UserManagement.Service;
 
 namespace UniqueServer.Controllers
 {

@@ -1,16 +1,12 @@
 ﻿using Anthropic;
-using BookshelfRepo;
-using BookshelfServices;
-using BookshelfServices.Service;
+using Bookshelf.Repo;
+using Bookshelf.Service;
 using ClaudeService;
-using FinancialService.Repo;
-using FinancialService.Service;
-using InventoryBLL;
-using InventoryBLL.Interfaces;
-using InventoryRepo;
-using InventoryRepos;
-using InventoryRepos.Interfaces;
-using InventoryServices.Service;
+using Financial.Repo;
+using Financial.Service;
+using Inventory.Service;
+using Inventory.Repo;
+using Inventory.Repo.Interfaces;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -19,8 +15,8 @@ using Shards.Model.Rules;
 using Shards.Repo;
 using Shards.Service;
 using System.Threading.RateLimiting;
-using UserManagementService.Repo;
-using UserManagementService.Service;
+using UserManagement.Repo;
+using UserManagement.Service;
 
 namespace UniqueServer
 {

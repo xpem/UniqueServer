@@ -7,7 +7,7 @@
 - Testes: `<Módulo>Tests`, como `ShardsTests`.
 - `ClaudeService` é uma integração, não um módulo, e mantém o nome.
 
-Use o padrão em projetos novos. Os antigos (`FinancialService`, `InventoryService`, `BookshelfService`, `UserService`) ainda não o seguem: só renomeie quando o usuário pedir, um módulo por PR.
+Dentro do módulo, o namespace segue a pasta: `<Módulo>.Model`, `<Módulo>.Repo` e `<Módulo>.Service`.
 
 ## Banco de desenvolvimento local
 
@@ -27,7 +27,7 @@ Se não apontarem, não altere dados e avise o usuário. A senha do banco local 
 
 | Banco | Como foi criado | Para atualizar depois de mudar o modelo |
 |---|---|---|
-| `Shards`, `Financial` | migrations | `dotnet ef database update --context <ShardsDbctx ou FinancialDbctx> --project <Shards ou FinancialService> --startup-project UniqueServer` |
+| `Shards`, `Financial` | migrations | `dotnet ef database update --context <ShardsDbctx ou FinancialDbctx> --project <Shards ou Financial> --startup-project UniqueServer` |
 | `Inventory` | `EnsureCreated` na subida do backend | apagar o banco local e subir o backend de novo |
 | `User_Management`, `Bookshelf` | `dotnet ef dbcontext script` + `psql` | apagar e recriar o banco local com o script |
 

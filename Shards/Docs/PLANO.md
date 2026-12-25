@@ -2,7 +2,7 @@
 
 Jogo idle web de mineração (quartzo como moeda básica; gemas como Rubi, Safira e Esmeralda nas próximas etapas). Este documento consolida as decisões de planejamento do backend e serve de contexto para a implementação.
 
-**Decisão de arquitetura:** o jogo entra como **novo módulo dentro do UniqueServer** (não é um projeto de backend separado), seguindo o padrão do `FinancialService`. Reaproveita JWT/`uid`, `BaseController`, `BaseModels`, rate limiter, CORS, Serilog, Scalar/OpenAPI, Postgres e o deploy atual. Para facilitar uma separação futura: `DbContext` e connection string próprios, **sem FK para tabelas de outros módulos**, e vínculo com o usuário apenas por `UserId` (int, claim `uid`).
+**Decisão de arquitetura:** o jogo entra como **novo módulo dentro do UniqueServer** (não é um projeto de backend separado), seguindo o padrão do `Financial`. Reaproveita JWT/`uid`, `BaseController`, `BaseModels`, rate limiter, CORS, Serilog, Scalar/OpenAPI, Postgres e o deploy atual. Para facilitar uma separação futura: `DbContext` e connection string próprios, **sem FK para tabelas de outros módulos**, e vínculo com o usuário apenas por `UserId` (int, claim `uid`).
 
 > **Refactor dos recursos (2026-10):** Bronze, Prata e Ouro foram substituídos por um único **Quartzo**, a moeda básica do jogo.
 > Metais não fazem parte do caminho "quartzo (moeda) -> gemas brutas -> lapidação". Números mantidos no mesmo ritmo:
@@ -18,7 +18,7 @@ Jogo idle web de mineração (quartzo como moeda básica; gemas como Rubi, Safir
 - Pasta e projeto: `Shards/Shards.csproj`, namespace `Shards`, `ShardsDbctx`, connection string `ShardsConn`. Testes em `ShardsTests`.
 - Subpastas: `Model/DTO`, `Model/Req`, `Model/Res`, `Repo`, `Service`, `Migrations` (como no Financial).
 - Entidades com sufixo `DTO` e `[Table]`, `int Id` identity, datas `DateTime` em UTC.
-- Services nomeados pela entidade: `PlayerService`, `MineService`, `InventoryItemService`, `PlayerSkillService`, `PlayerMissionService`. Atenção: já existe o namespace `InventoryServices`, cuidado nos `using`.
+- Services nomeados pela entidade: `PlayerService`, `MineService`, `InventoryItemService`, `PlayerSkillService`, `PlayerMissionService`. Atenção: já existe o namespace `Inventory.Service`, cuidado nos `using`.
 - Migrations são **manuais** (não há `Migrate()` no `Program.cs`): `Add-Migration ... -Context ShardsDbctx` / `update-database -Context ShardsDbctx`.
 - Erros usam objeto `{ code, message }` com enum próprio do Shards (não alterar o `ErrorCode` compartilhado do `BaseModels`).
 

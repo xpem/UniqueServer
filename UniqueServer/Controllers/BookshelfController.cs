@@ -1,5 +1,5 @@
-﻿using BookshelfServices;
-using BookshelfModels.Request;
+﻿using Bookshelf.Service;
+using Bookshelf.Model.Request;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
