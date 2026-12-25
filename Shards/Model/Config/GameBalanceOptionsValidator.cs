@@ -39,6 +39,7 @@ namespace Shards.Model.Config
             ValidateProductions(options, errors);
             ValidateCartUpgrades(options, errors);
             ValidateWorkshop(options, errors);
+            ValidatePotions(options, errors);
             ValidateCombat(options, errors);
             ValidateOres(options, errors);
 
@@ -108,6 +109,30 @@ namespace Shards.Model.Config
                 if (step.Stage == ItemStage.Raw || (int)step.Stage != step.Level) errors.Add($"{at}: Stage deve ser o estágio de mesmo número do nível (1 = Polished, 2 = Faceted).");
                 if (step.InputQuantity <= 0) errors.Add($"{at}: InputQuantity deve ser maior que 0.");
                 if (step.Cost.Any(c => c.Quantity <= 0)) errors.Add($"{at}: toda Quantity de Cost deve ser maior que 0.");
+            }
+        }
+
+        /// <summary>Uma receita por nível, de 1 a N sem buracos; cada uma mistura pelo menos 2 minérios e recupera alguma energia.</summary>
+        private static void ValidatePotions(GameBalanceOptions options, List<string> errors)
+        {
+            if (options.Potions.UsesPerBarPerDay < 1) errors.Add("Potions.UsesPerBarPerDay deve ser pelo menos 1.");
+
+            List<PotionRecipeOptions> recipes = options.Potions.Recipes.OrderBy(r => r.Level).ToList();
+            foreach (var duplicated in recipes.GroupBy(r => r.Type).Where(g => g.Count() > 1))
+                errors.Add($"A poção {duplicated.Key} está repetida em Potions.Recipes.");
+
+            for (int i = 0; i < recipes.Count; i++)
+            {
+                PotionRecipeOptions recipe = recipes[i];
+                string at = $"Potions[{recipe.Type}]";
+
+                if (!Enum.IsDefined(recipe.Type)) errors.Add($"{at}: poção inexistente.");
+                if (recipe.Level != i + 1) errors.Add($"Potions: os níveis devem ir de 1 a {recipes.Count} sem repetir nem pular (encontrado {recipe.Level}).");
+                if (recipe.Energy < 0 || recipe.ExploreEnergy < 0) errors.Add($"{at}: a energia recuperada não pode ser negativa.");
+                if (recipe.Energy <= 0 && recipe.ExploreEnergy <= 0) errors.Add($"{at}: a poção precisa recuperar alguma energia.");
+                if (recipe.Cost.Any(c => c.Quantity <= 0)) errors.Add($"{at}: toda Quantity de Cost deve ser maior que 0.");
+                if (recipe.Cost.Count < 2 || recipe.Cost.Select(c => c.Ore).Distinct().Count() != recipe.Cost.Count)
+                    errors.Add($"{at}: Cost precisa de pelo menos 2 minérios diferentes, sem repetir.");
             }
         }
 
@@ -259,6 +284,7 @@ namespace Shards.Model.Config
                     SkillType.GemAttack => options.GemAttack.MaxLevel,
                     SkillType.MaxEnergy => options.MaxEnergySkill.MaxLevel,
                     SkillType.MaxExploreEnergy => options.MaxExploreEnergySkill.MaxLevel,
+                    SkillType.Alchemy => options.Potions.Recipes.Select(r => r.Level).DefaultIfEmpty(0).Max(),
                     _ => null,
                 };
                 if (max is { } limit && requirement.Level > limit) errors.Add($"{at}: o nível passa do máximo da skill ({limit}).");

@@ -23,5 +23,8 @@ namespace Shards.Model.DTO
 
         /// <summary>Teto da energia de exploração: cada nível soma MaxExploreEnergySkill.PointsPerLevel. Não muda o ritmo de regeneração.</summary>
         MaxExploreEnergy = 8,
+
+        /// <summary>Alquimia: cada nível libera uma poção da oficina (Potions.Recipes[].Level).</summary>
+        Alchemy = 9,
     }
 }

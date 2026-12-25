@@ -17,5 +17,8 @@ namespace Shards.Model.DTO
 
         /// <summary>Extraia de depósitos: só entra no sorteio com um depósito derrubado e estoque para a meta.</summary>
         Explore = 8,
+
+        /// <summary>Crie uma poção: só entra no sorteio com a skill Alchemy e gemas para uma receita liberada.</summary>
+        Brew = 9,
     }
 }

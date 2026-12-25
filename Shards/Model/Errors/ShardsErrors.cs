@@ -50,6 +50,11 @@ namespace Shards.Model.Errors
             ShardsErrorCode.InvalidAttack => "Ataque inválido: informe gemas atacantes que causem dano.",
             ShardsErrorCode.CartFull => "O vagonete está cheio. Colete antes de minerar.",
             ShardsErrorCode.InvalidMineName => $"Nome inválido: use até {MineDTO.NameMaxLength} caracteres.",
+            ShardsErrorCode.InvalidPotion => "Poção inválida.",
+            ShardsErrorCode.PotionLocked => "A habilidade Alchemy ainda não permite esta poção.",
+            ShardsErrorCode.PotionNotOwned => "Você não tem esta poção.",
+            ShardsErrorCode.PotionDailyLimit => "Você já usou a poção de hoje.",
+            ShardsErrorCode.EnergyFull => "A energia já está cheia.",
             ShardsErrorCode.InvalidTimes => "Quantidade de ações inválida.",
             ShardsErrorCode.ConcurrencyConflict => "A operação conflitou com outra em andamento. Tente novamente.",
             _ => "Erro de regra do jogo.",
@@ -71,6 +76,9 @@ namespace Shards.Model.Errors
 
         public static DailyMissionType ParseDailyType(string? value) =>
             TryParseName(value, out DailyMissionType result) ? result : throw new ShardsException(ShardsErrorCode.DailyNotFound);
+
+        public static PotionType ParsePotion(string? value) =>
+            TryParseName(value, out PotionType result) ? result : throw new ShardsException(ShardsErrorCode.InvalidPotion);
 
         /// <summary>Gema da oficina: qualquer minério menos o quartzo (moeda, sem estágios).</summary>
         public static OreType ParseGem(string? value) =>

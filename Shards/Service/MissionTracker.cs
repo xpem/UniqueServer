@@ -100,6 +100,7 @@ namespace Shards.Service
             IReadOnlyCollection<InventoryItemDTO> inventory = facts.Inventory ?? [];
             IReadOnlyCollection<OreType> gems = facts.Gems ?? [];
             IReadOnlyCollection<DepositDTO> deposits = facts.Deposits ?? [];
+            IReadOnlyCollection<PotionDTO> potions = facts.Potions ?? [];
 
             bool Has(OreType ore, ItemStage stage) => inventory.Any(i => i.OreType == ore && i.Stage == stage);
             int SkillLevel(SkillType skill) => skills.Where(s => s.SkillType == skill).Select(s => s.Level).FirstOrDefault();
@@ -130,6 +131,10 @@ namespace Shards.Service
                 MissionType.GemAttackTraining => SkillLevel(SkillType.GemAttack) >= 1,
                 MissionType.MaxExploreTraining => SkillLevel(SkillType.MaxExploreEnergy) >= 1,
                 MissionType.CartLevel6 => mines.Any(m => m.CartLevel >= 6),
+                MissionType.AlchemyTraining => SkillLevel(SkillType.Alchemy) >= 1,
+                MissionType.FirstBrew => potions.Count > 0,
+                MissionType.FirstPotion => facts.PotionDay is not null,
+                MissionType.AncestralBrew => potions.Any(p => p.PotionType == PotionType.Ancestral),
                 _ => false,
             };
         }
@@ -141,5 +146,7 @@ namespace Shards.Service
         IReadOnlyCollection<MineDTO>? Mines = null,
         IReadOnlyCollection<InventoryItemDTO>? Inventory = null,
         IReadOnlyCollection<OreType>? Gems = null,
-        IReadOnlyCollection<DepositDTO>? Deposits = null);
+        IReadOnlyCollection<DepositDTO>? Deposits = null,
+        IReadOnlyCollection<PotionDTO>? Potions = null,
+        DateOnly? PotionDay = null);
 }

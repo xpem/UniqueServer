@@ -42,5 +42,10 @@ namespace Shards.Model.Errors
         SkillLocked = 38,
         CartFull = 37,
         InvalidMineName = 39,
+        InvalidPotion = 40,
+        PotionLocked = 41,
+        PotionNotOwned = 42,
+        PotionDailyLimit = 43,
+        EnergyFull = 44,
     }
 }

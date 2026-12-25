@@ -396,3 +396,40 @@ A oficina e a skill de depósitos exigem um nível mínimo do jogador (`SkillReq
 | a cada 2 dias | dia 31 | 278 | 5.0 |
 
 Leitura: o custo do primeiro depósito deve caber em poucos dias da renda do perfil quando ele libera os depósitos, sem competir com minas e vagonetes (que já estão de pé pelo nível exigido).
+
+## Poções de energia (24/12/2026)
+
+Efeito das poções em 90 dias, com um uso por barra ao dia. Reproduzir com `python Shards/tools/simulate_economy.py --markdown`.
+
+### Tabela 4. Poções: com e sem, por perfil
+
+| perfil | ativa em | poção | nível d14 | d30 | d60 | d90 | XP total | quartzo/dia | dif. | poções usadas | gemas brutas no fim |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4x por dia | quartzo | - | 26 | 39 | 56 | 68 | +0% | 1.786 | +0% | 0 | 111.625 |
+| 4x por dia | quartzo | Mining | 28 | 41 | 59 | 72 | +12% | 1.873 | +5% | 88 | 101.596 |
+| 4x por dia | quartzo | Ancestral | 28 | 42 | 60 | 74 | +17% | 1.917 | +7% | 83 | 99.175 |
+| 4x por dia | gema | - | 44 | 65 | 93 | 115 | +0% | 1.156 | +0% | 0 | 166.868 |
+| 4x por dia | gema | Mining | 46 | 69 | 99 | 121 | +12% | 1.164 | +1% | 89 | 163.116 |
+| 4x por dia | gema | Ancestral | 47 | 71 | 101 | 125 | +18% | 1.169 | +1% | 86 | 164.036 |
+| diário | quartzo | - | 13 | 21 | 32 | 40 | +0% | 1.338 | +0% | 0 | 74.938 |
+| diário | quartzo | Mining | 14 | 24 | 37 | 46 | +33% | 1.439 | +8% | 81 | 68.656 |
+| diário | quartzo | Ancestral | 13 | 21 | 36 | 47 | +36% | 1.479 | +11% | 62 | 66.930 |
+| diário | gema | - | 22 | 37 | 55 | 68 | +0% | 1.020 | +0% | 0 | 82.575 |
+| diário | gema | Mining | 26 | 43 | 63 | 79 | +33% | 1.073 | +5% | 85 | 81.668 |
+| diário | gema | Ancestral | 22 | 41 | 65 | 82 | +42% | 1.046 | +3% | 73 | 81.243 |
+| a cada 2 dias | quartzo | - | 9 | 13 | 21 | 27 | +0% | 485 | +0% | 0 | 22.500 |
+| a cada 2 dias | quartzo | Mining | 9 | 15 | 24 | 31 | +33% | 580 | +20% | 36 | 19.413 |
+| a cada 2 dias | quartzo | Ancestral | 9 | 13 | 21 | 29 | +20% | 567 | +17% | 17 | 20.130 |
+| a cada 2 dias | gema | - | 13 | 23 | 37 | 47 | +0% | 303 | +0% | 0 | 26.791 |
+| a cada 2 dias | gema | Mining | 14 | 27 | 43 | 54 | +34% | 326 | +7% | 40 | 25.890 |
+| a cada 2 dias | gema | Ancestral | 13 | 23 | 41 | 54 | +34% | 318 | +5% | 28 | 25.948 |
+
+Minas 2, 3 e 4 em Safira, Rubi e Esmeralda. O Elixir supõe ametista sempre disponível: é o teto, não o esperado.
+
+- **O ritmo não dispara:** com a Poção de Mineração, o XP total sobe 12% para quem entra 4x por dia e cerca de 33% para quem entra 1x por dia ou menos. O quartzo sobe de 1% a 8% nesses dois perfis e até 20% para quem entra a cada 2 dias.
+- **Quem entra pouco ganha mais, em proporção,** porque a poção vale meia barra e ele só tem uma barra por visita.
+- **A receita cabe na sobra de gemas:** o estoque final cai no máximo cerca de 14%.
+- **Fora da simulação:** a energia de exploração recuperada (depósitos por semana) e a oferta real de ametista. Os números do Elixir são o teto.
+- **Se for preciso conter o XP,** reduza a energia recuperada antes de encarecer a receita.
+
+Com a skill `Alchemy`, as 9 skills somam 45 pontos.

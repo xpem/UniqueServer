@@ -355,7 +355,8 @@ namespace ShardsTests
             Assert.AreEqual(MissionType.OpenWorkshop, MissionCatalog.Next(MissionType.Collector)?.Type, "a oficina só depois da renda de pé");
             Assert.AreEqual(MissionType.FirstAttack, MissionCatalog.Next(MissionType.OpenDeposits)?.Type);
             Assert.AreEqual(MissionType.Extractor, MissionCatalog.Next(MissionType.VaultOpened)?.Type);
-            Assert.AreEqual(MissionType.OpenDeposits, MissionCatalog.Next(MissionType.MaxEnergyTraining)?.Type, "a energia máxima preenche a espera até os depósitos");
+            Assert.AreEqual(MissionType.AlchemyTraining, MissionCatalog.Next(MissionType.MaxEnergyTraining)?.Type, "a energia máxima e as poções preenchem a espera até os depósitos");
+            Assert.AreEqual(MissionType.OpenDeposits, MissionCatalog.Next(MissionType.FirstPotion)?.Type);
             Assert.AreEqual(MissionType.DepositDepleted, MissionCatalog.Next(MissionType.Extractor)?.Type);
             Assert.IsNull(MissionCatalog.Next(MissionType.CartLevel6), "a meta longa fecha a cadeia");
         }
@@ -369,8 +370,8 @@ namespace ShardsTests
                 MissionType.CartUpgrade, MissionType.DoubleDropTraining, MissionType.FullCart, MissionType.ThirdMine, MissionType.NameMine, MissionType.FirstGem,
                 MissionType.Diversification, MissionType.CartLevel3, MissionType.DoubleLuck, MissionType.Collector,
                 MissionType.OpenWorkshop, MissionType.FirstPolish, MissionType.PolishBatch, MissionType.FirstFacet, MissionType.FullSet, MissionType.FacetBatch,
-                MissionType.MaxEnergyTraining, MissionType.OpenDeposits, MissionType.FirstAttack, MissionType.VaultOpened, MissionType.Extractor,
-                MissionType.DepositDepleted, MissionType.GemAttackTraining, MissionType.MaxExploreTraining, MissionType.CartLevel6,
+                MissionType.MaxEnergyTraining, MissionType.AlchemyTraining, MissionType.FirstBrew, MissionType.FirstPotion, MissionType.OpenDeposits, MissionType.FirstAttack, MissionType.VaultOpened, MissionType.Extractor,
+                MissionType.DepositDepleted, MissionType.GemAttackTraining, MissionType.MaxExploreTraining, MissionType.AncestralBrew, MissionType.CartLevel6,
             ];
 
             CollectionAssert.AreEqual(expected, MissionCatalog.All.Select(m => m.Type).ToArray());

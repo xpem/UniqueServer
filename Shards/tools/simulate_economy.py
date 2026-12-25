@@ -68,6 +68,10 @@ class Cfg:
         # minérios que aparecem em depósitos: raridade, peso, valor (q-eq.) e unidades por ponto de energia de exploração
         self.deposit_ores = {o['Ore']: o['Deposit'] for o in raw.get('Ores', []) if o.get('Deposit')}
         self.skill_requirements = raw.get('SkillRequirements', [])
+        potions = raw.get('Potions', {})
+        self.potions = {r['Type']: r for r in potions.get('Recipes', [])}
+        self.potion_uses = potions.get('UsesPerBarPerDay', 0)
+        self.alchemy_max = max([r['Level'] for r in self.potions.values()] or [0])
         self.cart_max_level = len(self.cart_upgrades)
         self.workshop_max_level = len(self.workshop)
 
@@ -106,7 +110,10 @@ class Player:
     polished: dict = field(default_factory=lambda: {g: 0.0 for g in GEMS})
     faceted: dict = field(default_factory=lambda: {g: 0.0 for g in GEMS})
     mines: list = field(default_factory=list)
-    skills: dict = field(default_factory=lambda: {'DoubleDrop': 0, 'MineSlots': 0, 'CartCapacity': 0, 'Workshop': 0, 'MaxEnergy': 0})
+    skills: dict = field(default_factory=lambda: {'DoubleDrop': 0, 'MineSlots': 0, 'CartCapacity': 0, 'Workshop': 0, 'MaxEnergy': 0, 'Alchemy': 0})
+    potion_day: int = -1
+    potion_uses: int = 0
+    potions_used: int = 0
     xp: float = 0.0
     energy: float = 100.0
     gross_quartz: float = 0.0   # quartzo que entrou (sem contar o que foi gasto)
@@ -133,12 +140,22 @@ class Strategy:
     craft_reserve: float = 1500  # quartzo mínimo mantido antes de lapidar (e nunca abaixo da próxima compra estrutural)
     gem_mines: tuple = (2, 3, 4, 5)  # quais minas viram gema (as outras ficam em quartzo)
     active_on_gem: bool = True       # a mineração ativa usa a mina de gema (True) ou a de quartzo (False)
+    potion: str = ''                 # poção usada todo dia para mineração ('' = nenhuma); a ametista do Elixir é dada como disponível
+
+
+def skill_level(cfg, skill, level):
+    """Nível do jogador exigido para subir a skill até o nível dado."""
+    return next((r['MinPlayerLevel'] for r in cfg.skill_requirements if r['Skill'] == skill and r['Level'] == level), 0)
 
 
 def allocate_skill(cfg, p, strategy):
     """Um ponto de habilidade: espaços de mina primeiro (se faltam), depois vagonete, oficina (se lapida), teto de energia e drop duplo."""
     if p.skills['MineSlots'] < cfg.slots_max and len(p.mines) >= slots(cfg, p):
         return 'MineSlots'
+    if strategy.potion and p.skills['Alchemy'] < 1 and p.skills['Workshop'] >= 1 and cfg.level_for_xp(p.xp) >= skill_level(cfg, 'Alchemy', 1):
+        return 'Alchemy'  # as missões puxam a Alquimia assim que ela libera
+    if strategy.potion and p.skills['Workshop'] < 1 and cfg.level_for_xp(p.xp) >= skill_level(cfg, 'Workshop', 1):
+        return 'Workshop'
     if p.skills['CartCapacity'] < cfg.cart_max_level:
         return 'CartCapacity'
     if strategy.craft and p.skills['Workshop'] < cfg.workshop_max_level:
@@ -283,10 +300,29 @@ def mine_active(cfg, p, strategy):
     p.energy -= n
 
 
+def drink(cfg, p, strategy, hour):
+    """Cria e usa a poção de mineração do dia, se houver uso, skill e gemas. Devolve True se usou."""
+    recipe = cfg.potions.get(strategy.potion)
+    if not recipe or p.skills['Alchemy'] < 1 or cfg.level_for_xp(p.xp) < skill_level(cfg, 'Alchemy', recipe['Level']):
+        return False
+    if p.potion_day != hour // 24:
+        p.potion_day, p.potion_uses = hour // 24, 0
+    cost = {c['Ore']: c['Quantity'] for c in recipe['Cost'] if c['Ore'] in p.raw}
+    if p.potion_uses >= cfg.potion_uses or any(p.raw[g] < q for g, q in cost.items()):
+        return False
+    for g, q in cost.items():
+        p.raw[g] -= q
+    p.potion_uses += 1; p.potions_used += 1
+    p.energy = min(cfg.max_energy + p.skills['MaxEnergy'] * cfg.energy_skill_points, p.energy + recipe['Energy'])
+    return True
+
+
 def visit(cfg, p, strategy, hour):
     for mine in p.mines:
         collect_cart(cfg, p, mine, hour)
     mine_active(cfg, p, strategy)
+    if drink(cfg, p, strategy, hour):
+        mine_active(cfg, p, strategy)
     while True:
         pts = skill_points_available(cfg, p)
         if pts <= 0:
@@ -389,6 +425,23 @@ def report_timeline(cfg, days, md):
         last7 = tl[-7:]
         results.append((s, sum(x['income_q'] for x in last7) / 7, sum(x['income_gems'] for x in last7) / 7, p))
     return results
+
+
+def report_potions(cfg, days, md):
+    print('\n## 4. Poções: com e sem, por perfil\n' if md else '\n=== 4. Poções ===')
+    rows = []
+    for visits, profile in ((4, '4x por dia'), (1, 'diário'), (0.5, 'a cada 2 dias')):
+        for on_gem in (False, True):
+            base = None
+            for potion in ('', 'Mining', 'Ancestral'):
+                s = Strategy('', visits, gems=True, craft=True, gem_mines=(2, 3, 4), active_on_gem=on_gem, potion=potion)
+                p, tl = simulate(cfg, s, days)
+                quartz = sum(t['income_q'] for t in tl[-14:]) / 14
+                base = base or (quartz, p.xp)
+                rows.append([profile, 'gema' if on_gem else 'quartzo', potion or '-', *(tl[d - 1]['level'] for d in (14, 30, 60, days)),
+                             f'{p.xp / base[1] - 1:+.0%}', fmt(quartz), f'{quartz / base[0] - 1:+.0%}', p.potions_used, fmt(tl[-1]['raw'])])
+    print(table(rows, ['perfil', 'ativa em', 'poção', 'nível d14', 'd30', 'd60', f'd{days}', 'XP total', 'quartzo/dia', 'dif.', 'poções usadas', 'gemas brutas no fim'], md))
+    print('\nMinas 2, 3 e 4 em Safira, Rubi e Esmeralda. O Elixir supõe ametista sempre disponível: é o teto, não o esperado.')
 
 
 def faceted_unit(cfg):
@@ -660,12 +713,12 @@ def report_unlocks(cfg, days, md, raw_value):
         rows.append(row)
     print(table(rows, ['skill e nível', 'nível do jogador'] + [name for name, _ in runs], md))
 
-    total_points = (cfg.slots_max + cfg.dd_max + cfg.cart_max_level + cfg.workshop_max_level + cfg.gem_attack_max + cfg.energy_skill_max + cfg.explore_skill_max + (max(t['Tier'] for t in cfg.tiers) if cfg.tiers else 0))
+    total_points = (cfg.slots_max + cfg.dd_max + cfg.cart_max_level + cfg.workshop_max_level + cfg.gem_attack_max + cfg.energy_skill_max + cfg.explore_skill_max + cfg.alchemy_max + (max(t['Tier'] for t in cfg.tiers) if cfg.tiers else 0))
     row = [f'todos os pontos ({total_points})', total_points]
     for _, tl in runs:
         d = day_reaching(tl, total_points)
         row.append(f'dia {d}' if d else f'depois do dia {days}')
-    print('\n**Pontos de habilidade:** as 8 skills somam ' + str(total_points) + ' pontos (1 por nível do jogador).\n' if md else f'\nPontos de habilidade: {total_points} no total.')
+    print('\n**Pontos de habilidade:** as 9 skills somam ' + str(total_points) + ' pontos (1 por nível do jogador).\n' if md else f'\nPontos de habilidade: {total_points} no total.')
     print(table([row], ['skill e nível', 'nível do jogador'] + [name for name, _ in runs], md))
 
     if cfg.tiers and cfg.deposit_ores:
@@ -714,6 +767,7 @@ def main():
     report_deposits(cfg, a.markdown, a.raw_gem_value, a.explore_max, a.explore_minutes_per_point / 60, a.amethyst_value)
     report_visit_profiles(cfg, a.markdown, [int(x) for x in a.explore_max_options.split(',')], a.explore_minutes_per_point, a.raw_gem_value, a.amethyst_value)
     report_unlocks(cfg, a.days, a.markdown, a.raw_gem_value)
+    report_potions(cfg, a.days, a.markdown)
 
 
 if __name__ == '__main__':

@@ -34,6 +34,9 @@ namespace Shards.Service
         public static Task<List<DepositDTO>> GetAttackedDepositsAsync(ShardsDbctx ctx, int playerId) =>
             ctx.Deposit.AsNoTracking().Where(d => d.PlayerId == playerId && (d.Status != DepositStatus.Sealed || d.DefenseCurrent < d.DefenseMax)).ToListAsync();
 
+        public static Task<List<PotionDTO>> GetPotionsAsync(ShardsDbctx ctx, int playerId) =>
+            ctx.Potion.Where(p => p.PlayerId == playerId).ToListAsync();
+
         public static async Task<int> GetSkillLevelAsync(ShardsDbctx ctx, int playerId, SkillType type) =>
             await ctx.PlayerSkill
                 .Where(s => s.PlayerId == playerId && s.SkillType == type)

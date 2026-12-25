@@ -21,6 +21,8 @@ namespace Shards.Repo
 
         public virtual DbSet<DepositDTO> Deposit => Set<DepositDTO>();
 
+        public virtual DbSet<PotionDTO> Potion => Set<PotionDTO>();
+
         //migrations
         //no console do gerenciador de pacotes selecione o projeto Shards:
         //EntityFrameworkCore\Add-Migration "15112026" -Context ShardsDbctx
@@ -112,6 +114,17 @@ namespace Shards.Repo
                 entity.HasIndex(e => new { e.PlayerId, e.Day, e.DailyType })
                     .IsUnique()
                     .HasDatabaseName("IX_DailyMission_PlayerId_Day_DailyType");
+
+                ConfigureVersion(entity);
+            });
+
+            modelBuilder.Entity<PotionDTO>(entity =>
+            {
+                entity.HasOne<PlayerDTO>().WithMany().HasForeignKey(e => e.PlayerId).OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(e => new { e.PlayerId, e.PotionType })
+                    .IsUnique()
+                    .HasDatabaseName("IX_Potion_PlayerId_PotionType");
 
                 ConfigureVersion(entity);
             });

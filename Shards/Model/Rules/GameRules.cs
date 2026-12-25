@@ -55,6 +55,29 @@ namespace Shards.Model.Rules
         public EnergyState RegenerateExploreEnergy(PlayerDTO player) =>
             RegenerateEnergy(player.ExploreEnergy, player.ExploreMaxEnergy, player.LastExploreEnergyUpdateUtc, _balance.Explore.SecondsPerPoint);
 
+        /// <summary>Usos de poção que restam hoje em cada barra. Os usos gravados só valem no dia em que foram feitos.</summary>
+        public (int Energy, int Explore) PotionUsesLeft(PlayerDTO player)
+        {
+            int limit = _balance.Potions.UsesPerBarPerDay;
+            return player.PotionDay == DailyDay
+                ? (Math.Max(0, limit - player.EnergyPotionUses), Math.Max(0, limit - player.ExplorePotionUses))
+                : (limit, limit);
+        }
+
+        /// <summary>Gasta o uso de hoje de cada barra que a poção recupera, mesmo que a barra já estivesse cheia.</summary>
+        public void SpendPotionUses(PlayerDTO player, PotionRecipeOptions recipe)
+        {
+            if (player.PotionDay != DailyDay)
+            {
+                player.PotionDay = DailyDay;
+                player.EnergyPotionUses = 0;
+                player.ExplorePotionUses = 0;
+            }
+
+            if (recipe.Energy > 0) player.EnergyPotionUses++;
+            if (recipe.ExploreEnergy > 0) player.ExplorePotionUses++;
+        }
+
         #endregion
 
         #region Experiência e nível
@@ -331,6 +354,7 @@ namespace Shards.Model.Rules
             Model.DTO.SkillType.GemAttack => _balance.GemAttack.MaxLevel,
             Model.DTO.SkillType.MaxEnergy => _balance.MaxEnergySkill.MaxLevel,
             Model.DTO.SkillType.MaxExploreEnergy => _balance.MaxExploreEnergySkill.MaxLevel,
+            Model.DTO.SkillType.Alchemy => _balance.Potions.Recipes.Select(r => r.Level).DefaultIfEmpty(0).Max(),
             _ => 0,
         };
 

@@ -239,6 +239,9 @@ namespace Shards.Migrations
                     b.Property<int>("Energy")
                         .HasColumnType("integer");
 
+                    b.Property<int>("EnergyPotionUses")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Experience")
                         .HasColumnType("integer");
 
@@ -246,6 +249,9 @@ namespace Shards.Migrations
                         .HasColumnType("integer");
 
                     b.Property<int>("ExploreMaxEnergy")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ExplorePotionUses")
                         .HasColumnType("integer");
 
                     b.Property<DateOnly?>("LastChestDay")
@@ -262,6 +268,9 @@ namespace Shards.Migrations
 
                     b.Property<int>("MaxEnergy")
                         .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("PotionDay")
+                        .HasColumnType("date");
 
                     b.Property<int>("SkillPoints")
                         .HasColumnType("integer");
@@ -360,6 +369,38 @@ namespace Shards.Migrations
                     b.ToTable("PlayerSkill");
                 });
 
+            modelBuilder.Entity("Shards.Model.DTO.PotionDTO", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PotionType")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlayerId", "PotionType")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Potion_PlayerId_PotionType");
+
+                    b.ToTable("Potion");
+                });
+
             modelBuilder.Entity("Shards.Model.DTO.DailyMissionDTO", b =>
                 {
                     b.HasOne("Shards.Model.DTO.PlayerDTO", null)
@@ -406,6 +447,15 @@ namespace Shards.Migrations
                 });
 
             modelBuilder.Entity("Shards.Model.DTO.PlayerSkillDTO", b =>
+                {
+                    b.HasOne("Shards.Model.DTO.PlayerDTO", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Shards.Model.DTO.PotionDTO", b =>
                 {
                     b.HasOne("Shards.Model.DTO.PlayerDTO", null)
                         .WithMany()
