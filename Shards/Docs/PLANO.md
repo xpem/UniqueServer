@@ -599,3 +599,28 @@ Pedido em `AncestralShards/docs/PEDIDO-BACKEND-COLECAO.md`, ampliado pelo dono: 
 - **Missões de conjunto:** `Collector` e `FullSet` (agora "Trio Facetado") pedem só as três gemas iniciais (`MissionCatalog.StarterGems`), e não mais todo minério `Kind = Gem` do catálogo (seção 14). Assim um minério novo não trava a cadeia. Não criar missão que exija todos os minérios.
 - **Migration:** `AddCollectionCards` (tabela `CollectionCard`). Preenche os jogadores atuais a partir do inventário, com a data vazia (desconhecida), já como vistas e com a recompensa por resgatar. **O dono aplica no banco.** Aplique junto com a publicação: o que for obtido entre uma e outra só entra na coleção na próxima vez que o item for obtido.
 - **Simulação:** `SIMULACAO-ECONOMIA.md`, seção "Coleção de minérios".
+
+---
+
+## 28. Elementos viram chacras  ✅ pronta (578 testes)
+
+Fogo, Água e Vento saem; o elemento de um minério passa a ser o seu **chacra**. As seções anteriores ainda citam os nomes antigos.
+
+- **Regra:** os chacras formam uma coluna de 7 e **cada um vence os três acima dele**, voltando à base depois do topo. ×1,5 e ×0,75 continuam iguais.
+
+| Posição | Chacra | `Element` | Minério | Vence hoje |
+|---|---|---|---|---|
+| 1 | Básico (Raiz) | `Root` | Rubi | Coração |
+| 2 | Sacral | ainda não existe | | |
+| 3 | Plexo solar | ainda não existe | | |
+| 4 | Cardíaco (Coração) | `Heart` | Esmeralda | Visão, Coroa |
+| 5 | Laríngeo | ainda não existe | | |
+| 6 | Frontal (Visão) | `Vision` | Safira | Coroa, Raiz |
+| 7 | Coronário (Coroa) | `Crown` | Ametista | Raiz |
+
+- **Chacra novo:** entra junto do minério que o introduz (enum, matriz e catálogo), na posição dele. As relações que já existem não mudam.
+- **O que mudou no combate:** só a ametista, que era Vento. Rubi, esmeralda e safira mantêm as relações entre si. Contra o depósito de ametista, a melhor atacante passa de Rubi (48 por facetada) para Esmeralda (36).
+- **Economia:** depósito de ametista com defesa 200, contra-ataque incluído: o prêmio paga cerca de 1,55x o custo com Esmeralda (era 1,81x com Rubi) e 1,08x só com Rubi. O `simulate_economy.py` usa só o maior e o menor multiplicador da matriz, então a saída dele não muda e **não vê** essa diferença: o "com vantagem" dele supõe Rubi, que já não tem vantagem sobre a ametista.
+- **API:** o campo continua `element`; só os valores mudam. Um front antigo mostra o nome em inglês com um ícone de interrogação, sem quebrar.
+- **Migration:** `ConvertElementsToChakras`. Os números gravados continuam valendo (1 Raiz, 2 Visão, 3 Coração); só os depósitos de ametista passam a 4 (Coroa). **O dono aplica no banco**, depois de publicar o backend novo: o antigo não conhece o valor 4. Até lá, os depósitos de ametista já criados seguem como Coração.
+- **Sem** skill, missão, diária, rota ou erro novos: é a mesma mecânica com outros nomes.

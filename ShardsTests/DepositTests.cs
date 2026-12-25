@@ -74,7 +74,7 @@ namespace ShardsTests
         {
             DepositDTO Make(DateOnly week, DepositStatus status) => new()
             {
-                PlayerId = 1, Slot = 1, Ore = OreType.Ruby, WeekStart = week, Element = Element.Fire, DefenseMax = 10, DefenseCurrent = 10,
+                PlayerId = 1, Slot = 1, Ore = OreType.Ruby, WeekStart = week, Element = Element.Root, DefenseMax = 10, DefenseCurrent = 10,
                 StockMax = 10, StockRemaining = 10, Status = status, CreatedAt = Start,
             };
 
@@ -410,7 +410,7 @@ namespace ShardsTests
                 playerId = (await ctx.Player.SingleAsync(p => p.UserId == 7)).Id;
                 ctx.Deposit.Add(new DepositDTO
                 {
-                    PlayerId = playerId, Slot = 1, Ore = OreType.Amethyst, WeekStart = new DateOnly(2026, 9, 26), Element = Element.Wind,
+                    PlayerId = playerId, Slot = 1, Ore = OreType.Amethyst, WeekStart = new DateOnly(2026, 9, 26), Element = Element.Crown,
                     DefenseMax = 100, DefenseCurrent = 10, StockMax = 100, StockRemaining = 100, Status = DepositStatus.Open, CreatedAt = Start,
                 });
                 await ctx.SaveChangesAsync();
@@ -553,7 +553,7 @@ namespace ShardsTests
             Assert.IsTrue(new[] { "Light", "Medium", "Hard" }.Contains(item.GetProperty("tier").GetString()));
             Assert.AreEqual("Sealed", item.GetProperty("status").GetString());
             Assert.IsTrue(new[] { "Ruby", "Sapphire", "Emerald", "Amethyst" }.Contains(item.GetProperty("oreType").GetString()));
-            Assert.IsTrue(new[] { "Fire", "Water", "Wind" }.Contains(item.GetProperty("element").GetString()));
+            Assert.IsTrue(new[] { "Root", "Vision", "Heart", "Crown" }.Contains(item.GetProperty("element").GetString()));
             Assert.IsTrue(item.GetProperty("rarity").GetInt32() is >= 1 and <= 3);
             Assert.IsTrue(item.GetProperty("unitsPerEnergy").GetInt32() >= 1);
             Assert.IsTrue(item.GetProperty("canRotate").GetBoolean());

@@ -22,7 +22,7 @@ do combate do jogo, sem multiplayer: cada depósito pertence a um jogador, entã
 | 3 | As minas são oferecidas em **rotação semanal**, **mais de uma por vez**, com **defesa aleatória**; o jogador pode **rotacionar** (trocar) uma que não queira |
 | 4 | **Defesa da gema** fica para depois; começamos só com **ataque e elemento** |
 | 5 | A defesa de um depósito é, por ora, **(elemento, pontos)**. No futuro, a mina do próprio jogador também poderá ter defesa feita de um **estoque de minérios defensivos** (ideia a amadurecer; sem pressa) |
-| 6 | Elementos numa **matriz de efetividade** (atacante × defensor → multiplicador), na configuração. Hoje 3 elementos: Fogo vence Vento, Vento vence Água, Água vence Fogo (×1,5 e ×0,75). **Um elemento novo entra junto do minério que o introduz.** **Só o quartzo é neutro** |
+| 6 | Elementos numa **matriz de efetividade** (atacante × defensor → multiplicador), na configuração. Os elementos são **chacras** (`PLANO.md`, seção 28; antes eram Fogo, Água e Vento), com ×1,5 e ×0,75. **Um elemento novo entra junto do minério que o introduz.** **Só o quartzo é neutro** |
 | 7 | No revide (evolução futura), a gema tem uma **chance de ser gasta** (modelo C, seção 9), com prévia da chance e da perda esperada |
 | 8 | **Liberação** dos depósitos: skill `Workshop` no nível 1 ou mais |
 | 9 | **3 ofertas por semana**, de dificuldades diferentes (leve, média e difícil) |
@@ -67,7 +67,7 @@ do combate do jogo, sem multiplayer: cada depósito pertence a um jogador, entã
    Assim, o investimento nunca é perdido, e a rotação não vira armadilha.
 4. **Rotacionar limitado** (ex.: 1 troca grátis por semana, extras pagas em quartzo, com custo crescente). Sem limite, o jogador trocaria até achar
    um elemento que suas gemas vencem, e a decisão some ("fishing").
-5. **A ametista é o minério defensivo** (ataque 1, defesa 5; facetada ×8), de elemento Vento (provisório). Serve de defesa nos depósitos seguintes e é a candidata natural ao estoque defensivo futuro das minas do jogador. Fica **lapidável** quando for possível obtê-la (`Craftable`, só configuração).
+5. **A ametista é o minério defensivo** (ataque 1, defesa 5; facetada ×8), de elemento Coroa. Serve de defesa nos depósitos seguintes e é a candidata natural ao estoque defensivo futuro das minas do jogador. Fica **lapidável** quando for possível obtê-la (`Craftable`, só configuração).
 6. **Sem desperdício de gemas:** o ataque aplica as gemas na ordem em que o jogador as lista e **para quando a defesa chega a zero**, consumindo só as necessárias.
 
 ## 4. Modelo (proposto)
@@ -77,13 +77,13 @@ do combate do jogo, sem multiplayer: cada depósito pertence a um jogador, entã
 
 | Gema | Elemento | Ataque polida | Defesa polida | Ataque facetada | Defesa facetada | Papel |
 |---|---|---|---|---|---|---|
-| Rubi | Fogo | 4 | 2 | 32 | 16 | Ofensiva |
-| Safira | Água | 2 | 4 | 16 | 32 | Protetiva |
-| Esmeralda | Vento | 3 | 3 | 24 | 24 | Equilibrada |
-| Ametista | Vento (provisório) | 1 | 5 | 8 | 40 | Defensiva (exclusiva) |
+| Rubi | Raiz | 4 | 2 | 32 | 16 | Ofensiva |
+| Safira | Visão | 2 | 4 | 16 | 32 | Protetiva |
+| Esmeralda | Coração | 3 | 3 | 24 | 24 | Equilibrada |
+| Ametista | Coroa | 1 | 5 | 8 | 40 | Defensiva (exclusiva) |
 
   Todas somam o mesmo total (6 na polida). Gema **bruta não ataca nem defende**; o quartzo (moeda) não tem elemento, ataque nem defesa. **Só o quartzo é neutro.**
-- **Matriz de efetividade (`Shards:Balance:Combat:Effectiveness`):** pares (atacante, defensor, multiplicador); par ausente vale 1; 0 = imune. Hoje: Fogo > Vento, Vento > Água, Água > Fogo com ×1,5, e os pares inversos com ×0,75.
+- **Matriz de efetividade (`Shards:Balance:Combat:Effectiveness`):** pares (atacante, defensor, multiplicador); par ausente vale 1; 0 = imune. Hoje: Raiz > Coração, Coração > Visão e Coroa, Visão > Coroa e Raiz, Coroa > Raiz com ×1,5, e os pares inversos com ×0,75.
   Cresce por configuração, junto do minério que introduz um elemento novo.
 - **`DepositDTO`** (por jogador): `PlayerId`, `Slot`, `WeekStart`, `Element`, `DefenseMax`, `DefenseCurrent`, `StockMax`, `StockRemaining`, `Status`
   (`Sealed`, `Open`, `Depleted`, `Expired`), `RerollCount`, `xmin`. Índice único em (`PlayerId`, `WeekStart`, `Slot`).
@@ -129,7 +129,7 @@ Erros novos previstos: depósito inexistente, defesa ainda ativa, depósito esgo
 ## 8. Decisões em aberto
 
 1. **Energia própria de exploração, só para a extração** (recomendação 1): confirma? E o tamanho inicial (sugestão: máximo 30, 1 ponto a cada 20 minutos, cerca de 10 h para encher; só um ponto de partida para simular).
-2. **Utilidade da ametista: DECIDIDO.** Minério defensivo (1 de ataque, 5 de defesa), elemento Vento (provisório).
+2. **Utilidade da ametista: DECIDIDO.** Minério defensivo (1 de ataque, 5 de defesa), elemento Coroa.
 3. **Expiração:** depósito intocado expira na semana, atacado persiste (recomendação 3)?
 4. **Limite de trocas:** 1 grátis por semana e as extras pagas em quartzo, com custo crescente (recomendação 4)?
 5. **Números iniciais:** perfis da seção 4 (ataque e defesa por gema), multiplicadores ×1,5 e ×0,75, 3 depósitos por semana.

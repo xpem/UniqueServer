@@ -16,7 +16,7 @@ namespace ShardsTests
 
         private static DepositDTO Make(int max = 100, int current = 0, DepositStatus status = DepositStatus.Open, DateTime? from = null) => new()
         {
-            PlayerId = 1, Slot = 1, Ore = OreType.Ruby, WeekStart = new DateOnly(2026, 10, 3), Element = Element.Fire, DefenseMax = max,
+            PlayerId = 1, Slot = 1, Ore = OreType.Ruby, WeekStart = new DateOnly(2026, 10, 3), Element = Element.Root, DefenseMax = max,
             DefenseCurrent = current, StockMax = 100, StockRemaining = 100, Status = status, CreatedAt = Start, DefenseRegenFromUtc = from,
         };
 
@@ -33,7 +33,7 @@ namespace ShardsTests
             int id = (await Players.GetStateAsync(7)).Deposits!.Items.Single(i => i.Slot == 1).Id;
             var deposit = await ctx.Deposit.SingleAsync(d => d.Id == id);
             deposit.Ore = OreType.Ruby;
-            deposit.Element = Element.Fire;
+            deposit.Element = Element.Root;
             deposit.DefenseMax = deposit.DefenseCurrent = 100;
             await ctx.SaveChangesAsync();
 
@@ -41,7 +41,7 @@ namespace ShardsTests
             return id;
         }
 
-        // rubi polido contra fogo: 4 de dano por gema
+        // rubi polido contra Raiz: 4 de dano por gema
         private Task<Shards.Model.Res.AttackDepositRes> AttackAsync(int id, int rubies, bool preview = false) =>
             Deposits.AttackAsync(7, id, new AttackDepositReq { Attackers = [new GemStackReq { Ore = "Ruby", Stage = "Polished", Quantity = rubies }], Preview = preview });
 

@@ -95,7 +95,7 @@ namespace ShardsTests
             {
                 d.Status = DepositStatus.Open;
                 d.Ore = OreType.Amethyst; // 1 unidade por ponto de energia: as contas dos testes ficam diretas
-                d.Element = Element.Wind;
+                d.Element = Element.Crown;
                 d.DefenseCurrent = 0;
                 d.StockMax = stock;
                 d.StockRemaining = stock;
@@ -254,7 +254,7 @@ namespace ShardsTests
         public async Task Mine_TimesAreEnergyPoints_AndEachPointYieldsTheOresUnitsPerEnergy()
         {
             int id = await SeedBrokenDepositAsync(stock: 100);
-            await UpdateDepositAsync(id, d => { d.Ore = OreType.Ruby; d.Element = Element.Fire; });
+            await UpdateDepositAsync(id, d => { d.Ore = OreType.Ruby; d.Element = Element.Root; });
 
             var res = await Deposits.MineAsync(7, id, 3);
 
@@ -272,7 +272,7 @@ namespace ShardsTests
         public async Task Mine_StockNotMultipleOfUnitsPerEnergy_ChargesOnlyThePointsNeeded()
         {
             int id = await SeedBrokenDepositAsync(stock: 10);
-            await UpdateDepositAsync(id, d => { d.Ore = OreType.Ruby; d.Element = Element.Fire; });
+            await UpdateDepositAsync(id, d => { d.Ore = OreType.Ruby; d.Element = Element.Root; });
 
             var res = await Deposits.MineAsync(7, id, 50);
 
@@ -340,7 +340,7 @@ namespace ShardsTests
             await SeedPlayerAsync();
             await UnlockDepositsAsync();
             int id = (await Players.GetStateAsync(7)).Deposits!.Items.Single(i => i.Slot == 1).Id;
-            await UpdateDepositAsync(id, d => { d.Ore = OreType.Ruby; d.Element = Element.Fire; d.DefenseMax = 100; d.DefenseCurrent = 100; });
+            await UpdateDepositAsync(id, d => { d.Ore = OreType.Ruby; d.Element = Element.Root; d.DefenseMax = 100; d.DefenseCurrent = 100; });
             await GiveStagedAsync(OreType.Ruby, ItemStage.Faceted, 10);
             await GiveStagedAsync(OreType.Ruby, ItemStage.Polished, 10);
             await AddMissionAsync(MissionType.FirstAttack);
@@ -368,7 +368,7 @@ namespace ShardsTests
         {
             DepositDTO Make(DepositStatus status, int current) => new()
             {
-                PlayerId = 1, Slot = 1, Ore = OreType.Ruby, WeekStart = new DateOnly(2026, 10, 3), Element = Element.Fire,
+                PlayerId = 1, Slot = 1, Ore = OreType.Ruby, WeekStart = new DateOnly(2026, 10, 3), Element = Element.Root,
                 DefenseMax = 100, DefenseCurrent = current, StockMax = 10, StockRemaining = 10, Status = status, CreatedAt = Start,
             };
 
