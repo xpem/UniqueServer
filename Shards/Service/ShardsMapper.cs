@@ -371,12 +371,40 @@ namespace Shards.Service
             };
         }
 
+        /// <summary>Receitas de poção na ordem de nível, com o estoque do jogador e os usos que restam hoje.</summary>
+        public PotionsStateRes ToPotionsStateRes(PlayerDTO player, IReadOnlyCollection<PotionDTO> potions, IReadOnlyCollection<InventoryItemDTO> inventory, int skillLevel)
+        {
+            (int energyLeft, int exploreLeft) = rules.PotionUsesLeft(player);
+
+            return new PotionsStateRes
+            {
+                EnergyUsesLeft = energyLeft,
+                ExploreUsesLeft = exploreLeft,
+                ResetsAtUtc = rules.NextDailyResetUtc,
+                Items = rules.Balance.Potions.Recipes
+                    .OrderBy(r => r.Level)
+                    .Select(r => new PotionRes
+                    {
+                        Type = r.Type,
+                        Level = r.Level,
+                        Energy = r.Energy,
+                        ExploreEnergy = r.ExploreEnergy,
+                        Cost = r.Cost.Select(c => new OreAmountRes { OreType = c.Ore, Quantity = c.Quantity }).ToList(),
+                        Quantity = potions.Where(p => p.PotionType == r.Type).Sum(p => p.Quantity),
+                        SkillAllows = skillLevel >= r.Level,
+                        CanAfford = InventoryItemService.CanAfford(inventory, r.Cost.Select(c => (c.Ore, c.Quantity))),
+                    })
+                    .ToList(),
+            };
+        }
+
         public ShardsStateRes ToStateRes(
             PlayerDTO player,
             IReadOnlyCollection<PlayerSkillDTO> skills,
             IReadOnlyCollection<InventoryItemDTO> inventory,
             IReadOnlyCollection<MineDTO> mines,
             IReadOnlyCollection<PlayerMissionDTO> missions,
+            PotionsStateRes potions,
             DailyStateRes? daily = null,
             DepositsStateRes? deposits = null) => new()
         {
@@ -391,6 +419,7 @@ namespace Shards.Service
             Productions = ToProductionsRes(inventory),
             CartUpgrades = ToCartUpgradesRes(mines, inventory, skills),
             Workshop = ToWorkshopRes(inventory, skills),
+            Potions = potions,
             Ores = ToOresRes(),
             Combat = ToCombatRes(),
             Daily = daily,

@@ -561,3 +561,24 @@ Pedido em `AncestralShards/docs/PEDIDO-BACKEND-MISSOES-2.md`. As skills novas, a
 - **Diária `Explore` (8):** 20 pontos de exploração em extração. Só entra no sorteio com um depósito extraível e estoque para a meta (`GameRules.CanExtractPoints`), para não travar o baú.
 - **API:** `RenameMineRes` ganhou `missions`; `MineDepositRes` ganhou `dailyMissions`.
 - **Recompensas:** seguem o padrão das outras, mas não passaram pela simulação.
+
+---
+
+## 26. Poções de energia  ✅ pronta (561 testes)
+
+Pedido em `AncestralShards/docs/PEDIDO-BACKEND-POCOES.md`. Dá uso às gemas brutas que sobram e à ametista. **Não custa quartzo**, que é o recurso mais disputado.
+
+| Poção | Receita (gemas brutas) | Recupera | `Alchemy` |
+|---|---|---|---|
+| `Mining` | 60 Rubi + 60 Safira | 50 de energia | 1 |
+| `Explore` | 40 Safira + 40 Esmeralda | 24 de exploração | 2 |
+| `Ancestral` | 50 Rubi + 50 Safira + 50 Esmeralda + 20 Ametista | 75 de energia + 36 de exploração | 3 |
+
+- **Configuração:** `Shards:Balance:Potions`, conferida pelo validador na subida.
+- **Skill `Alchemy` (9):** nível 1 exige jogador 10 e Workshop 1; nível 2, jogador 14 e Deposits 1; nível 3, jogador 20 e Deposits 3. Só a criação exige a skill; usar não.
+- **Uso:** um por barra por dia do jogo; o Elixir gasta os dois. Nunca passa do teto e é recusado (`EnergyFull`) se todas as barras que recupera estão cheias.
+- **Rotas:** `POST /Shards/workshop/brew` e `POST /Shards/potions/{type}/use`. `state.potions` vem sempre.
+- **Missões:** `AlchemyTraining` (30), `FirstBrew` (31) e `FirstPotion` (32) depois de `MaxEnergyTraining`; `AncestralBrew` (33) depois de `MaxExploreTraining`. Diária `Brew` (9), sorteada só se der para criar uma poção.
+- **Erros:** `InvalidPotion` 40, `PotionLocked` 41, `PotionNotOwned` 42, `PotionDailyLimit` 43, `EnergyFull` 44.
+- **Migration:** `AddPotions` (tabela `Potion` e três colunas em `Player`). **O dono aplica no banco.**
+- **Simulação:** `SIMULACAO-ECONOMIA.md`, seção "Poções de energia".

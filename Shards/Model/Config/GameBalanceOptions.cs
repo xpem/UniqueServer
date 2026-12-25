@@ -33,6 +33,9 @@ namespace Shards.Model.Config
         /// <summary>Receitas da oficina (uma por estágio de destino). O nível máximo da skill Workshop é o maior nível daqui.</summary>
         public List<WorkshopStepOptions> Workshop { get; set; } = [];
 
+        /// <summary>Poções da oficina. O nível máximo da skill Alchemy é o maior nível das receitas.</summary>
+        public PotionsOptions Potions { get; set; } = new();
+
         public DailyOptions Daily { get; set; } = new();
 
         public List<MineOptions> Mines { get; set; } = [];
@@ -265,6 +268,36 @@ namespace Shards.Model.Config
 
         public int InputQuantity { get; set; }
 
+        public List<OreAmount> Cost { get; set; } = [];
+    }
+
+    /// <summary>
+    /// Poções: misturas de gemas brutas que recuperam energia, sempre até o teto da barra. O limite diário é o que segura o ganho de XP
+    /// da mineração ativa e a extração extra dos depósitos (as receitas sozinhas não bastam).
+    /// </summary>
+    public class PotionsOptions
+    {
+        /// <summary>Quantas poções podem recuperar cada barra por dia do jogo. Uma poção das duas barras conta nas duas.</summary>
+        public int UsesPerBarPerDay { get; set; } = 1;
+
+        public List<PotionRecipeOptions> Recipes { get; set; } = [];
+    }
+
+    /// <summary>Uma receita de poção. Em receita com Energy, a soma das gemas de mina deve superar o que essa energia rende (senão vira ciclo infinito).</summary>
+    public class PotionRecipeOptions
+    {
+        public PotionType Type { get; set; }
+
+        /// <summary>Nível da skill Alchemy que libera a receita.</summary>
+        public int Level { get; set; }
+
+        /// <summary>Energia normal recuperada.</summary>
+        public int Energy { get; set; }
+
+        /// <summary>Energia de exploração recuperada.</summary>
+        public int ExploreEnergy { get; set; }
+
+        /// <summary>Minérios brutos gastos por poção (pelo menos 2 diferentes).</summary>
         public List<OreAmount> Cost { get; set; } = [];
     }
 

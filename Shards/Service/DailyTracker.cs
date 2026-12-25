@@ -4,7 +4,7 @@ using Shards.Model.Rules;
 namespace Shards.Service
 {
     /// <summary>O que decide quais diárias o jogador pode receber.</summary>
-    public record DailyFacts(bool HasGemMine, int WorkshopLevel, bool HasExtractableDeposit = false);
+    public record DailyFacts(bool HasGemMine, int WorkshopLevel, bool HasExtractableDeposit = false, bool CanBrewPotion = false);
 
     /// <summary>Cria e avança as missões diárias (entidades já rastreadas pelo DbContext, sem acesso a banco).</summary>
     public static class DailyTracker
@@ -19,6 +19,7 @@ namespace Shards.Service
             DailyMissionType.Polish => facts.WorkshopLevel >= 1,
             DailyMissionType.Facet => facts.WorkshopLevel >= 2,
             DailyMissionType.Explore => facts.HasExtractableDeposit,
+            DailyMissionType.Brew => facts.CanBrewPotion,
             _ => true,
         };
 

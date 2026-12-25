@@ -81,6 +81,16 @@ namespace Shards.Model.Rules
             new(MissionType.MaxEnergyTraining, "Fôlego Extra", "Gaste um ponto de habilidade em Energia máxima (MaxEnergy). Exige um nível mínimo do jogador.", 1,
                 new MissionReward(40, [new OreAmount { Ore = OreType.Quartz, Quantity = 200 }])),
 
+            // poções: a primeira receita usa gemas que o Colecionador já garantiu
+            new(MissionType.AlchemyTraining, "Aprendiz de Alquimista", "Gaste um ponto de habilidade em Alquimia (Alchemy). Exige a Oficina e um nível mínimo do jogador.", 1,
+                new MissionReward(40, [new OreAmount { Ore = OreType.Quartz, Quantity = 200 }])),
+
+            new(MissionType.FirstBrew, "Primeira Mistura", "Crie uma poção na Oficina.", 1,
+                new MissionReward(50, [new OreAmount { Ore = OreType.Quartz, Quantity = 300 }])),
+
+            new(MissionType.FirstPotion, "Primeiro Gole", "Use uma poção para recuperar energia.", 1,
+                new MissionReward(40, [new OreAmount { Ore = OreType.Quartz, Quantity = 200 }])),
+
             // --- depósitos (skill Deposits; exige oficina e um nível mínimo do jogador)
             new(MissionType.OpenDeposits, "Abrir os Depósitos", "Gaste um ponto de habilidade em Depósitos (Deposits). Exige a Oficina e um nível mínimo do jogador.", 1,
                 new MissionReward(40, [new OreAmount { Ore = OreType.Quartz, Quantity = 200 }])),
@@ -102,6 +112,10 @@ namespace Shards.Model.Rules
 
             new(MissionType.MaxExploreTraining, "Explorador Incansável", "Gaste um ponto de habilidade em Exploração máxima (MaxExploreEnergy).", 1,
                 new MissionReward(50, [new OreAmount { Ore = OreType.Quartz, Quantity = 300 }])),
+
+            // exige ametista, que só vem dos depósitos mais raros: por isso só aparece no fim
+            new(MissionType.AncestralBrew, "Segredo Ancestral", "Crie um Elixir Ancestral na Oficina. Leva ametista, extraída dos depósitos mais raros.", 1,
+                new MissionReward(120, [new OreAmount { Ore = OreType.Quartz, Quantity = 1500 }])),
 
             // meta longa: não rende para quem entra todo dia, então fica por último para não travar as outras
             new(MissionType.CartLevel6, "Vagonete de Longo Curso", "Leve o vagonete de uma de suas minas ao nível 6.", 1,

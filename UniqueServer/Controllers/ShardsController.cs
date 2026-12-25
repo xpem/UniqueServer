@@ -13,7 +13,7 @@ namespace UniqueServer.Controllers
     [ApiController]
     [Authorize]
     [EnableRateLimiting(ShardsRateLimit.PolicyName)]
-    public class ShardsController(IPlayerService playerService, IMineService mineService, IPlayerSkillService playerSkillService, IPlayerMissionService playerMissionService, IInventoryService inventoryService, IWorkshopService workshopService, IDailyService dailyService, IDepositService depositService) : BaseController
+    public class ShardsController(IPlayerService playerService, IMineService mineService, IPlayerSkillService playerSkillService, IPlayerMissionService playerMissionService, IInventoryService inventoryService, IWorkshopService workshopService, IPotionService potionService, IDailyService dailyService, IDepositService depositService) : BaseController
     {
         /// <summary>
         /// Troca uma oferta de depósito intocada da semana por outra no mesmo slot. A primeira troca da semana é grátis;
@@ -71,6 +71,21 @@ namespace UniqueServer.Controllers
         [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
         public Task<IActionResult> Craft([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CraftReq? req) =>
             RunAsync(() => workshopService.CraftAsync(Uid, req?.Gem, req?.Stage, req?.Times ?? 1));
+
+        /// <summary>Cria poções de energia misturando gemas brutas (instantâneo). Exige a skill Alchemy no nível da receita.</summary>
+        [HttpPost("workshop/brew")]
+        [ProducesResponseType<BrewRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> Brew([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] BrewReq? req) =>
+            RunAsync(() => potionService.BrewAsync(Uid, req?.Type, req?.Times ?? 1));
+
+        /// <summary>Usa 1 poção guardada (ex.: Mining): soma energia até o teto da barra. Há um limite de usos por barra por dia do jogo.</summary>
+        [HttpPost("potions/{type}/use")]
+        [ProducesResponseType<UsePotionRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> UsePotion(string type) => RunAsync(() => potionService.UseAsync(Uid, type));
 
         /// <summary>Inventário completo por minério e estágio (bruto, polido, facetado); só itens com quantidade maior que zero.</summary>
         [HttpGet("inventory")]

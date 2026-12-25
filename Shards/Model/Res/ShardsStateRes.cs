@@ -304,6 +304,9 @@ namespace Shards.Model.Res
         /// <summary>Receitas da oficina, com custo, skill e saldo por gema.</summary>
         public List<WorkshopRecipeRes> Workshop { get; set; } = [];
 
+        /// <summary>Poções: receitas, estoque e usos restantes de hoje. Vem sempre, mesmo sem a skill Alchemy.</summary>
+        public required PotionsStateRes Potions { get; set; }
+
         /// <summary>Catálogo de minérios (tipo, elemento, ataque por estágio). Vem da configuração.</summary>
         public List<OreInfoRes> Ores { get; set; } = [];
 

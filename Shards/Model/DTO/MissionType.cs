@@ -34,5 +34,9 @@ namespace Shards.Model.DTO
         GemAttackTraining = 27,
         MaxExploreTraining = 28,
         CartLevel6 = 29,
+        AlchemyTraining = 30,
+        FirstBrew = 31,
+        FirstPotion = 32,
+        AncestralBrew = 33,
     }
 }

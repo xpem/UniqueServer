@@ -41,14 +41,18 @@ namespace Shards.Service
             var missions = await ctx.PlayerMission.AsNoTracking().Where(m => m.PlayerId == player.Id).ToListAsync();
 
             // missões novas do catálogo chegam a quem já resgatou a anterior (só grava quando falta alguma)
+            var potions = await ShardsQueries.GetPotionsAsync(ctx, player.Id);
             var attacked = await ShardsQueries.GetAttackedDepositsAsync(ctx, player.Id);
-            List<PlayerMissionDTO> created = MissionTracker.CreateMissingNext(missions, player.Id, new MissionFacts(skills, mines, inventory, rules.GemOres, attacked), rules.UtcNow);
+            List<PlayerMissionDTO> created = MissionTracker.CreateMissingNext(missions, player.Id, new MissionFacts(skills, mines, inventory, rules.GemOres, attacked, potions, player.PotionDay), rules.UtcNow);
             if (created.Count > 0)
             {
                 ctx.PlayerMission.AddRange(created);
                 await ctx.SaveChangesAsync();
                 missions.AddRange(created);
             }
+
+            int alchemyLevel = skills.Where(s => s.SkillType == SkillType.Alchemy).Select(s => s.Level).FirstOrDefault();
+            PotionsStateRes potionsState = mapper.ToPotionsStateRes(player, potions, inventory, alchemyLevel);
 
             // missões diárias: criadas de forma preguiçosa na primeira leitura do dia (depois da Missão 1 resgatada)
             DailyStateRes? daily = null;
@@ -60,7 +64,8 @@ namespace Shards.Service
                 var facts = new DailyFacts(
                     HasGemMine: mines.Any(m => m.ProductionType != OreType.Quartz),
                     WorkshopLevel: skills.Where(s => s.SkillType == SkillType.Workshop).Select(s => s.Level).FirstOrDefault(),
-                    HasExtractableDeposit: attacked.Any(d => rules.CanExtractPoints(d, DailyMissionCatalog.Get(DailyMissionType.Explore).Goal)));
+                    HasExtractableDeposit: attacked.Any(d => rules.CanExtractPoints(d, DailyMissionCatalog.Get(DailyMissionType.Explore).Goal)),
+                    CanBrewPotion: potionsState.Items.Any(p => p.SkillAllows && p.CanAfford));
 
                 List<DailyMissionDTO> createdDaily = DailyTracker.CreateMissingToday(today, player.Id, day, rules.Balance.Daily.MissionsPerDay, facts, rules.UtcNow);
                 if (createdDaily.Count > 0)
@@ -94,7 +99,7 @@ namespace Shards.Service
             if (DepositTracker.IsUnlocked(depositsLevel) || rows.Any(d => d.Status == DepositStatus.Open))
                 deposits = mapper.ToDepositsStateRes(rows, inventory, depositsLevel);
 
-            return mapper.ToStateRes(player, skills, inventory, mines, missions, daily, deposits);
+            return mapper.ToStateRes(player, skills, inventory, mines, missions, potionsState, daily, deposits);
         });
 
         private async Task<PlayerDTO> FindOrCreatePlayerAsync(ShardsDbctx ctx, int uid)

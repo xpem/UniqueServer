@@ -36,6 +36,9 @@ namespace Shards.Model.Rules
 
             new(DailyMissionType.Explore, "Expedição do Dia", "Gaste 20 pontos de energia de exploração extraindo de depósitos.", 20,
                 new MissionReward(15, [Quartz(100)])),
+
+            new(DailyMissionType.Brew, "Alquimia do Dia", "Crie uma poção na Oficina.", 1,
+                new MissionReward(15, [Quartz(100)])),
         ];
 
         public static DailyMissionDefinition Get(DailyMissionType type) =>

@@ -38,6 +38,15 @@ namespace Shards.Model.DTO
         /// <summary>Último dia em que o baú diário foi resgatado.</summary>
         public DateOnly? LastChestDay { get; set; }
 
+        /// <summary>Dia do jogo da última poção usada; nulo se nunca usou. Os usos abaixo só valem neste dia (ver GameRules.PotionUsesLeft).</summary>
+        public DateOnly? PotionDay { get; set; }
+
+        /// <summary>Poções que recuperaram a energia normal em PotionDay.</summary>
+        public int EnergyPotionUses { get; set; }
+
+        /// <summary>Poções que recuperaram a energia de exploração em PotionDay.</summary>
+        public int ExplorePotionUses { get; set; }
+
         public uint Version { get; set; }
     }
 }
