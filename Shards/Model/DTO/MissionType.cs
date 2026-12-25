@@ -38,5 +38,6 @@ namespace Shards.Model.DTO
         FirstBrew = 31,
         FirstPotion = 32,
         AncestralBrew = 33,
+        CartLevel2 = 34,
     }
 }

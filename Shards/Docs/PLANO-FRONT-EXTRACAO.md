@@ -66,6 +66,8 @@ Resposta `200`:
 
 ## 5. Missões (cadeia reordenada e 6 novas)
 
+> **Atualização:** o trecho das gemas mudou de ordem e ganhou `CartLevel2`. Vale a seção 30 do `PLANO.md`.
+
 A cadeia de missões foi **reordenada** para o começo do jogo incentivar a renda (minas, vagonete, drop duplo e gema) antes da oficina e dos depósitos. Ordem atual (cada uma só ativa depois de resgatar a anterior):
 
 `FirstPickaxe` > `Specialization` > `OperationalExpansion` (mina 2) > `CartTraining` > `CartUpgrade` > **`DoubleDropTraining`** > `FullCart` > `ThirdMine` > `FirstGem` > `Diversification` > **`CartLevel3`** > `DoubleLuck` > `Collector` > `OpenWorkshop` > `FirstPolish` > `PolishBatch` > `FirstFacet` > `FullSet` > `FacetBatch` > **`OpenDeposits`** > **`FirstAttack`** > **`VaultOpened`** > **`Extractor`**

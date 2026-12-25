@@ -96,6 +96,24 @@ namespace ShardsTests
         }
 
         [TestMethod]
+        public void ParseMissionType_AcceptsEveryMissionName()
+        {
+            // inclui os nomes com número (CartLevel3, CartLevel6)
+            foreach (MissionType type in Enum.GetValues<MissionType>())
+                Assert.AreEqual(type, ShardsErrors.ParseMissionType(type.ToString()));
+        }
+
+        [TestMethod]
+        public void ParseMissionType_RejectsListsAndSignedNumbers()
+        {
+            foreach (string bad in new[] { "FirstPickaxe,Specialization", "-1", "+1", "3CartLevel" })
+            {
+                var ex = Assert.ThrowsExactly<ShardsException>(() => ShardsErrors.ParseMissionType(bad));
+                Assert.AreEqual(ShardsErrorCode.MissionNotFound, ex.Code);
+            }
+        }
+
+        [TestMethod]
         public void Enums_SerializeAsNames()
         {
             var res = new OreAmountRes { OreType = OreType.Quartz, Quantity = 3 };

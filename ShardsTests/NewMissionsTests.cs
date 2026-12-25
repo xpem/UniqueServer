@@ -418,19 +418,19 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        public async Task ClaimingFirstGem_UnlocksDiversification_AlreadyCompletedWhenTwoGemMinesExist()
+        public async Task ClaimingCartLevel3_UnlocksDiversification_AlreadyCompletedWhenTwoGemMinesExist()
         {
             await SeedPlayerAsync();
-            await ActivateAsync(MissionType.FirstGem);
+            await ActivateAsync(MissionType.CartLevel3);
             await using (var ctx = Db.CreateDbContext())
             {
-                (await ctx.PlayerMission.SingleAsync(m => m.MissionType == MissionType.FirstGem)).Status = MissionStatus.Completed;
+                (await ctx.PlayerMission.SingleAsync(m => m.MissionType == MissionType.CartLevel3)).Status = MissionStatus.Completed;
                 await ctx.SaveChangesAsync();
             }
             await AddMineAsync(2, OreType.Ruby);
             await SetProductionDirectAsync(1, OreType.Sapphire);
 
-            var res = await Missions.ClaimAsync(7, "FirstGem");
+            var res = await Missions.ClaimAsync(7, "CartLevel3");
 
             AssertCompleted(res.Missions, MissionType.Diversification);
         }

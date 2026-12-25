@@ -317,7 +317,7 @@ namespace Shards.Service
 
             // missões de nível do vagonete
             List<PlayerMissionDTO> missions = await ShardsQueries.GetMissionsAsync(ctx, player.Id);
-            List<PlayerMissionDTO> changedMissions = MissionTracker.CompleteSatisfiedChanged(missions, [MissionType.CartUpgrade, MissionType.CartLevel3, MissionType.CartLevel6], new MissionFacts(Mines: [mine]), now);
+            List<PlayerMissionDTO> changedMissions = MissionTracker.CompleteSatisfiedChanged(missions, [MissionType.CartUpgrade, MissionType.CartLevel2, MissionType.CartLevel3, MissionType.CartLevel6], new MissionFacts(Mines: [mine]), now);
 
             await ctx.SaveChangesAsync();
 

@@ -456,3 +456,22 @@ Minas 2, 3 e 4 em Safira, Rubi e Esmeralda, com a mineração ativa no quartzo. 
 - **Fora da simulação:** a carta da ametista, que depende dos depósitos (raridade 3, nível 20) e paga 450 quartzos e 80 XP.
 - **Jogadores antigos** podem resgatar tudo o que já obtiveram de uma vez: no máximo 1.800 quartzos.
 - **Minério novo no catálogo** soma até 450 quartzos e 80 XP por carta. Com ouropigmento, jaspe e aragonita, o total possível passa a 3.150 quartzos e 560 XP.
+
+## Vagonetes antes das gemas (25/12/2026)
+
+Compara a ordem antiga das missões com a nova (`PLANO.md`, seção 30) para um jogador que segue as missões: troca uma mina para gema só quando a missão pede e gasta a energia na mina de quartzo. Inclui as recompensas da cadeia; **não** inclui diárias, lapidação nem poções. Feita com um roteiro avulso sobre o `simulate_economy.py`, que não modela missões.
+
+| perfil | ordem | vagonete 3 (dia) | 2ª mina de gema (dia) | quartzo/dia no dia 10 | no dia 14 | produzido até o dia 14 | até o dia 30 |
+|---|---|---|---|---|---|---|---|
+| 4x por dia | antiga | 7 | 1 | 1.832 | 1.786 | 23.262 | 51.832 |
+| 4x por dia | nova | 5 | 5 | 1.790 | 1.786 | 25.747 | 54.317 |
+| diário | antiga | 18 | 5 | 482 | 568 | 6.509 | 20.608 |
+| diário | nova | 14 | 14 | 673 | 895 | 8.902 | 24.308 |
+| a cada 2 dias | antiga | 36 | 10 | 220 | 244 | 2.755 | 7.131 |
+| a cada 2 dias | nova | 28 | 28 | 254 | 341 | 3.280 | 9.942 |
+
+Quartzo por dia é a média dos 4 dias anteriores; o produzido não inclui as recompensas.
+
+- **O ganho vem da ordem, não das recompensas:** com a ordem nova e as recompensas antigas, o diário produz 8.895 até o dia 14, quase o mesmo.
+- **O nível não muda** nos dias 14 e 30, com no máximo 1 nível de diferença.
+- **Preço:** a segunda gema demora mais, de 5 para 14 dias no diário.

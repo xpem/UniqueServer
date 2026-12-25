@@ -101,6 +101,60 @@ namespace ShardsTests
         }
 
         [TestMethod]
+        public async Task CartLevel2_CompletesOnTheUpgradeToLevel2_AndCanBeClaimedByName()
+        {
+            await SeedPlayerAsync();
+            await SeedChainAsync(MissionType.CartLevel2);
+            await SetSkillAsync(SkillType.CartCapacity, 2);
+            await GiveOresAsync(OreType.Quartz, 1_100);
+
+            Assert.AreEqual(0, (await Mines.UpgradeCartAsync(7, 1)).Missions.Count, "nível 1 ainda não");
+            Assert.AreEqual(MissionType.CartLevel2, (await Mines.UpgradeCartAsync(7, 1)).Missions.Single().Type);
+
+            var res = await Missions.ClaimAsync(7, "CartLevel2");
+            Assert.AreEqual(200, res.Rewards.Ores.Single().Quantity);
+            Assert.AreEqual(MissionType.FirstGem, res.Missions.Last().Type);
+        }
+
+        /// <summary>
+        /// Quem estava no meio da cadeia antiga (Primeira Gema, Diversificação, Vagonete Reforçado, Dupla Sorte, Colecionador) quando a ordem
+        /// mudou: pode ficar com mais de uma missão ativa, mas nenhuma se perde, repete ou trava, e a cadeia segue até a oficina.
+        /// </summary>
+        [TestMethod]
+        [DataRow(0), DataRow(1), DataRow(2), DataRow(3), DataRow(4)]
+        public async Task PlayersInTheMiddleOfTheOldOrder_FinishEveryMissionOnce(int oldPosition)
+        {
+            MissionType[] oldOrder = [MissionType.FirstGem, MissionType.Diversification, MissionType.CartLevel3, MissionType.DoubleLuck, MissionType.Collector];
+            await SeedPlayerAsync();
+            await SeedChainAsync(MissionType.NameMine, MissionStatus.Claimed);
+            await ChangeAsync((ctx, player) =>
+            {
+                for (int i = 0; i <= oldPosition; i++)
+                    ctx.PlayerMission.Add(new PlayerMissionDTO { PlayerId = player.Id, MissionType = oldOrder[i], Status = i < oldPosition ? MissionStatus.Claimed : MissionStatus.Active });
+                return Task.CompletedTask;
+            });
+
+            // resgata tudo o que aparecer, até sobrar só a oficina
+            var claimed = new List<MissionType>();
+            for (int guard = 0; guard < 10; guard++)
+            {
+                var open = (await Players.GetStateAsync(7)).Missions.Select(m => m.Type).Where(t => t != MissionType.OpenWorkshop).ToList();
+                if (open.Count == 0) break;
+
+                await ChangeAsync(async (ctx, _) => (await ctx.PlayerMission.SingleAsync(m => m.MissionType == open[0])).Status = MissionStatus.Completed);
+                await Missions.ClaimAsync(7, open[0].ToString());
+                claimed.Add(open[0]);
+            }
+
+            CollectionAssert.AreEquivalent(oldOrder.Skip(oldPosition).Append(MissionType.CartLevel2).ToArray(), claimed);
+            Assert.AreEqual(MissionType.OpenWorkshop, (await Players.GetStateAsync(7)).Missions.Single().Type);
+
+            await using var after = Db.CreateDbContext();
+            var rows = await after.PlayerMission.AsNoTracking().Select(m => m.MissionType).ToListAsync();
+            Assert.AreEqual(rows.Distinct().Count(), rows.Count, "nenhuma missão repetida");
+        }
+
+        [TestMethod]
         public async Task CartLevel6_CompletesOnTheUpgradeToLevel6()
         {
             await SeedPlayerAsync();

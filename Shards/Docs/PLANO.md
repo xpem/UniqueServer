@@ -645,3 +645,25 @@ Três minérios `Exclusive`: como a ametista, só saem dos depósitos semanais, 
 - **Habilidades, missões e diárias:** nenhuma nova. A skill `Deposits` (1 a 3) já libera cada raridade; as missões de conjunto e a diária de gemas continuam só com as gemas das minas.
 - **Sem uso próprio ainda:** nenhuma poção os pede. É o próximo destino natural.
 - **Migration:** nenhuma. As ofertas já criadas ficam como estão; os novos entram nas próximas semanas e nas trocas.
+
+---
+
+## 30. Vagonetes antes das gemas  ✅ pronta (590 testes)
+
+A cadeia mandava trocar duas minas para gema antes do vagonete nível 3, e a renda de quartzo parava de crescer no começo do jogo. Agora o vagonete vem antes de cada mina de gema.
+
+- **Ordem do trecho** (o resto não muda): `NameMine` > `CartLevel2` > `FirstGem` > `CartLevel3` > `Diversification` > `DoubleLuck` > `Collector` > `OpenWorkshop`.
+
+| Missão | Pede | Recompensa antes | Agora |
+|---|---|---|---|
+| `CartLevel2` (34, nova), "Vagonete Espaçoso" | vagonete nível 2 em alguma mina | não existia | 40 XP + 200 quartzos |
+| `FirstGem` | uma mina em gema | 50 XP | 50 XP + 150 quartzos |
+| `Diversification` | duas minas em gemas diferentes | 30 XP + 300 quartzos | 30 XP + 600 quartzos |
+| `Collector` | as três gemas iniciais | 20 XP + 200 quartzos | 20 XP + 1.000 quartzos |
+
+- **Regra das recompensas:** a missão que pede gema devolve ao menos o custo da troca de produção (150, 400 e 1.000).
+- **Economia:** ver `SIMULACAO-ECONOMIA.md`, "Vagonetes antes das gemas". O diário junta 37% mais quartzo em 14 dias. São 1.450 quartzos a mais em recompensas, uma vez só.
+- **Jogadores no meio da cadeia** podem ficar com mais de uma missão ativa; nenhuma se perde nem se repete (teste `PlayersInTheMiddleOfTheOldOrder_FinishEveryMissionOnce`). Quem já resgatou uma missão não recebe a diferença da recompensa.
+- **Resgate por nome com número:** `CartLevel3` e `CartLevel6` davam `MissionNotFound` no resgate, porque a validação só aceitava letras. Corrigido.
+- **Habilidades e diárias:** nenhuma nova. As poções continuam com 1 uso por barra ao dia.
+- **Migration:** nenhuma.

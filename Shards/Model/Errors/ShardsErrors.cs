@@ -117,9 +117,9 @@ namespace Shards.Model.Errors
         {
             result = default;
 
-            // só letras: Enum.TryParse também aceita número ("1") e lista com vírgula ("A,B", que vira o OR dos valores)
+            // começa com letra e só tem letras e números (ex.: CartLevel3): Enum.TryParse também aceita número ("1") e lista com vírgula ("A,B", que vira o OR dos valores)
             string name = value?.Trim() ?? "";
-            if (name.Length == 0 || !name.All(char.IsLetter)) return false;
+            if (name.Length == 0 || !char.IsLetter(name[0]) || !name.All(char.IsLetterOrDigit)) return false;
 
             return Enum.TryParse(name, ignoreCase: true, out result) && Enum.IsDefined(result);
         }
