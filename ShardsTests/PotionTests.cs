@@ -129,6 +129,7 @@ namespace ShardsTests
         [TestMethod]
         public async Task Use_AddsToTheRegeneratedEnergy_AndKeepsThePartialClock()
         {
+            Balance.Potions.UsesPerBarPerDay = 1;
             await SeedPlayerAsync();
             await GivePotionAsync(PotionType.Mining, 2);
             int perPoint = Balance.Energy.SecondsPerPoint;
@@ -162,6 +163,7 @@ namespace ShardsTests
         [TestMethod]
         public async Task Use_FullBar_IsRefused_AndKeepsThePotionAndTheUse()
         {
+            Balance.Potions.UsesPerBarPerDay = 1;
             await SeedPlayerAsync();
             await GivePotionAsync(PotionType.Mining);
             await SetEnergyAsync(100, 0);
@@ -173,8 +175,9 @@ namespace ShardsTests
         }
 
         [TestMethod]
-        public async Task Use_OncePerBarPerDay_AndTheOtherBarStaysFree()
+        public async Task Use_StopsAtTheDailyLimit_AndTheOtherBarStaysFree()
         {
+            Balance.Potions.UsesPerBarPerDay = 1;
             await SeedPlayerAsync();
             await GivePotionAsync(PotionType.Mining, 2);
             await GivePotionAsync(PotionType.Explore, 1);
@@ -188,8 +191,28 @@ namespace ShardsTests
         }
 
         [TestMethod]
+        public async Task Use_ThreeTimesPerBarPerDay_WithTheRealConfig()
+        {
+            await SeedPlayerAsync();
+            await GivePotionAsync(PotionType.Mining, 3);
+            await GivePotionAsync(PotionType.Ancestral, 1);
+
+            for (int left = 2; left >= 0; left--)
+            {
+                await SetEnergyAsync(0, 0);
+                var res = await Potions.UseAsync(7, "Mining");
+                Assert.AreEqual(50, res.EnergyGained);
+                Assert.AreEqual(left, res.Potions.EnergyUsesLeft);
+                Assert.AreEqual(3, res.Potions.ExploreUsesLeft, "a outra barra tem os usos dela");
+            }
+
+            await AssertFailsAsync(ShardsErrorCode.PotionDailyLimit, () => Potions.UseAsync(7, "Ancestral"));
+        }
+
+        [TestMethod]
         public async Task Use_TheLimitReturnsAtTheGameDay_NotAtUtcMidnight()
         {
+            Balance.Potions.UsesPerBarPerDay = 1;
             await SeedPlayerAsync();
             await GivePotionAsync(PotionType.Mining, 2);
             await SetEnergyAsync(0, 0);
@@ -207,6 +230,7 @@ namespace ShardsTests
         [TestMethod]
         public async Task Ancestral_FillsBothBars_AndSpendsBothUses()
         {
+            Balance.Potions.UsesPerBarPerDay = 1;
             await SeedPlayerAsync();
             await GivePotionAsync(PotionType.Ancestral);
             await GivePotionAsync(PotionType.Explore);
@@ -223,6 +247,7 @@ namespace ShardsTests
         [TestMethod]
         public async Task Ancestral_IsRefused_WhenOneBarHasNoUseLeft()
         {
+            Balance.Potions.UsesPerBarPerDay = 1;
             await SeedPlayerAsync();
             await GivePotionAsync(PotionType.Ancestral);
             await GivePotionAsync(PotionType.Mining);

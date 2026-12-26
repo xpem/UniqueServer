@@ -53,7 +53,7 @@ namespace Shards.Model.Errors
             ShardsErrorCode.InvalidPotion => "Poção inválida.",
             ShardsErrorCode.PotionLocked => "A habilidade Alchemy ainda não permite esta poção.",
             ShardsErrorCode.PotionNotOwned => "Você não tem esta poção.",
-            ShardsErrorCode.PotionDailyLimit => "Você já usou a poção de hoje.",
+            ShardsErrorCode.PotionDailyLimit => "Você já usou todas as poções de hoje.",
             ShardsErrorCode.EnergyFull => "A energia já está cheia.",
             ShardsErrorCode.InvalidCard => "Carta inválida.",
             ShardsErrorCode.CardNotObtained => "Você ainda não obteve esta carta.",

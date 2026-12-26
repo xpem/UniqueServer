@@ -354,7 +354,7 @@ def visit(cfg, p, strategy, hour):
     for gem in GEMS:
         if p.raw[gem] >= 1:
             obtain(cfg, p, strategy, gem, 'Raw', hour)
-    if drink(cfg, p, strategy, hour):
+    while drink(cfg, p, strategy, hour):  # esvazia a barra entre uma poção e outra
         mine_active(cfg, p, strategy)
     while True:
         pts = skill_points_available(cfg, p)

@@ -12,7 +12,7 @@ namespace Shards.Model.DTO
         /// <summary>Recupera energia de exploração.</summary>
         Explore = 2,
 
-        /// <summary>Elixir Ancestral: recupera as duas barras e gasta o uso do dia das duas.</summary>
+        /// <summary>Elixir Ancestral: recupera as duas barras e gasta um uso do dia de cada uma.</summary>
         Ancestral = 3,
     }
 }
