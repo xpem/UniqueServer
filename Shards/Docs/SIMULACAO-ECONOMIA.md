@@ -475,3 +475,34 @@ Quartzo por dia é a média dos 4 dias anteriores; o produzido não inclui as re
 - **O ganho vem da ordem, não das recompensas:** com a ordem nova e as recompensas antigas, o diário produz 8.895 até o dia 14, quase o mesmo.
 - **O nível não muda** nos dias 14 e 30, com no máximo 1 nível de diferença.
 - **Preço:** a segunda gema demora mais, de 5 para 14 dias no diário.
+
+## Três poções por dia (26/12/2026)
+
+Substitui os números da seção "Poções de energia": o limite passou de 1 para 3 usos por barra ao dia, com as mesmas receitas. O simulador agora bebe todas as poções permitidas na visita, esvaziando a barra entre uma e outra.
+
+| perfil | ativa em | poção | nível d14 | d30 | d60 | d90 | XP total | quartzo/dia | dif. | poções usadas | gemas brutas no fim |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4x por dia | quartzo | - | 26 | 39 | 56 | 68 | +0% | 1.786 | +0% | 0 | 111.625 |
+| 4x por dia | quartzo | Mining | 30 | 45 | 65 | 80 | +37% | 2.048 | +15% | 264 | 79.627 |
+| 4x por dia | quartzo | Ancestral | 30 | 47 | 68 | 84 | +52% | 2.179 | +22% | 249 | 74.015 |
+| 4x por dia | gema | - | 44 | 65 | 93 | 115 | +0% | 1.156 | +0% | 0 | 166.868 |
+| 4x por dia | gema | Mining | 51 | 76 | 109 | 134 | +37% | 1.182 | +2% | 265 | 154.993 |
+| 4x por dia | gema | Ancestral | 52 | 80 | 115 | 142 | +54% | 1.195 | +3% | 258 | 158.543 |
+| diário | quartzo | - | 13 | 21 | 32 | 40 | +0% | 1.338 | +0% | 0 | 74.938 |
+| diário | quartzo | Mining | 16 | 29 | 45 | 57 | +99% | 1.618 | +21% | 243 | 53.856 |
+| diário | quartzo | Ancestral | 13 | 22 | 44 | 58 | +110% | 1.749 | +31% | 186 | 50.846 |
+| diário | gema | - | 22 | 37 | 55 | 68 | +0% | 1.020 | +0% | 0 | 82.575 |
+| diário | gema | Mining | 29 | 50 | 76 | 95 | +94% | 1.102 | +8% | 240 | 76.129 |
+| diário | gema | Ancestral | 22 | 48 | 80 | 103 | +126% | 1.104 | +8% | 216 | 77.828 |
+| a cada 2 dias | quartzo | - | 9 | 13 | 21 | 27 | +0% | 485 | +0% | 0 | 22.500 |
+| a cada 2 dias | quartzo | Mining | 9 | 17 | 29 | 38 | +98% | 704 | +45% | 108 | 13.518 |
+| a cada 2 dias | quartzo | Ancestral | 9 | 13 | 22 | 34 | +64% | 743 | +53% | 51 | 15.507 |
+| a cada 2 dias | gema | - | 13 | 23 | 37 | 47 | +0% | 303 | +0% | 0 | 26.791 |
+| a cada 2 dias | gema | Mining | 15 | 31 | 50 | 64 | +88% | 336 | +11% | 105 | 23.578 |
+| a cada 2 dias | gema | Ancestral | 13 | 23 | 48 | 66 | +99% | 339 | +12% | 81 | 24.564 |
+
+- **XP:** com a Poção de Mineração, quem entra 1x por dia chega a cerca do dobro do XP de quem não usa (era +33%); quem entra 4x por dia, a +37% (era +12%). Aceito de propósito: não há PvP, e o efeito é chegar antes ao fim do conteúdo.
+- **Quartzo:** de +8% para +21% no diário que minera quartzo.
+- **As gemas continuam sobrando:** o limite diário ainda é o freio, não a receita.
+- **Fora da simulação:** a exploração. Três poções dão 72 pontos por dia, o mesmo que a barra regenera em 24 h; os depósitos da semana podem acabar antes.
+- **Se for preciso conter,** baixe `Potions.UsesPerBarPerDay`: é só configuração.

@@ -14,7 +14,7 @@ namespace Shards.Service
         Task<BrewRes> BrewAsync(int uid, string? type, int times);
 
         /// <summary>
-        /// Usa 1 poção guardada: soma energia até o teto de cada barra e gasta o uso do dia das barras que ela recupera.
+        /// Usa 1 poção guardada: soma energia até o teto de cada barra e gasta um uso do dia de cada barra que ela recupera.
         /// Recusada sem gastar nada se faltar uso em alguma delas ou se todas já estiverem cheias.
         /// </summary>
         Task<UsePotionRes> UseAsync(int uid, string? type);

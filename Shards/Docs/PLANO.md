@@ -667,3 +667,13 @@ A cadeia mandava trocar duas minas para gema antes do vagonete nível 3, e a ren
 - **Resgate por nome com número:** `CartLevel3` e `CartLevel6` davam `MissionNotFound` no resgate, porque a validação só aceitava letras. Corrigido.
 - **Habilidades e diárias:** nenhuma nova. As poções continuam com 1 uso por barra ao dia.
 - **Migration:** nenhuma.
+
+---
+
+## 31. Três poções por dia  ✅ pronta (591 testes)
+
+- **Regra:** cada barra aceita **3** poções por dia do jogo (era 1): `Shards:Balance:Potions:UsesPerBarPerDay`. O Elixir continua gastando um uso de cada barra. Receitas, energia recuperada e poções guardadas não mudam.
+- **Mensagem** de `PotionDailyLimit`: "Você já usou todas as poções de hoje."
+- **Economia:** ver `SIMULACAO-ECONOMIA.md`, "Três poções por dia".
+- **Habilidades, missões e diárias:** nenhuma nova. A Alquimia continua exigindo nível 10, então o começo do jogo não muda.
+- **API e migration:** nenhuma mudança; `energyUsesLeft` e `exploreUsesLeft` passam a ir até 3.
