@@ -12,7 +12,7 @@ namespace Shards.Model.DTO
         /// <summary>Gema de mina comum (Rubi, Safira, Esmeralda): tem elemento e entra nas missões de coleção.</summary>
         Gem = 1,
 
-        /// <summary>Minério exclusivo dos depósitos (Ametista). Não pode ser o tipo de produção de uma mina comum.</summary>
+        /// <summary>Minério exclusivo dos depósitos (Ametista) ou das incursões (Turquesa). Não pode ser o tipo de produção de uma mina comum.</summary>
         Exclusive = 2,
     }
 }

@@ -561,3 +561,19 @@ Quartzo mínimo com gemas das minas (lapidação, contra-ataque e custo fixo). M
 - **Elixires:** até 6 por semana com a ametista das rotas, abaixo do limite de uso. O efeito no XP cabe no teto já medido em "Três poções por dia".
 - **A cada 2 dias:** a rota 3 não é alcançada em 180 dias na mediana, como já ocorre com o fim das outras mecânicas.
 - **Limites do modelo:** sem missões, diárias, poções e `GemAttack`, então a renda real é maior. Metade do quartzo vai para munição enquanto há vagonete a comprar; essa hipótese pesa nas datas do diário. A rota é creditada no envio, e gemas brutas das minas nunca faltam.
+
+## Exclusivos das incursões (27/12/2026)
+
+Turquesa, ágata e citrino (`PLANO.md`, seção 35). Mesma ferramenta e mesmos perfis da seção anterior, com 300 sorteios. Sem incursões, os exclusivos não entram na conta de "todos os minérios".
+
+| perfil | todos facetados, antes (7 minérios) | agora (10 minérios) | 90% até o dia, antes | agora | Elixires por semana com a ametista das rotas, antes | agora |
+|---|---|---|---|---|---|---|
+| 4x por dia | 25 | 33 | 29 | 35 | 6,2 | 4,2 |
+| diário | 65 | 91 | 85 | 99 | 1,7 | 1,0 |
+| a cada 2 dias | 115 | não completa em 180 dias | 139 | não completa | 0 | 0 |
+
+- **Custo das rotas:** quase igual com a capacidade usual. O maior aumento é na rota 2 com 20 espaços: de 2.168 para 2.274 quartzos (+5%). A rota 3 fica até 1% mais barata.
+- **Nível e renda:** sem mudança.
+- **A coleção fica mais longa**, como esperado. Quem entra a cada 2 dias não chega à rota 3 em 180 dias e fica sem o citrino.
+- **Menos ametista nas rotas**, porque o citrino divide a última câmara da rota 3 com ela e com o ouropigmento.
+- **Coleção:** o total possível passa a 4.500 quartzos e 800 XP.

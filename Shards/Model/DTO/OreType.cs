@@ -24,5 +24,14 @@ namespace Shards.Model.DTO
 
         /// <summary>Aragonita: exclusivo dos depósitos (raridade 2).</summary>
         Aragonite = 10,
+
+        /// <summary>Turquesa: exclusivo das incursões (raridade 2). Introduz o chacra da Voz.</summary>
+        Turquoise = 11,
+
+        /// <summary>Ágata: exclusivo das incursões (raridade 1).</summary>
+        Agate = 12,
+
+        /// <summary>Citrino: exclusivo das incursões (raridade 3).</summary>
+        Citrine = 13,
     }
 }

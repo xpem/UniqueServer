@@ -272,7 +272,7 @@ namespace Shards.Model.Config
 
         /// <summary>
         /// Incursões: rotas de 1 a N sem buracos, com câmaras, tempo e custo válidos, e ao menos um minério da raridade máxima de cada rota
-        /// (a última câmara sorteia só entre eles). A moeda não entra porque não pode ter bloco Deposit (ver ValidateDeposits).
+        /// (a última câmara sorteia só entre eles). Os exclusivos têm bloco Incursion no lugar de Deposit. A moeda não pode ter nenhum dos dois.
         /// </summary>
         private static void ValidateIncursions(GameBalanceOptions options, List<string> errors)
         {
@@ -301,7 +301,19 @@ namespace Shards.Model.Config
                 if (route.Defenses.Count == 0) errors.Add($"{at}: Defenses não pode ser vazio.");
                 if (route.Defenses.Any(d => d < 1)) errors.Add($"{at}: toda defesa deve ser pelo menos 1.");
                 if (!options.Deposits.Tiers.Any(t => t.Tier == route.MaxTier)) errors.Add($"{at}: MaxTier {route.MaxTier} não existe em Deposits.Tiers.");
-                if (!options.Ores.Any(o => o.Deposit?.Tier == route.MaxTier)) errors.Add($"{at}: nenhum minério tem a raridade {route.MaxTier} (Ores[].Deposit.Tier).");
+                if (!options.Ores.Any(o => (o.Incursion ?? o.Deposit)?.Tier == route.MaxTier)) errors.Add($"{at}: nenhum minério tem a raridade {route.MaxTier} (Tier em Ores[].Incursion ou Ores[].Deposit).");
+            }
+
+            foreach (OreOptions ore in options.Ores.Where(o => o.Incursion is not null))
+            {
+                OreDrawOptions draw = ore.Incursion!;
+                string at = $"Ores[{ore.Ore}].Incursion";
+
+                if (ore.Kind != OreKind.Exclusive) errors.Add($"{at}: só um minério Exclusive pode ser exclusivo das incursões.");
+                if (ore.Deposit is not null) errors.Add($"{at}: o minério já tem Deposit, que vale também para as incursões; use só um dos dois.");
+                if (!options.Deposits.Tiers.Any(t => t.Tier == draw.Tier)) errors.Add($"{at}: a faixa {draw.Tier} não existe em Deposits.Tiers.");
+                if (draw.Weight <= 0) errors.Add($"{at}: Weight deve ser maior que 0.");
+                if (draw.Value <= 0) errors.Add($"{at}: Value deve ser maior que 0.");
             }
         }
 
