@@ -313,6 +313,41 @@ namespace Shards.Model.Rules
 
         #endregion
 
+        #region Incursões
+
+        public IncursionRouteOptions? FindRoute(int route) => _balance.Incursions.Routes.FirstOrDefault(r => r.Route == route);
+
+        /// <summary>Prêmio de uma câmara, em unidades brutas do minério (no mínimo 1).</summary>
+        public int IncursionReward(OreType ore, int defense)
+        {
+            OreDepositOptions deposit = DepositOf(ore) ?? throw new KeyNotFoundException($"{ore} não é sorteado em incursões.");
+            return Math.Max(1, (int)Math.Round(defense * _balance.Incursions.PrizePerDefense / deposit.Value, MidpointRounding.AwayFromZero));
+        }
+
+        /// <summary>Situação da rota agora, pelas datas gravadas e pelo relógio.</summary>
+        public IncursionStatus StatusOf(IncursionDTO incursion)
+        {
+            if (incursion.CollectedAtUtc is not null) return IncursionStatus.Collected;
+            if (incursion.SentAtUtc is null) return incursion.WeekStart < GameWeek ? IncursionStatus.Expired : IncursionStatus.Available;
+
+            return incursion.EndsAtUtc <= UtcNow ? IncursionStatus.Finished : IncursionStatus.Running;
+        }
+
+        /// <summary>A câmara já foi vencida neste momento?</summary>
+        public bool IsCleared(IncursionDTO incursion, IncursionChamberDTO chamber) =>
+            chamber.Number <= incursion.ChambersCleared && chamber.EndsAtUtc <= UtcNow;
+
+        /// <summary>A primeira rota em que o minério pode ser sorteado; nulo se em nenhuma.</summary>
+        public int? FirstRouteOf(OreType ore) => DepositOf(ore) is { } deposit
+            ? _balance.Incursions.Routes.Where(r => r.MaxTier >= deposit.Tier).Select(r => (int?)r.Route).Min()
+            : null;
+
+        /// <summary>Quantas gemas o golem carrega com a skill GolemCapacity no nível informado.</summary>
+        public int GolemCapacityFor(int skillLevel) =>
+            _balance.Incursions.Capacity.Base + Math.Clamp(skillLevel, 0, _balance.Incursions.Capacity.MaxLevel) * _balance.Incursions.Capacity.PerLevel;
+
+        #endregion
+
         #region Catálogo de minérios e combate
 
         public OreOptions? FindOre(OreType ore) => _balance.Ores.FirstOrDefault(o => o.Ore == ore);
@@ -368,6 +403,8 @@ namespace Shards.Model.Rules
             Model.DTO.SkillType.MaxEnergy => _balance.MaxEnergySkill.MaxLevel,
             Model.DTO.SkillType.MaxExploreEnergy => _balance.MaxExploreEnergySkill.MaxLevel,
             Model.DTO.SkillType.Alchemy => _balance.Potions.Recipes.Select(r => r.Level).DefaultIfEmpty(0).Max(),
+            Model.DTO.SkillType.Incursions => _balance.Incursions.Routes.Select(r => r.Route).DefaultIfEmpty(0).Max(),
+            Model.DTO.SkillType.GolemCapacity => _balance.Incursions.Capacity.MaxLevel,
             _ => 0,
         };
 

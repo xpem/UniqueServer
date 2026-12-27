@@ -124,8 +124,21 @@ namespace Shards.Model.Rules
             new(MissionType.MaxExploreTraining, "Explorador Incansável", "Gaste um ponto de habilidade em Exploração máxima (MaxExploreEnergy).", 1,
                 new MissionReward(50, [new OreAmount { Ore = OreType.Quartz, Quantity = 300 }])),
 
-            // exige ametista, que só vem dos depósitos mais raros: por isso só aparece no fim
-            new(MissionType.AncestralBrew, "Segredo Ancestral", "Crie um Elixir Ancestral na Oficina. Leva ametista, extraída dos depósitos mais raros.", 1,
+            // --- incursões: antes do Elixir, que depende da sorte de encontrar ametista
+            new(MissionType.IncursionTraining, "Despertar do Golem", "Gaste um ponto de habilidade em Incursões (Incursions).", 1,
+                new MissionReward(50, [new OreAmount { Ore = OreType.Quartz, Quantity = 300 }])),
+
+            new(MissionType.FirstIncursion, "Primeira Incursão", "Abasteça o golem e envie-o em uma rota.", 1,
+                new MissionReward(60, [new OreAmount { Ore = OreType.Quartz, Quantity = 500 }])),
+
+            new(MissionType.RouteCleared, "Rota Limpa", "Vença todas as câmaras de uma rota e colete o que o golem trouxe.", 1,
+                new MissionReward(120, [new OreAmount { Ore = OreType.Quartz, Quantity = 1000 }])),
+
+            new(MissionType.GolemCapacityTraining, "Ombros de Pedra", "Gaste um ponto de habilidade em Carga do golem (GolemCapacity).", 1,
+                new MissionReward(50, [new OreAmount { Ore = OreType.Quartz, Quantity = 500 }])),
+
+            // exige ametista, que só vem dos depósitos e das incursões mais difíceis: por isso só aparece no fim
+            new(MissionType.AncestralBrew, "Segredo Ancestral", "Crie um Elixir Ancestral na Oficina. Leva ametista, que vem dos depósitos e das rotas de incursão mais difíceis.", 1,
                 new MissionReward(120, [new OreAmount { Ore = OreType.Quartz, Quantity = 1500 }])),
 
             // meta longa: não rende para quem entra todo dia, então fica por último para não travar as outras

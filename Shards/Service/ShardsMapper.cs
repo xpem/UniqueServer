@@ -239,6 +239,7 @@ namespace Shards.Service
             Attack = o.Attack.OrderBy(a => a.Key).Select(a => new OreAttackRes { Stage = a.Key, Attack = a.Value }).ToList(),
             Defense = o.Defense.OrderBy(d => d.Key).Select(d => new OreDefenseRes { Stage = d.Key, Defense = d.Value }).ToList(),
             Rarity = o.Deposit?.Tier,
+            IncursionRoute = rules.FirstRouteOf(o.Ore),
         }).ToList();
 
         /// <summary>A coleção, com as cartas na ordem do catálogo, inclusive as que o jogador ainda não tem.</summary>
@@ -400,6 +401,73 @@ namespace Shards.Service
             };
         }
 
+        public static GemStackRes ToGemStackRes(GemStack stack) => new() { OreType = stack.Ore, Stage = stack.Stage, Quantity = stack.Quantity };
+
+        /// <summary>
+        /// Bloco de incursões: as rotas da semana, inclusive as que a skill ainda não permite, e a que está com o golem, mesmo de outra semana.
+        /// </summary>
+        public IncursionsStateRes ToIncursionsStateRes(IReadOnlyCollection<IncursionDTO> incursions, int skillLevel, int capacityLevel)
+        {
+            int? activeId = incursions.FirstOrDefault(i => i.SentAtUtc is not null && i.CollectedAtUtc is null)?.Id;
+
+            return new IncursionsStateRes
+            {
+                ResetsAtUtc = rules.NextWeekResetUtc,
+                QuartzPerCounterPoint = rules.Balance.Incursions.QuartzPerCounterPoint,
+                Capacity = rules.GolemCapacityFor(capacityLevel),
+                ActiveId = activeId,
+                Items = incursions
+                    .OrderByDescending(i => i.WeekStart)
+                    .ThenBy(i => i.Route)
+                    .Select(i => ToIncursionRes(i, skillLevel, golemFree: activeId is null))
+                    .ToList(),
+            };
+        }
+
+        private IncursionRes ToIncursionRes(IncursionDTO incursion, int skillLevel, bool golemFree)
+        {
+            IncursionRouteOptions? route = rules.FindRoute(incursion.Route);
+            IncursionStatus status = rules.StatusOf(incursion);
+            bool skillAllows = incursion.Route <= skillLevel;
+
+            return new IncursionRes
+            {
+                Id = incursion.Id,
+                Route = incursion.Route,
+                Name = route?.Name ?? "",
+                Status = status,
+                SkillAllows = skillAllows,
+                CanSend = golemFree && skillAllows && route is not null && status == IncursionStatus.Available,
+                ChamberMinutes = route?.ChamberMinutes ?? 0,
+                FuelPerChamber = route?.FuelPerChamber ?? 0,
+                CounterRatio = route?.CounterRatio ?? 0,
+                XpPerChamber = incursion.SentAtUtc is null ? route?.XpPerChamber ?? 0 : incursion.XpPerChamber,
+                SentAtUtc = incursion.SentAtUtc,
+                EndsAtUtc = incursion.EndsAtUtc,
+                EndReason = status is IncursionStatus.Finished or IncursionStatus.Collected ? incursion.EndReason : null,
+                Load = incursion.SentAtUtc is null ? null : new IncursionLoadRes { Quartz = incursion.Quartz, Gems = ToGemStacksRes(incursion.Gems) },
+                Chambers = incursion.Chambers.OrderBy(c => c.Number).Select(c => new IncursionChamberRes
+                {
+                    Number = c.Number,
+                    OreType = c.Ore,
+                    Element = rules.ElementOf(c.Ore),
+                    Defense = c.Defense,
+                    Reward = c.Reward,
+                    Cleared = rules.IsCleared(incursion, c),
+                    EndsAtUtc = c.Number <= incursion.ChambersCleared ? c.EndsAtUtc : null,
+                    // chamado de volta, o golem perde o custo fixo da câmara em que estava e nada das seguintes
+                    Fuel = c.Number <= incursion.ChambersCleared
+                        || (incursion.EndReason == IncursionEndReason.Recalled && c.Number == incursion.ChambersCleared + 1) ? c.Fuel : 0,
+                    CounterFuel = c.Number <= incursion.ChambersCleared ? c.CounterFuel : 0,
+                    GemsUsed = c.Number <= incursion.ChambersCleared ? ToGemStacksRes(incursion.Gems.Where(g => g.Chamber == c.Number)) : [],
+                }).ToList(),
+            };
+        }
+
+        private static List<GemStackRes> ToGemStacksRes(IEnumerable<IncursionGemDTO> gems) =>
+            IncursionService.SumByGem(gems.OrderBy(g => g.Ore).ThenBy(g => g.Stage).Select(g => new GemStack(g.Ore, g.Stage, g.Quantity)))
+                .Select(ToGemStackRes).ToList();
+
         /// <summary>Receitas de poção na ordem de nível, com o estoque do jogador e os usos que restam hoje.</summary>
         public PotionsStateRes ToPotionsStateRes(PlayerDTO player, IReadOnlyCollection<PotionDTO> potions, IReadOnlyCollection<InventoryItemDTO> inventory, int skillLevel)
         {
@@ -436,7 +504,8 @@ namespace Shards.Service
             PotionsStateRes potions,
             IReadOnlyCollection<CollectionCardDTO> cards,
             DailyStateRes? daily = null,
-            DepositsStateRes? deposits = null) => new()
+            DepositsStateRes? deposits = null,
+            IncursionsStateRes? incursions = null) => new()
         {
             ServerTimeUtc = rules.UtcNow,
             Player = ToPlayerRes(player),
@@ -455,6 +524,7 @@ namespace Shards.Service
             Combat = ToCombatRes(),
             Daily = daily,
             Deposits = deposits,
+            Incursions = incursions,
         };
     }
 }

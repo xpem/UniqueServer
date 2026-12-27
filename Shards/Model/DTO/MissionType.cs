@@ -39,5 +39,9 @@ namespace Shards.Model.DTO
         FirstPotion = 32,
         AncestralBrew = 33,
         CartLevel2 = 34,
+        IncursionTraining = 35,
+        FirstIncursion = 36,
+        RouteCleared = 37,
+        GolemCapacityTraining = 38,
     }
 }

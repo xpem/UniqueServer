@@ -366,8 +366,8 @@ namespace ShardsTests
             Assert.AreEqual(MissionStatus.Completed, (await Missions.ClaimAsync(7, "AlchemyTraining")).Missions.Single(m => m.Type == MissionType.FirstBrew).Status);
             Assert.AreEqual(MissionStatus.Completed, (await Missions.ClaimAsync(7, "FirstBrew")).Missions.Single(m => m.Type == MissionType.FirstPotion).Status);
 
-            // jogador antigo, já depois de MaxExploreTraining: recebe a nova no state
-            await SeedChainAsync(MissionType.MaxExploreTraining, MissionStatus.Claimed);
+            // jogador antigo, já depois de GolemCapacityTraining: recebe a nova no state
+            await SeedChainAsync(MissionType.GolemCapacityTraining, MissionStatus.Claimed);
             Assert.AreEqual(MissionStatus.Completed, (await Players.GetStateAsync(7)).Missions.Single(m => m.Type == MissionType.AncestralBrew).Status);
         }
 

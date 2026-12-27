@@ -506,3 +506,58 @@ Substitui os números da seção "Poções de energia": o limite passou de 1 par
 - **As gemas continuam sobrando:** o limite diário ainda é o freio, não a receita.
 - **Fora da simulação:** a exploração. Três poções dão 72 pontos por dia, o mesmo que a barra regenera em 24 h; os depósitos da semana podem acabar antes.
 - **Se for preciso conter,** baixe `Potions.UsesPerBarPerDay`: é só configuração.
+
+## Incursões do golem (27/12/2026)
+
+Dimensiona a mecânica pedida em `docs/PEDIDO-BACKEND-INCURSOES.md` (repositório do front), feita antes de implementar. Ferramenta: `Shards/Tools/simulate_incursions.py`, que usa o mesmo jogador do `simulate_economy.py` e acrescenta depósitos e incursões com sorteio. Os números vêm de `Shards:Balance:Incursions`; a configuração da etapa 1 é a simulada aqui.
+
+```bash
+python Shards/Tools/simulate_incursions.py --runs 300                 # tabelas abaixo
+python Shards/Tools/simulate_incursions.py --runs 100 --capacity 10,5 # compara outra capacidade
+```
+
+### Custo de limpar cada rota, por capacidade
+
+Quartzo mínimo com gemas das minas (lapidação, contra-ataque e custo fixo). Média dos sorteios; entre parênteses, sorteios em que a rota cabe.
+
+| rota | gemas | 20 espaços | 30 espaços | 40 espaços | 50 espaços |
+|---|---|---|---|---|---|
+| 1 | só polidas | 661 (100%) | 661 (100%) | 661 (100%) | 661 (100%) |
+| 1 | misturando | 661 (100%) | 661 (100%) | 661 (100%) | 661 (100%) |
+| 1 | só facetadas no ataque | 2.370 (100%) | 2.370 (100%) | 2.370 (100%) | 2.370 (100%) |
+| 2 | só polidas | não cabe | 1.557 (100%) | 1.550 (100%) | 1.550 (100%) |
+| 2 | misturando | 2.168 (100%) | 1.557 (100%) | 1.550 (100%) | 1.550 (100%) |
+| 2 | só facetadas no ataque | 4.024 (100%) | 4.024 (100%) | 4.024 (100%) | 4.024 (100%) |
+| 3 | só polidas | não cabe | não cabe | 3.223 (13%) | 3.030 (100%) |
+| 3 | misturando | 5.153 (100%) | 4.370 (100%) | 3.656 (100%) | 3.030 (100%) |
+| 3 | só facetadas no ataque | 7.120 (100%) | 7.120 (100%) | 7.120 (100%) | 7.120 (100%) |
+
+### Jogador ao longo de 180 dias (300 sorteios por linha; dias em mediana)
+
+| perfil | incursões | nível d30 | d60 | d90 | d180 | 1ª rota 1 (dia) | 1ª rota 2 | 1ª rota 3 | 7 minérios facetados (dia) | 90% dos jogadores até o dia |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 4x por dia | não | 42 | 60 | 74 | 105 | - | - | - | 38 | 64 |
+| 4x por dia | sim | 42 | 61 | 75 | 107 | 10 | 14 | 21 | 25 | 29 |
+| diário | não | 21 | 35 | 46 | 69 | - | - | - | 58 | 93 |
+| diário | sim | 21 | 35 | 46 | 70 | 34 | 52 | 90 | 65 | 85 |
+| a cada 2 dias | não | 13 | 22 | 29 | 46 | - | - | - | 109 | 137 |
+| a cada 2 dias | sim | 13 | 22 | 28 | 46 | 59 | 109 | - | 115 | 139 |
+
+**Por semana, nos últimos 28 dias:**
+
+| perfil | incursões | renda de quartzo | gasto em incursões | gasto em depósitos | rota 1 | rota 2 | rota 3 | depósitos abertos | Elixires possíveis com a ametista das rotas |
+|---|---|---|---|---|---|---|---|---|---|
+| 4x por dia | não | 12.499 | 0 | 937 | 0.00 | 0.00 | 0.00 | 1.4 | 0.0 |
+| 4x por dia | sim | 12.499 | 5.231 | 904 | 1.00 | 1.00 | 1.00 | 1.4 | 6.2 |
+| diário | não | 9.479 | 0 | 930 | 0.00 | 0.00 | 0.00 | 1.4 | 0.0 |
+| diário | sim | 9.472 | 3.864 | 909 | 1.00 | 1.00 | 0.55 | 1.4 | 1.7 |
+| a cada 2 dias | não | 3.978 | 0 | 444 | 0.00 | 0.00 | 0.00 | 0.5 | 0.0 |
+| a cada 2 dias | sim | 3.974 | 1.547 | 429 | 1.00 | 0.57 | 0.00 | 0.7 | 0.0 |
+
+- **Mudanças em relação ao pedido original:** capacidade de 10 + 5 por nível para **20 + 10**; rota 3 de 250 para **200 de defesa** e de 480 para **300 quartzos por câmara**. Com os números antigos, a rota 3 custava de 6.800 a 8.500 quartzos, e o diário só a fazia pela primeira vez no dia 126.
+- **A capacidade é o que define o preço.** Um ponto de ataque com Rubi polido custa 6 quartzos; com facetado, 22. Mais espaço permite trocar facetadas por polidas, e cada nível da skill barateia alguma rota.
+- **Coleção:** o assíduo completa os 7 minérios facetados no dia 25 em vez do 38. Para o diário **a mediana não melhora** (65 contra 58), porque ele divide o quartzo entre rotas e cartas; só o azarado ganha (90% até o dia 85, contra 93).
+- **XP:** no máximo 2 níveis a mais em 180 dias.
+- **Elixires:** até 6 por semana com a ametista das rotas, abaixo do limite de uso. O efeito no XP cabe no teto já medido em "Três poções por dia".
+- **A cada 2 dias:** a rota 3 não é alcançada em 180 dias na mediana, como já ocorre com o fim das outras mecânicas.
+- **Limites do modelo:** sem missões, diárias, poções e `GemAttack`, então a renda real é maior. Metade do quartzo vai para munição enquanto há vagonete a comprar; essa hipótese pesa nas datas do diário. A rota é creditada no envio, e gemas brutas das minas nunca faltam.

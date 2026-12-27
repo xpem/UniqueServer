@@ -43,7 +43,8 @@ namespace Shards.Service
             // missões novas do catálogo chegam a quem já resgatou a anterior (só grava quando falta alguma)
             var potions = await ShardsQueries.GetPotionsAsync(ctx, player.Id);
             var attacked = await ShardsQueries.GetAttackedDepositsAsync(ctx, player.Id);
-            List<PlayerMissionDTO> created = MissionTracker.CreateMissingNext(missions, player.Id, new MissionFacts(skills, mines, inventory, attacked, potions, player.PotionDay), rules.UtcNow);
+            var sent = await ShardsQueries.GetSentIncursionsAsync(ctx, player.Id);
+            List<PlayerMissionDTO> created = MissionTracker.CreateMissingNext(missions, player.Id, new MissionFacts(skills, mines, inventory, attacked, potions, player.PotionDay, sent), rules.UtcNow);
             if (created.Count > 0)
             {
                 ctx.PlayerMission.AddRange(created);
@@ -101,7 +102,27 @@ namespace Shards.Service
 
             var cards = await ctx.CollectionCard.AsNoTracking().Where(c => c.PlayerId == player.Id).ToListAsync();
 
-            return mapper.ToStateRes(player, skills, inventory, mines, missions, potionsState, cards, daily, deposits);
+            // incursões: a skill Incursions libera; as rotas da semana nascem na primeira leitura da semana
+            IncursionsStateRes? incursions = null;
+            int incursionsLevel = skills.Where(s => s.SkillType == SkillType.Incursions).Select(s => s.Level).FirstOrDefault();
+            if (IncursionTracker.IsUnlocked(incursionsLevel))
+            {
+                List<IncursionDTO> routes = await ShardsQueries.GetIncursionsAsync(ctx, player.Id, week);
+                HashSet<OreType> missingOres = rules.Balance.Ores.Select(o => o.Ore).Except(cards.Select(c => c.OreType)).ToHashSet();
+
+                List<IncursionDTO> createdRoutes = IncursionTracker.CreateMissing(routes.Where(i => i.WeekStart == week).ToList(), player.Id, week, rules, rules.UtcNow, missingOres);
+                if (createdRoutes.Count > 0)
+                {
+                    ctx.Incursion.AddRange(createdRoutes);
+                    await ctx.SaveChangesAsync();
+                    routes.AddRange(createdRoutes);
+                }
+
+                int capacityLevel = skills.Where(s => s.SkillType == SkillType.GolemCapacity).Select(s => s.Level).FirstOrDefault();
+                incursions = mapper.ToIncursionsStateRes(routes, incursionsLevel, capacityLevel);
+            }
+
+            return mapper.ToStateRes(player, skills, inventory, mines, missions, potionsState, cards, daily, deposits, incursions);
         });
 
         private async Task<PlayerDTO> FindOrCreatePlayerAsync(ShardsDbctx ctx, int uid)

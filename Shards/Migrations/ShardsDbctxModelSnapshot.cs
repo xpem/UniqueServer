@@ -169,6 +169,150 @@ namespace Shards.Migrations
                     b.ToTable("Deposit");
                 });
 
+            modelBuilder.Entity("Shards.Model.DTO.IncursionChamberDTO", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CounterFuel")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Defense")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("EndsAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Fuel")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IncursionId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Ore")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Reward")
+                        .HasColumnType("integer");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IncursionId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("IX_IncursionChamber_IncursionId_Number");
+
+                    b.ToTable("IncursionChamber");
+                });
+
+            modelBuilder.Entity("Shards.Model.DTO.IncursionDTO", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ChambersCleared")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CollectedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("EndReason")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("EndsAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Quartz")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Route")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("SentAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<DateOnly>("WeekStart")
+                        .HasColumnType("date");
+
+                    b.Property<int>("XpPerChamber")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlayerId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Incursion_PlayerId_Active")
+                        .HasFilter("\"SentAtUtc\" IS NOT NULL AND \"CollectedAtUtc\" IS NULL");
+
+                    b.HasIndex("PlayerId", "WeekStart", "Route")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Incursion_PlayerId_WeekStart_Route");
+
+                    b.ToTable("Incursion");
+                });
+
+            modelBuilder.Entity("Shards.Model.DTO.IncursionGemDTO", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Chamber")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("IncursionId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Ore")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Stage")
+                        .HasColumnType("integer");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IncursionId");
+
+                    b.ToTable("IncursionGem");
+                });
+
             modelBuilder.Entity("Shards.Model.DTO.InventoryItemDTO", b =>
                 {
                     b.Property<int>("Id")
@@ -469,6 +613,33 @@ namespace Shards.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Shards.Model.DTO.IncursionChamberDTO", b =>
+                {
+                    b.HasOne("Shards.Model.DTO.IncursionDTO", null)
+                        .WithMany("Chambers")
+                        .HasForeignKey("IncursionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Shards.Model.DTO.IncursionDTO", b =>
+                {
+                    b.HasOne("Shards.Model.DTO.PlayerDTO", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Shards.Model.DTO.IncursionGemDTO", b =>
+                {
+                    b.HasOne("Shards.Model.DTO.IncursionDTO", null)
+                        .WithMany("Gems")
+                        .HasForeignKey("IncursionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Shards.Model.DTO.InventoryItemDTO", b =>
                 {
                     b.HasOne("Shards.Model.DTO.PlayerDTO", null)
@@ -512,6 +683,13 @@ namespace Shards.Migrations
                         .HasForeignKey("PlayerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Shards.Model.DTO.IncursionDTO", b =>
+                {
+                    b.Navigation("Chambers");
+
+                    b.Navigation("Gems");
                 });
 #pragma warning restore 612, 618
         }

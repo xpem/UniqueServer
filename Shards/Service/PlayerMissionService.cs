@@ -63,7 +63,9 @@ namespace Shards.Service
 
                     List<PotionDTO> potions = await ShardsQueries.GetPotionsAsync(ctx, player.Id);
 
-                    List<PlayerMissionDTO> created = MissionTracker.CreateMissingNext(missions, player.Id, new MissionFacts(skills, mines, inventory, attacked, potions, player.PotionDay), now);
+                    List<IncursionDTO> sent = await ShardsQueries.GetSentIncursionsAsync(ctx, player.Id);
+
+                    List<PlayerMissionDTO> created = MissionTracker.CreateMissingNext(missions, player.Id, new MissionFacts(skills, mines, inventory, attacked, potions, player.PotionDay, sent), now);
                     ctx.PlayerMission.AddRange(created);
                     changedMissions.AddRange(created);
                 }

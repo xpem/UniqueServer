@@ -48,6 +48,7 @@ namespace Shards.Model.Config
             if (options.Explore.SecondsPerPoint <= 0) errors.Add("Explore.SecondsPerPoint deve ser maior que 0.");
 
             ValidateDeposits(options, errors);
+            ValidateIncursions(options, errors);
             ValidateSkillRequirements(options, errors);
 
             if (options.Daily.ResetHourUtc is < 0 or > 23) errors.Add("Daily.ResetHourUtc deve ficar entre 0 e 23.");
@@ -270,6 +271,41 @@ namespace Shards.Model.Config
         }
 
         /// <summary>
+        /// Incursões: rotas de 1 a N sem buracos, com câmaras, tempo e custo válidos, e ao menos um minério da raridade máxima de cada rota
+        /// (a última câmara sorteia só entre eles). A moeda não entra porque não pode ter bloco Deposit (ver ValidateDeposits).
+        /// </summary>
+        private static void ValidateIncursions(GameBalanceOptions options, List<string> errors)
+        {
+            IncursionsOptions incursions = options.Incursions;
+
+            if (incursions.PrizePerDefense <= 0) errors.Add("Incursions.PrizePerDefense deve ser maior que 0.");
+            if (incursions.QuartzPerCounterPoint < 0) errors.Add("Incursions.QuartzPerCounterPoint não pode ser negativo.");
+            if (incursions.MaxStacks < 1) errors.Add("Incursions.MaxStacks deve ser pelo menos 1.");
+            if (incursions.Capacity.Base < 1) errors.Add("Incursions.Capacity.Base deve ser pelo menos 1.");
+            if (incursions.Capacity.PerLevel < 0) errors.Add("Incursions.Capacity.PerLevel não pode ser negativo.");
+            if (incursions.Capacity.MaxLevel < 0) errors.Add("Incursions.Capacity.MaxLevel não pode ser negativo.");
+            if (incursions.Routes.Count == 0) errors.Add("Incursions.Routes não pode ser vazio.");
+
+            List<IncursionRouteOptions> routes = incursions.Routes.OrderBy(r => r.Route).ToList();
+            for (int i = 0; i < routes.Count; i++)
+            {
+                IncursionRouteOptions route = routes[i];
+                string at = $"Incursions.Routes[{route.Route}]";
+
+                if (route.Route != i + 1) errors.Add($"Incursions.Routes: as rotas devem ir de 1 a {routes.Count} sem repetir nem pular (encontrada {route.Route}).");
+                if (string.IsNullOrWhiteSpace(route.Name)) errors.Add($"{at}: Name é obrigatório.");
+                if (route.ChamberMinutes < 1) errors.Add($"{at}: ChamberMinutes deve ser pelo menos 1.");
+                if (route.FuelPerChamber < 1) errors.Add($"{at}: FuelPerChamber deve ser pelo menos 1.");
+                if (route.CounterRatio < 0) errors.Add($"{at}: CounterRatio não pode ser negativo.");
+                if (route.XpPerChamber < 0) errors.Add($"{at}: XpPerChamber não pode ser negativo.");
+                if (route.Defenses.Count == 0) errors.Add($"{at}: Defenses não pode ser vazio.");
+                if (route.Defenses.Any(d => d < 1)) errors.Add($"{at}: toda defesa deve ser pelo menos 1.");
+                if (!options.Deposits.Tiers.Any(t => t.Tier == route.MaxTier)) errors.Add($"{at}: MaxTier {route.MaxTier} não existe em Deposits.Tiers.");
+                if (!options.Ores.Any(o => o.Deposit?.Tier == route.MaxTier)) errors.Add($"{at}: nenhum minério tem a raridade {route.MaxTier} (Ores[].Deposit.Tier).");
+            }
+        }
+
+        /// <summary>
         /// Pré-requisitos de skill: níveis sem repetir, dentro do máximo da skill (quando o máximo vem da configuração), nível do jogador
         /// não negativo e a skill exigida diferente da própria e com nível maior que 0.
         /// </summary>
@@ -297,6 +333,8 @@ namespace Shards.Model.Config
                     SkillType.MaxEnergy => options.MaxEnergySkill.MaxLevel,
                     SkillType.MaxExploreEnergy => options.MaxExploreEnergySkill.MaxLevel,
                     SkillType.Alchemy => options.Potions.Recipes.Select(r => r.Level).DefaultIfEmpty(0).Max(),
+                    SkillType.Incursions => options.Incursions.Routes.Select(r => r.Route).DefaultIfEmpty(0).Max(),
+                    SkillType.GolemCapacity => options.Incursions.Capacity.MaxLevel,
                     _ => null,
                 };
                 if (max is { } limit && requirement.Level > limit) errors.Add($"{at}: o nível passa do máximo da skill ({limit}).");
