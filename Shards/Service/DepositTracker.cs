@@ -60,14 +60,7 @@ namespace Shards.Service
             if (pool.Count == 0) throw new InvalidOperationException($"Nenhum minério de depósito até a raridade {maxTier}.");
             if (exclude is { } current && pool.Count > 1) pool.RemoveAll(o => o.Ore == current);
 
-            double roll = random.NextDouble() * pool.Sum(o => o.Deposit!.Weight);
-            OreOptions ore = pool[^1];
-            double accumulated = 0;
-            foreach (OreOptions candidate in pool)
-            {
-                accumulated += candidate.Deposit!.Weight;
-                if (roll < accumulated) { ore = candidate; break; }
-            }
+            OreOptions ore = PickByWeight(random, pool);
 
             DepositTierOptions tier = rules.FindTier(ore.Deposit!.Tier)
                 ?? throw new InvalidOperationException($"Faixa {ore.Deposit.Tier} de depósito não configurada.");
@@ -76,6 +69,20 @@ namespace Shards.Service
             int defense = Math.Max(1, (int)Math.Round(tier.Defense * factor, MidpointRounding.AwayFromZero));
 
             return new DepositRoll(ore.Ore, ore.Element, defense, rules.StockFor(ore.Ore, defense));
+        }
+
+        /// <summary>Sorteia um minério da lista, ponderado por Deposit.Weight.</summary>
+        public static OreOptions PickByWeight(Random random, IReadOnlyList<OreOptions> pool)
+        {
+            double roll = random.NextDouble() * pool.Sum(o => o.Deposit!.Weight);
+            double accumulated = 0;
+            foreach (OreOptions candidate in pool)
+            {
+                accumulated += candidate.Deposit!.Weight;
+                if (roll < accumulated) return candidate;
+            }
+
+            return pool[^1];
         }
     }
 }

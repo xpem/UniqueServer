@@ -253,6 +253,9 @@ namespace Shards.Model.Res
 
         /// <summary>Raridade do minério como depósito (o mesmo valor de deposits.items[].rarity); nulo se ele não aparece em depósitos.</summary>
         public int? Rarity { get; set; }
+
+        /// <summary>Primeira rota de incursão em que o minério pode sair; nulo se em nenhuma.</summary>
+        public int? IncursionRoute { get; set; }
     }
 
     /// <summary>Um par da matriz de efetividade: o ataque do atacante contra a defesa do defensor é multiplicado por Multiplier.</summary>
@@ -324,5 +327,8 @@ namespace Shards.Model.Res
 
         /// <summary>Depósitos (minas finitas): ofertas da semana e trocas; nulo até liberar a oficina (skill Workshop).</summary>
         public DepositsStateRes? Deposits { get; set; }
+
+        /// <summary>Incursões do golem: as rotas da semana e a capacidade; nulo até o jogador ter a skill Incursions.</summary>
+        public IncursionsStateRes? Incursions { get; set; }
     }
 }

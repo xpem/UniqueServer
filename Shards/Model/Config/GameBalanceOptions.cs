@@ -58,6 +58,9 @@ namespace Shards.Model.Config
         /// <summary>Depósitos (minas finitas): oferta semanal, faixas de dificuldade e rotação.</summary>
         public DepositsOptions Deposits { get; set; } = new();
 
+        /// <summary>Incursões do golem: rotas semanais que gastam quartzo e gemas lapidadas.</summary>
+        public IncursionsOptions Incursions { get; set; } = new();
+
         /// <summary>Pré-requisitos (nível do jogador e outra skill) para subir cada nível de uma skill.</summary>
         public List<SkillRequirementOptions> SkillRequirements { get; set; } = [];
     }
@@ -167,6 +170,61 @@ namespace Shards.Model.Config
         public int UnitsPerEnergy { get; set; } = 1;
 
         public int XpPerEnergy { get; set; } = 1;
+    }
+
+    /// <summary>
+    /// Incursões do golem. A semana é a dos depósitos (Deposits.WeekStartDay). Cada rota é uma sequência de câmaras com minério
+    /// sorteado pela raridade (Ores[].Deposit). Nunca pagam quartzo: a carga custa quartzo e isso criaria um laço.
+    /// </summary>
+    public class IncursionsOptions
+    {
+        /// <summary>Prêmio de uma câmara, em unidades do minério = defesa x este valor / Deposit.Value do minério.</summary>
+        public double PrizePerDefense { get; set; } = 40;
+
+        /// <summary>Quartzo gasto por ponto de contra-ataque que as gemas de defesa não absorvem.</summary>
+        public double QuartzPerCounterPoint { get; set; } = 20;
+
+        /// <summary>Máximo de pilhas distintas (minério + estágio) por lista (ataque e defesa) numa carga.</summary>
+        public int MaxStacks { get; set; } = 10;
+
+        public GolemCapacityOptions Capacity { get; set; } = new();
+
+        /// <summary>Rotas de 1 a N. O nível da skill Incursions libera as rotas até este número.</summary>
+        public List<IncursionRouteOptions> Routes { get; set; } = [];
+    }
+
+    /// <summary>Quantas gemas (ataque + defesa) o golem carrega: Base + nível da skill GolemCapacity x PerLevel.</summary>
+    public class GolemCapacityOptions
+    {
+        public int Base { get; set; } = 20;
+
+        public int PerLevel { get; set; } = 10;
+
+        public int MaxLevel { get; set; } = 3;
+    }
+
+    /// <summary>Uma rota de incursão: a dificuldade, o custo e a defesa de cada câmara.</summary>
+    public class IncursionRouteOptions
+    {
+        public int Route { get; set; }
+
+        /// <summary>Raridade máxima (Ores[].Deposit.Tier) sorteada na rota. A última câmara é sempre desta raridade.</summary>
+        public int MaxTier { get; set; }
+
+        public string Name { get; set; } = "";
+
+        public int ChamberMinutes { get; set; }
+
+        /// <summary>Quartzo por câmara, fora o contra-ataque.</summary>
+        public int FuelPerChamber { get; set; }
+
+        /// <summary>Contra-ataque por ponto de dano causado (0,05 = 5%).</summary>
+        public double CounterRatio { get; set; }
+
+        public int XpPerChamber { get; set; }
+
+        /// <summary>Defesa de cada câmara, em ordem. O tamanho da lista é o número de câmaras.</summary>
+        public List<int> Defenses { get; set; } = [];
     }
 
     /// <summary>

@@ -22,6 +22,12 @@ namespace Shards.Model.Rules
         IReadOnlyList<GemStack> DefendersUsed,
         int EnergyCost);
 
+    /// <summary>O dano de fato causado (inteiro, limitado à defesa) e as gemas gastas nele.</summary>
+    public record StrikeResult(int Dealt, IReadOnlyList<GemStack> Used);
+
+    /// <summary>O que sobrou do contra-ataque e as gemas gastas para absorver o resto.</summary>
+    public record AbsorbResult(double Unabsorbed, IReadOnlyList<GemStack> Used);
+
     /// <summary>
     /// Regras puras do ataque a um depósito (sem banco, sem sorteio): o dano das gemas atacantes, o contra-ataque do depósito,
     /// a absorção pelas gemas defensoras e a energia de exploração perdida. Tudo é determinístico, então a prévia é exata.
@@ -46,36 +52,58 @@ namespace Shards.Model.Rules
             IReadOnlyList<GemStack> defenders,
             int gemAttackLevel = 0)
         {
-            double skillMultiplier = rules.GemAttackMultiplier(gemAttackLevel);
-
-            // dano
             int defenseBefore = rules.CurrentDefense(deposit);
-            double remaining = defenseBefore;
+
+            StrikeResult strike = Strike(rules, deposit.Element, defenseBefore, attackers, gemAttackLevel);
+            double counter = strike.Dealt * tier.CounterRatio;
+            AbsorbResult absorb = Absorb(rules, deposit.Element, counter, defenders);
+
+            return new AttackOutcome(
+                DefenseBefore: defenseBefore,
+                DamageDealt: strike.Dealt,
+                DefenseAfter: defenseBefore - strike.Dealt,
+                AttackersUsed: strike.Used,
+                CounterAttack: counter,
+                Absorbed: counter - absorb.Unabsorbed,
+                Unabsorbed: absorb.Unabsorbed,
+                DefendersUsed: absorb.Used,
+                EnergyCost: CostOf(absorb.Unabsorbed, rules.Balance.Combat.EnergyPerCounterPoint));
+        }
+
+        /// <summary>Dano de uma unidade da gema contra um elemento, com o bônus da skill GemAttack (0 se ela não ataca ou o alvo é imune).</summary>
+        public static double DamagePerUnit(GameRules rules, GemStack gem, Element target, int gemAttackLevel) =>
+            rules.AttackOf(gem.Ore, gem.Stage) * rules.ElementMultiplier(rules.ElementOf(gem.Ore), target) * rules.GemAttackMultiplier(gemAttackLevel);
+
+        /// <summary>O dano das gemas, na ordem dada, contra uma defesa. Para quando ela chega a zero.</summary>
+        public static StrikeResult Strike(GameRules rules, Element target, int defense, IEnumerable<GemStack> attackers, int gemAttackLevel)
+        {
+            double remaining = defense;
             double damage = 0;
-            List<GemStack> attackersUsed = [];
+            List<GemStack> used = [];
 
             foreach (GemStack stack in attackers)
             {
                 if (remaining <= Epsilon) break;
 
-                double perUnit = rules.AttackOf(stack.Ore, stack.Stage) * rules.ElementMultiplier(rules.ElementOf(stack.Ore), deposit.Element) * skillMultiplier;
+                double perUnit = DamagePerUnit(rules, stack, target, gemAttackLevel);
                 if (perUnit <= 0) continue;
 
                 int units = (int)Math.Min(stack.Quantity, Math.Max(1, Math.Ceiling(remaining / perUnit - Epsilon)));
-                attackersUsed.Add(stack with { Quantity = units });
+                used.Add(stack with { Quantity = units });
 
                 damage += units * perUnit;
                 remaining -= units * perUnit;
             }
 
             // o dano total sobe para o inteiro seguinte (favorece o jogador em menos de 1 ponto e evita a defesa "presa" em 1)
-            int dealt = (int)Math.Min(defenseBefore, Math.Ceiling(damage - Epsilon));
-            if (dealt < 0) dealt = 0;
+            return new StrikeResult((int)Math.Clamp(Math.Ceiling(damage - Epsilon), 0, defense), used);
+        }
 
-            // contra-ataque e absorção
-            double counter = dealt * tier.CounterRatio;
+        /// <summary>O que as gemas defensoras, na ordem dada, absorvem de um contra-ataque. Só gasta até cobri-lo.</summary>
+        public static AbsorbResult Absorb(GameRules rules, Element source, double counter, IEnumerable<GemStack> defenders)
+        {
             double stillToAbsorb = counter;
-            List<GemStack> defendersUsed = [];
+            List<GemStack> used = [];
 
             foreach (GemStack stack in defenders)
             {
@@ -84,36 +112,28 @@ namespace Shards.Model.Rules
                 int defense = rules.DefenseOf(stack.Ore, stack.Stage);
                 if (defense <= 0) continue;
 
-                double multiplier = rules.ElementMultiplier(deposit.Element, rules.ElementOf(stack.Ore));
+                double multiplier = rules.ElementMultiplier(source, rules.ElementOf(stack.Ore));
 
                 if (multiplier <= 0)
                 {
-                    // imune ao elemento do depósito: uma unidade absorve tudo
-                    defendersUsed.Add(stack with { Quantity = 1 });
+                    // imune ao elemento de quem contra-ataca: uma unidade absorve tudo
+                    used.Add(stack with { Quantity = 1 });
                     stillToAbsorb = 0;
                     break;
                 }
 
                 double perUnit = defense / multiplier;
                 int units = (int)Math.Min(stack.Quantity, Math.Max(1, Math.Ceiling(stillToAbsorb / perUnit - Epsilon)));
-                defendersUsed.Add(stack with { Quantity = units });
+                used.Add(stack with { Quantity = units });
 
                 stillToAbsorb -= Math.Min(stillToAbsorb, units * perUnit);
             }
 
-            double unabsorbed = stillToAbsorb <= Epsilon ? 0 : stillToAbsorb;
-            int energy = unabsorbed == 0 ? 0 : (int)Math.Ceiling(unabsorbed * rules.Balance.Combat.EnergyPerCounterPoint - Epsilon);
-
-            return new AttackOutcome(
-                DefenseBefore: defenseBefore,
-                DamageDealt: dealt,
-                DefenseAfter: defenseBefore - dealt,
-                AttackersUsed: attackersUsed,
-                CounterAttack: counter,
-                Absorbed: counter - unabsorbed,
-                Unabsorbed: unabsorbed,
-                DefendersUsed: defendersUsed,
-                EnergyCost: energy);
+            return new AbsorbResult(stillToAbsorb <= Epsilon ? 0 : stillToAbsorb, used);
         }
+
+        /// <summary>O custo (energia ou quartzo) do contra-ataque não absorvido, arredondado para cima.</summary>
+        public static int CostOf(double unabsorbed, double perPoint) =>
+            unabsorbed == 0 ? 0 : (int)Math.Ceiling(unabsorbed * perPoint - Epsilon);
     }
 }

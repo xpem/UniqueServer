@@ -26,5 +26,11 @@ namespace Shards.Model.DTO
 
         /// <summary>Alquimia: cada nível libera uma poção da oficina (Potions.Recipes[].Level).</summary>
         Alchemy = 9,
+
+        /// <summary>Incursões do golem: cada nível libera uma rota semanal (Incursions.Routes[].Route).</summary>
+        Incursions = 10,
+
+        /// <summary>Carga do golem: cada nível aumenta quantas gemas ele leva (Incursions.Capacity).</summary>
+        GolemCapacity = 11,
     }
 }

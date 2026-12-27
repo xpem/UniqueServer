@@ -30,6 +30,16 @@ namespace Shards.Service
         public static Task<List<DepositDTO>> GetDepositsAsync(ShardsDbctx ctx, int playerId, DateOnly week) =>
             ctx.Deposit.Where(d => d.PlayerId == playerId && (d.WeekStart == week || d.Status == DepositStatus.Open)).ToListAsync();
 
+        /// <summary>As incursões que o jogador enxerga: as rotas da semana e a que ele enviou e ainda não coletou, de qualquer semana.</summary>
+        public static Task<List<IncursionDTO>> GetIncursionsAsync(ShardsDbctx ctx, int playerId, DateOnly week) =>
+            ctx.Incursion.Include(i => i.Chambers).Include(i => i.Gems)
+                .Where(i => i.PlayerId == playerId && (i.WeekStart == week || (i.SentAtUtc != null && i.CollectedAtUtc == null)))
+                .ToListAsync();
+
+        /// <summary>As incursões já enviadas (de qualquer semana), sem câmaras e sem rastrear: é só o que as condições das missões leem.</summary>
+        public static Task<List<IncursionDTO>> GetSentIncursionsAsync(ShardsDbctx ctx, int playerId) =>
+            ctx.Incursion.AsNoTracking().Where(i => i.PlayerId == playerId && i.SentAtUtc != null).ToListAsync();
+
         /// <summary>Os depósitos que já foram atacados (de qualquer semana), sem rastrear: é só o que as condições das missões leem.</summary>
         public static Task<List<DepositDTO>> GetAttackedDepositsAsync(ShardsDbctx ctx, int playerId) =>
             ctx.Deposit.AsNoTracking().Where(d => d.PlayerId == playerId && (d.Status != DepositStatus.Sealed || d.DefenseCurrent < d.DefenseMax)).ToListAsync();

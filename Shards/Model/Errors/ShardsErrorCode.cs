@@ -50,5 +50,14 @@ namespace Shards.Model.Errors
         InvalidCard = 45,
         CardNotObtained = 46,
         CardAlreadyClaimed = 47,
+        IncursionNotFound = 48,
+        IncursionExpired = 49,
+        IncursionLocked = 50,
+        IncursionAlreadyDone = 51,
+        GolemBusy = 52,
+        InvalidSupplies = 53,
+        IncursionNotRunning = 54,
+        IncursionNotFinished = 55,
+        GolemOverloaded = 56,
     }
 }

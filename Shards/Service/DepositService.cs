@@ -86,8 +86,8 @@ namespace Shards.Service
         public Task<AttackDepositRes> AttackAsync(int uid, int depositId, AttackDepositReq? req)
         {
             // o corpo é validado antes de abrir o banco: lixo no texto sai como InvalidGem / InvalidStage / InvalidAttack
-            List<GemStack> attackers = ParseStacks(req?.Attackers);
-            List<GemStack> defenders = ParseStacks(req?.Defenders);
+            List<GemStack> attackers = GemStackParser.Parse(req?.Attackers, rules.Balance.Deposits.MaxAttackStacks, ShardsErrorCode.InvalidAttack);
+            List<GemStack> defenders = GemStackParser.Parse(req?.Defenders, rules.Balance.Deposits.MaxAttackStacks, ShardsErrorCode.InvalidAttack);
             if (attackers.Count == 0) throw new ShardsException(ShardsErrorCode.InvalidAttack, "Informe ao menos uma pilha de gemas atacantes.");
             bool preview = req?.Preview == true;
 
@@ -171,8 +171,8 @@ namespace Shards.Service
                     DamageDealt = outcome.DamageDealt,
                     DefenseAfter = outcome.DefenseAfter,
                     Broken = outcome.DefenseAfter == 0,
-                    AttackersUsed = outcome.AttackersUsed.Select(ToRes).ToList(),
-                    DefendersUsed = outcome.DefendersUsed.Select(ToRes).ToList(),
+                    AttackersUsed = outcome.AttackersUsed.Select(ShardsMapper.ToGemStackRes).ToList(),
+                    DefendersUsed = outcome.DefendersUsed.Select(ShardsMapper.ToGemStackRes).ToList(),
                     CounterAttack = Math.Round(outcome.CounterAttack, 2),
                     Absorbed = Math.Round(outcome.Absorbed, 2),
                     Unabsorbed = Math.Round(outcome.Unabsorbed, 2),
@@ -271,33 +271,6 @@ namespace Shards.Service
                     DailyMissions = changedDaily.Select(mapper.ToDailyMissionRes).ToList(),
                 };
             });
-        }
-
-        private static GemStackRes ToRes(GemStack stack) => new() { OreType = stack.Ore, Stage = stack.Stage, Quantity = stack.Quantity };
-
-        /// <summary>
-        /// Converte as pilhas do corpo: minério e estágio pelos parsers do jogo (recusam quartzo e gema bruta), quantidade maior que 0,
-        /// pilhas repetidas somadas (a ordem da primeira aparição vale) e no máximo Deposits.MaxAttackStacks por lista.
-        /// </summary>
-        private List<GemStack> ParseStacks(List<GemStackReq>? items)
-        {
-            List<GemStack> result = [];
-
-            foreach (GemStackReq item in items ?? [])
-            {
-                OreType ore = ShardsErrors.ParseGem(item.Ore);
-                ItemStage stage = ShardsErrors.ParseCraftStage(item.Stage);
-                if (item.Quantity < 1) throw new ShardsException(ShardsErrorCode.InvalidAttack, "A quantidade de cada pilha deve ser maior que 0.");
-
-                int index = result.FindIndex(g => g.Ore == ore && g.Stage == stage);
-                if (index >= 0) result[index] = result[index] with { Quantity = (int)Math.Min(int.MaxValue, (long)result[index].Quantity + item.Quantity) };
-                else result.Add(new GemStack(ore, stage, item.Quantity));
-            }
-
-            int max = rules.Balance.Deposits.MaxAttackStacks;
-            if (result.Count > max) throw new ShardsException(ShardsErrorCode.InvalidAttack, $"No máximo {max} pilhas de gemas por lista.");
-
-            return result;
         }
     }
 }

@@ -23,6 +23,8 @@ namespace Shards.Repo
 
         public virtual DbSet<PotionDTO> Potion => Set<PotionDTO>();
 
+        public virtual DbSet<IncursionDTO> Incursion => Set<IncursionDTO>();
+
         public virtual DbSet<CollectionCardDTO> CollectionCard => Set<CollectionCardDTO>();
 
         //migrations
@@ -149,6 +151,41 @@ namespace Shards.Repo
                 entity.HasIndex(e => new { e.PlayerId, e.WeekStart, e.Slot })
                     .IsUnique()
                     .HasDatabaseName("IX_Deposit_PlayerId_WeekStart_Slot");
+
+                ConfigureVersion(entity);
+            });
+
+            modelBuilder.Entity<IncursionDTO>(entity =>
+            {
+                entity.HasOne<PlayerDTO>().WithMany().HasForeignKey(e => e.PlayerId).OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(e => new { e.PlayerId, e.WeekStart, e.Route })
+                    .IsUnique()
+                    .HasDatabaseName("IX_Incursion_PlayerId_WeekStart_Route");
+
+                // um golem por vez: dois envios simultâneos em rotas diferentes não passam juntos
+                entity.HasIndex(e => e.PlayerId)
+                    .IsUnique()
+                    .HasFilter("\"SentAtUtc\" IS NOT NULL AND \"CollectedAtUtc\" IS NULL")
+                    .HasDatabaseName("IX_Incursion_PlayerId_Active");
+
+                ConfigureVersion(entity);
+            });
+
+            modelBuilder.Entity<IncursionChamberDTO>(entity =>
+            {
+                entity.HasOne<IncursionDTO>().WithMany(i => i.Chambers).HasForeignKey(e => e.IncursionId).OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(e => new { e.IncursionId, e.Number })
+                    .IsUnique()
+                    .HasDatabaseName("IX_IncursionChamber_IncursionId_Number");
+
+                ConfigureVersion(entity);
+            });
+
+            modelBuilder.Entity<IncursionGemDTO>(entity =>
+            {
+                entity.HasOne<IncursionDTO>().WithMany(i => i.Gems).HasForeignKey(e => e.IncursionId).OnDelete(DeleteBehavior.Cascade);
 
                 ConfigureVersion(entity);
             });

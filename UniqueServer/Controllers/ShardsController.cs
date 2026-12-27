@@ -13,7 +13,7 @@ namespace UniqueServer.Controllers
     [ApiController]
     [Authorize]
     [EnableRateLimiting(ShardsRateLimit.PolicyName)]
-    public class ShardsController(IPlayerService playerService, IMineService mineService, IPlayerSkillService playerSkillService, IPlayerMissionService playerMissionService, IInventoryService inventoryService, IWorkshopService workshopService, IPotionService potionService, IDailyService dailyService, IDepositService depositService, ICollectionService collectionService) : BaseController
+    public class ShardsController(IPlayerService playerService, IMineService mineService, IPlayerSkillService playerSkillService, IPlayerMissionService playerMissionService, IInventoryService inventoryService, IWorkshopService workshopService, IPotionService potionService, IDailyService dailyService, IDepositService depositService, ICollectionService collectionService, IIncursionService incursionService) : BaseController
     {
         /// <summary>
         /// Troca uma oferta de depósito intocada da semana por outra no mesmo slot. A primeira troca da semana é grátis;
@@ -46,6 +46,40 @@ namespace UniqueServer.Controllers
         [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
         public Task<IActionResult> MineDeposit(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] MineReq? req) =>
             RunAsync(() => depositService.MineAsync(Uid, id, req?.Times ?? 1));
+
+        /// <summary>
+        /// Envia o golem numa rota com a carga informada (quartzo, gemas de ataque e de defesa), que sai do inventário. Os prêmios e as sobras
+        /// vêm na coleta. Com "preview": true só calcula o resultado e não grava; o que impediria o envio vem em "blocker".
+        /// </summary>
+        [HttpPost("incursions/{id:int}/send")]
+        [ProducesResponseType<SendIncursionRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> SendIncursion(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] SendIncursionReq? req) =>
+            RunAsync(() => incursionService.SendAsync(Uid, id, req));
+
+        /// <summary>Sugere uma carga para a rota com o que o jogador tem, no formato do send. Vazia se não der para vencer a primeira câmara.</summary>
+        [HttpPost("incursions/{id:int}/suggest")]
+        [ProducesResponseType<SuggestIncursionRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        public Task<IActionResult> SuggestIncursion(int id) => RunAsync(() => incursionService.SuggestAsync(Uid, id));
+
+        /// <summary>
+        /// Chama o golem de volta. Valem as câmaras já concluídas; da câmara em andamento perde-se só o custo fixo de quartzo.
+        /// Os prêmios e as sobras são entregues em seguida, na coleta.
+        /// </summary>
+        [HttpPost("incursions/{id:int}/recall")]
+        [ProducesResponseType<RecallIncursionRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> RecallIncursion(int id) => RunAsync(() => incursionService.RecallAsync(Uid, id));
+
+        /// <summary>Coleta uma incursão terminada: prêmios, XP e o que o golem não usou. Libera o golem para outra rota.</summary>
+        [HttpPost("incursions/{id:int}/collect")]
+        [ProducesResponseType<CollectIncursionRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> CollectIncursion(int id) => RunAsync(() => incursionService.CollectAsync(Uid, id));
 
         /// <summary>Resgata o baú de hoje (exige todas as missões diárias resgatadas) e atualiza a sequência de dias.</summary>
         [HttpPost("daily/chest/claim")]

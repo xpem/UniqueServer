@@ -677,3 +677,55 @@ A cadeia mandava trocar duas minas para gema antes do vagonete nível 3, e a ren
 - **Economia:** ver `SIMULACAO-ECONOMIA.md`, "Três poções por dia".
 - **Habilidades, missões e diárias:** nenhuma nova. A Alquimia continua exigindo nível 10, então o começo do jogo não muda.
 - **API e migration:** nenhuma mudança; `energyUsesLeft` e `exploreUsesLeft` passam a ir até 3.
+
+---
+
+## 32. Incursões do golem, etapa 1: preparar  ✅ pronta (632 testes)
+
+O jogador abastece um golem com quartzo e gemas lapidadas para percorrer uma de 3 rotas semanais. Desenho completo e próximas etapas: `docs/PEDIDO-BACKEND-INCURSOES.md` (repositório do front).
+
+**Não publicar esta etapa sozinha:** as skills já aceitam pontos, mas o golem só pode ser enviado com a etapa 2 (seção 33).
+
+- **Skills:** `Incursions` (`SkillType` = 10) libera uma rota por nível, com jogador 22, 26 e 30 e `Deposits` no mesmo nível. `GolemCapacity` (11) leva a carga de 20 para 30, 40 e 50 gemas, com jogador 24, 28 e 32 e `Incursions` no mesmo nível.
+- **Configuração:** `Shards:Balance:Incursions` (rotas, câmaras, prêmio, capacidade), conferida pelo validador na subida.
+- **Sorteio** (`IncursionTracker`): as 3 rotas nascem na primeira leitura da semana, inclusive as travadas. O minério é ponderado por `Deposit.Weight`, sem repetir o da câmara anterior. A última câmara é sempre da raridade da rota e prefere o que falta na coleção. O prêmio fica gravado na câmara.
+- **Cálculo** (`IncursionCombat`): usa o dano e a absorção do depósito, extraídos em `DepositCombat.Strike` e `Absorb`. O contra-ataque não absorvido custa quartzo. O golem só entra na câmara que vence.
+- **Sugestão** (`IncursionAdvisor`): monta a carga gema a gema e confere cada passo com o próprio `IncursionCombat`. É uma heurística: o resultado sempre funciona e custa até 15% mais que o mínimo da simulação (o pior caso é a rota 3 com 20 espaços).
+- **API:** `state.incursions`, `ores[].incursionRoute`, `POST /Shards/incursions/{id}/suggest` e `POST /Shards/incursions/{id}/send`.
+- **Erros:** 48, 49, 50, 53 e 56.
+- **Migration:** ver a seção 33.
+- **Missões:** ficam para a etapa 3. **Diária:** nenhuma.
+
+---
+
+## 33. Incursões do golem, etapa 2: enviar, chamar de volta e coletar  ✅ pronta (646 testes)
+
+- **Envio:** a carga inteira sai do inventário e o resultado é calculado e gravado na hora, câmara por câmara. Mudar a configuração não altera uma incursão em andamento.
+- **Andamento:** `Running` e `Finished` vêm do relógio (`GameRules.StatusOf`); nada é gravado quando o tempo passa.
+- **Volta antecipada:** valem as câmaras concluídas. Da câmara em andamento perde-se só o custo fixo de quartzo; as gemas voltam.
+- **Coleta:** entrega prêmios, XP e sobras e libera o golem. Só os prêmios contam para a coleção. A incursão atravessa a virada da semana e fica guardada até a coleta.
+- **Um golem por vez:** garantido no banco pelo índice único parcial `IX_Incursion_PlayerId_Active`. A segunda requisição simultânea recebe `GolemBusy`.
+- **API:** `POST /Shards/incursions/{id}/recall` e `/collect`; `send` sem `preview` envia de verdade. O `state` ganhou `activeId`, `sentAtUtc`, `endsAtUtc`, `endReason` e, por câmara, `cleared` e `endsAtUtc`.
+- **Erros novos:** 51 (`IncursionAlreadyDone`), 52 (`GolemBusy`), 54 (`IncursionNotRunning`) e 55 (`IncursionNotFinished`).
+- **Migration:** uma só para as duas etapas, `AddIncursions` (tabelas `Incursion`, `IncursionChamber` e `IncursionGem`). O dono aplica no banco.
+- **Missões:** ver a seção 34.
+
+---
+
+## 34. Incursões do golem, etapa 3: missões  ✅ pronta (653 testes)
+
+Quatro missões entre `MaxExploreTraining` e `AncestralBrew`:
+
+| Missão | Conclui quando | Recompensa |
+|---|---|---|
+| `IncursionTraining` (35), "Despertar do Golem" | 1 ponto em `Incursions` | 50 XP + 300 quartzos |
+| `FirstIncursion` (36), "Primeira Incursão" | o golem é enviado (a prévia não conta) | 60 XP + 500 quartzos |
+| `RouteCleared` (37), "Rota Limpa" | uma rota com todas as câmaras vencidas é coletada | 120 XP + 1.000 quartzos |
+| `GolemCapacityTraining` (38), "Ombros de Pedra" | 1 ponto em `GolemCapacity` | 50 XP + 500 quartzos |
+
+- **Quem já passou desse ponto** recebe as quatro em sequência, já concluídas se fez a ação antes. A missão em que está não muda.
+- **Quem ainda vai chegar** espera o nível 22 para seguir até o Elixir, que já exigia jogador 20 e `Deposits` 3.
+- **Economia:** 280 XP e 2.300 quartzos, uma vez só. A simulação das incursões não inclui missões.
+- **Diária:** nenhuma. Uma rota pode levar 16 horas e travaria o baú do dia.
+- **Migration:** nenhuma além da `AddIncursions`.
+- **Carga na tela:** `incursions.items[].load` traz o que o golem levou, e cada câmara traz `fuel`, `counterFuel` e `gemsUsed`. O front soma as câmaras já vencidas para mostrar o gasto até o momento.

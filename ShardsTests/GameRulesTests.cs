@@ -374,7 +374,8 @@ namespace ShardsTests
                 MissionType.FirstGem, MissionType.CartLevel3, MissionType.Diversification, MissionType.DoubleLuck, MissionType.Collector,
                 MissionType.OpenWorkshop, MissionType.FirstPolish, MissionType.PolishBatch, MissionType.FirstFacet, MissionType.FullSet, MissionType.FacetBatch,
                 MissionType.MaxEnergyTraining, MissionType.AlchemyTraining, MissionType.FirstBrew, MissionType.FirstPotion, MissionType.OpenDeposits, MissionType.FirstAttack, MissionType.VaultOpened, MissionType.Extractor,
-                MissionType.DepositDepleted, MissionType.GemAttackTraining, MissionType.MaxExploreTraining, MissionType.AncestralBrew, MissionType.CartLevel6,
+                MissionType.DepositDepleted, MissionType.GemAttackTraining, MissionType.MaxExploreTraining,
+                MissionType.IncursionTraining, MissionType.FirstIncursion, MissionType.RouteCleared, MissionType.GolemCapacityTraining, MissionType.AncestralBrew, MissionType.CartLevel6,
             ];
 
             CollectionAssert.AreEqual(expected, MissionCatalog.All.Select(m => m.Type).ToArray());
