@@ -216,7 +216,7 @@ namespace Shards.Model.Rules
         /// <summary>Faixa de dificuldade pela raridade (Tier).</summary>
         public DepositTierOptions? FindTier(int tier) => _balance.Deposits.Tiers.FirstOrDefault(t => t.Tier == tier);
 
-        /// <summary>Como o minério aparece em depósitos; nulo se não aparece (quartzo).</summary>
+        /// <summary>Como o minério aparece em depósitos; nulo se não aparece (quartzo e exclusivos das incursões).</summary>
         public OreDepositOptions? DepositOf(OreType ore) => FindOre(ore)?.Deposit;
 
         /// <summary>A faixa de um depósito, pela raridade do minério dele.</summary>
@@ -317,11 +317,18 @@ namespace Shards.Model.Rules
 
         public IncursionRouteOptions? FindRoute(int route) => _balance.Incursions.Routes.FirstOrDefault(r => r.Route == route);
 
+        /// <summary>Como o minério é sorteado nas câmaras: o bloco Incursion dos exclusivos ou o do depósito; nulo se não sai em incursões (quartzo).</summary>
+        public OreDrawOptions? IncursionDrawOf(OreType ore) => FindOre(ore) is { } entry ? entry.Incursion ?? entry.Deposit : null;
+
+        /// <summary>Minérios que podem sair nas câmaras de uma rota (raridade até maxTier).</summary>
+        public IReadOnlyList<OreOptions> IncursionOres(int maxTier) =>
+            _balance.Ores.Where(o => IncursionDrawOf(o.Ore) is { } d && d.Tier <= maxTier).ToList();
+
         /// <summary>Prêmio de uma câmara, em unidades brutas do minério (no mínimo 1).</summary>
         public int IncursionReward(OreType ore, int defense)
         {
-            OreDepositOptions deposit = DepositOf(ore) ?? throw new KeyNotFoundException($"{ore} não é sorteado em incursões.");
-            return Math.Max(1, (int)Math.Round(defense * _balance.Incursions.PrizePerDefense / deposit.Value, MidpointRounding.AwayFromZero));
+            OreDrawOptions draw = IncursionDrawOf(ore) ?? throw new KeyNotFoundException($"{ore} não é sorteado em incursões.");
+            return Math.Max(1, (int)Math.Round(defense * _balance.Incursions.PrizePerDefense / draw.Value, MidpointRounding.AwayFromZero));
         }
 
         /// <summary>Situação da rota agora, pelas datas gravadas e pelo relógio.</summary>
@@ -338,8 +345,8 @@ namespace Shards.Model.Rules
             chamber.Number <= incursion.ChambersCleared && chamber.EndsAtUtc <= UtcNow;
 
         /// <summary>A primeira rota em que o minério pode ser sorteado; nulo se em nenhuma.</summary>
-        public int? FirstRouteOf(OreType ore) => DepositOf(ore) is { } deposit
-            ? _balance.Incursions.Routes.Where(r => r.MaxTier >= deposit.Tier).Select(r => (int?)r.Route).Min()
+        public int? FirstRouteOf(OreType ore) => IncursionDrawOf(ore) is { } draw
+            ? _balance.Incursions.Routes.Where(r => r.MaxTier >= draw.Tier).Select(r => (int?)r.Route).Min()
             : null;
 
         /// <summary>Quantas gemas o golem carrega com a skill GolemCapacity no nível informado.</summary>

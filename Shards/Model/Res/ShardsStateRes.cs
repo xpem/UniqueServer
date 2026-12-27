@@ -251,7 +251,7 @@ namespace Shards.Model.Res
 
         public List<OreDefenseRes> Defense { get; set; } = [];
 
-        /// <summary>Raridade do minério como depósito (o mesmo valor de deposits.items[].rarity); nulo se ele não aparece em depósitos.</summary>
+        /// <summary>Raridade do minério como depósito (o mesmo valor de deposits.items[].rarity); nulo se ele não aparece em depósitos (quartzo e exclusivos das incursões).</summary>
         public int? Rarity { get; set; }
 
         /// <summary>Primeira rota de incursão em que o minério pode sair; nulo se em nenhuma.</summary>

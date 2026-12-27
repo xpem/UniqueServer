@@ -42,7 +42,8 @@ class World:
         self.routes = {r['Route']: r for r in self.inc['Routes']}
         self.element = {o['Ore']: o.get('Element') for o in raw['Ores']}
         self.kind = {o['Ore']: o['Kind'] for o in raw['Ores']}
-        self.ores = self.cfg.deposit_ores
+        self.deposits = self.cfg.deposit_ores
+        self.ores = {o['Ore']: o.get('Incursion') or o['Deposit'] for o in raw['Ores'] if o.get('Incursion') or o.get('Deposit')}
         self.matrix = {(e['Attacker'], e['Defender']): e['Multiplier'] for e in raw['Combat']['Effectiveness']}
         self.req = {(r['Skill'], r['Level']): r['MinPlayerLevel'] for r in raw['SkillRequirements']}
         for key, level in PROPOSED_REQUIREMENTS.items():
@@ -145,7 +146,7 @@ def play(w, visits, days, incursions, seed):
     gap = round(24 / visits)
     war = 0.0
     explore = float(w.explore_max)
-    raw = {o: 0 for o in w.ores}
+    raw = {o: 0 for o in (w.ores if incursions else w.deposits)}  # sem incursões, os exclusivos delas não contam
     facets = set()
     offers, opened, routes, golem_until = None, [], {}, 0  # offers: None = ainda não sorteadas nesta semana
     st = {'first': {}, 'clears': {1: 0, 2: 0, 3: 0}, 'spent_inc': 0.0, 'spent_dep': 0.0, 'broken': 0, 'amethyst': 0, 'inc_xp': 0,
@@ -197,13 +198,13 @@ def play(w, visits, days, incursions, seed):
         need = lambda o: w.kind[o] == 'Exclusive' and o not in facets and raw[o] < 15
         # depósitos: 3 ofertas por semana e a troca grátis se faltar carta e nenhuma oferta servir
         if offers is None:
-            pool = [o for o, d in w.ores.items() if d['Tier'] <= p.skills['Deposits']]
+            pool = [o for o, d in w.deposits.items() if d['Tier'] <= p.skills['Deposits']]
             offers = [w.draw(rng, pool) for _ in range(3)]
             missing = [o for o in pool if w.kind[o] == 'Exclusive' and o not in facets and raw[o] < 15]
             if missing and not set(missing) & set(offers):
                 offers[0] = w.draw(rng, [o for o in pool if o != offers[0]])
         for o in sorted(offers, key=lambda o: (not need(o), -w.ores[o]['Tier'])):
-            backlog = sum(math.ceil(d[1] / w.ores[d[0]]['UnitsPerEnergy']) for d in opened)
+            backlog = sum(math.ceil(d[1] / w.deposits[d[0]]['UnitsPerEnergy']) for d in opened)
             if len(opened) >= 3 or (not need(o) and backlog > 200):
                 continue
             tier = eco.tier_of(cfg, w.ores[o]['Tier'])
@@ -263,7 +264,7 @@ def play(w, visits, days, incursions, seed):
 
         opened.sort(key=lambda d: not need(d[0]))
         for d in opened:
-            rate = w.ores[d[0]]['UnitsPerEnergy']
+            rate = w.deposits[d[0]]['UnitsPerEnergy']
             points = min(math.floor(explore), math.ceil(d[1] / rate))
             units = min(d[1], points * rate)
             explore -= points
@@ -327,7 +328,7 @@ def report_players(w, runs, days):
             b.append([name, 'sim' if inc else 'não', eco.fmt(mean(lambda r: r['tail_income']) / 4), eco.fmt(mean(lambda r: r['tail_inc']) / 4),
                       eco.fmt(mean(lambda r: r['tail_dep']) / 4), *(f'{mean(lambda r, k=k: r["tail_clears"][k]) / 4:.2f}' for k in (1, 2, 3)),
                       f'{mean(lambda r: r["tail_broken"]) / 4:.1f}', f'{mean(lambda r: r["amethyst"]) / days * 7 / 20:.1f}'])
-    print(eco.table(a, ['perfil', 'incursões', 'nível d30', 'd60', 'd90', f'd{days}', '1ª rota 1 (dia)', '1ª rota 2', '1ª rota 3', '7 minérios facetados (dia)', '90% dos jogadores até o dia'], True))
+    print(eco.table(a, ['perfil', 'incursões', 'nível d30', 'd60', 'd90', f'd{days}', '1ª rota 1 (dia)', '1ª rota 2', '1ª rota 3', 'todos os minérios facetados (dia)', '90% dos jogadores até o dia'], True))
     print('\n**Por semana, nos últimos 28 dias:**\n')
     print(eco.table(b, ['perfil', 'incursões', 'renda de quartzo', 'gasto em incursões', 'gasto em depósitos', 'rota 1', 'rota 2', 'rota 3', 'depósitos abertos', 'Elixires possíveis com a ametista das rotas'], True))
 

@@ -38,7 +38,7 @@ namespace Shards.Service
             // semente fixa e inteira, como em DepositTracker, com um primo próprio para não repetir o sorteio dos depósitos
             var random = new Random(unchecked(playerId * 7919 + week.DayNumber * 104729 + route.Route * 32452843));
 
-            IReadOnlyList<OreOptions> pool = rules.DepositOres(route.MaxTier);
+            IReadOnlyList<OreOptions> pool = rules.IncursionOres(route.MaxTier);
             List<IncursionChamberDTO> chambers = [];
 
             for (int i = 0; i < route.Defenses.Count; i++)
@@ -47,13 +47,13 @@ namespace Shards.Service
 
                 if (i == route.Defenses.Count - 1)
                 {
-                    options = OrKeep(options.Where(o => o.Deposit!.Tier == route.MaxTier), options);
+                    options = OrKeep(options.Where(o => rules.IncursionDrawOf(o.Ore)!.Tier == route.MaxTier), options);
                     options = OrKeep(options.Where(o => missingOres.Contains(o.Ore)), options);
                 }
 
                 if (i > 0) options = OrKeep(options.Where(o => o.Ore != chambers[i - 1].Ore), options);
 
-                OreType ore = DepositTracker.PickByWeight(random, options).Ore;
+                OreType ore = DepositTracker.PickByWeight(random, options, o => rules.IncursionDrawOf(o.Ore)!.Weight).Ore;
                 int defense = route.Defenses[i];
                 chambers.Add(new IncursionChamberDTO { Number = i + 1, Ore = ore, Defense = defense, Reward = rules.IncursionReward(ore, defense) });
             }

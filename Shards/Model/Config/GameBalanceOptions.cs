@@ -155,18 +155,22 @@ namespace Shards.Model.Config
         public double CounterRatio { get; set; }
     }
 
-    /// <summary>
-    /// Como um minério aparece como depósito: raridade (Tier), peso do sorteio, valor (quartzo-equivalente, base do estoque),
-    /// unidades extraídas por ponto de energia de exploração (o prêmio por energia fica parecido entre minérios) e XP por ponto de energia.
-    /// </summary>
-    public class OreDepositOptions
+    /// <summary>Como um minério entra num sorteio: raridade (Tier), peso e valor (quartzo-equivalente, base do tamanho do prêmio).</summary>
+    public class OreDrawOptions
     {
         public int Tier { get; set; }
 
         public double Weight { get; set; }
 
         public double Value { get; set; }
+    }
 
+    /// <summary>
+    /// Como um minério aparece como depósito: além do sorteio, as unidades extraídas por ponto de energia de exploração
+    /// (o prêmio por energia fica parecido entre minérios) e o XP por ponto de energia.
+    /// </summary>
+    public class OreDepositOptions : OreDrawOptions
+    {
         public int UnitsPerEnergy { get; set; } = 1;
 
         public int XpPerEnergy { get; set; } = 1;
@@ -174,7 +178,7 @@ namespace Shards.Model.Config
 
     /// <summary>
     /// Incursões do golem. A semana é a dos depósitos (Deposits.WeekStartDay). Cada rota é uma sequência de câmaras com minério
-    /// sorteado pela raridade (Ores[].Deposit). Nunca pagam quartzo: a carga custa quartzo e isso criaria um laço.
+    /// sorteado pela raridade (Ores[].Incursion ou, sem ele, Ores[].Deposit). Nunca pagam quartzo: a carga custa quartzo e isso criaria um laço.
     /// </summary>
     public class IncursionsOptions
     {
@@ -208,7 +212,7 @@ namespace Shards.Model.Config
     {
         public int Route { get; set; }
 
-        /// <summary>Raridade máxima (Ores[].Deposit.Tier) sorteada na rota. A última câmara é sempre desta raridade.</summary>
+        /// <summary>Raridade máxima (Tier do minério) sorteada na rota. A última câmara é sempre desta raridade.</summary>
         public int MaxTier { get; set; }
 
         public string Name { get; set; } = "";
@@ -463,8 +467,11 @@ namespace Shards.Model.Config
         /// <summary>Defesa por estágio (Polished e Faceted): quanto a gema absorve do contra-ataque. Gema bruta (Raw) não defende.</summary>
         public Dictionary<ItemStage, int> Defense { get; set; } = new();
 
-        /// <summary>Como o minério aparece em depósitos; nulo se não aparece (quartzo, a moeda).</summary>
+        /// <summary>Como o minério aparece em depósitos; nulo se não aparece (a moeda e os exclusivos das incursões).</summary>
         public OreDepositOptions? Deposit { get; set; }
+
+        /// <summary>Só para os exclusivos das incursões: como o minério é sorteado nas câmaras. Quem tem Deposit já sai nas incursões com aqueles valores.</summary>
+        public OreDrawOptions? Incursion { get; set; }
     }
 
     /// <summary>

@@ -82,7 +82,7 @@ namespace Shards.Model.Rules
                 price = price * step.InputQuantity + step.Cost.Where(c => c.Ore == OreType.Quartz).Sum(c => c.Quantity);
 
             OreOptions? entry = rules.FindOre(ore);
-            return price + (entry?.Kind == OreKind.Gem ? 0 : RarityPenalty * (entry?.Deposit?.Tier ?? 1));
+            return price + (entry?.Kind == OreKind.Gem ? 0 : RarityPenalty * (rules.IncursionDrawOf(ore)?.Tier ?? 1));
         }
 
         /// <summary>

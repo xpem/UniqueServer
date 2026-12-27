@@ -729,3 +729,26 @@ Quatro missões entre `MaxExploreTraining` e `AncestralBrew`:
 - **Diária:** nenhuma. Uma rota pode levar 16 horas e travaria o baú do dia.
 - **Migration:** nenhuma além da `AddIncursions`.
 - **Carga na tela:** `incursions.items[].load` traz o que o golem levou, e cada câmara traz `fuel`, `counterFuel` e `gemsUsed`. O front soma as câmaras já vencidas para mostrar o gasto até o momento.
+
+---
+
+## 35. Turquesa, ágata e citrino: exclusivos das incursões  ✅ pronta (661 testes)
+
+Os primeiros minérios que só saem das incursões do golem. A turquesa traz o chacra que faltava, a **Voz** (laríngeo, posição 5), e a coluna fica com os 7.
+
+| Minério | `OreType` | Chacra | Raridade | Rota | Peso | Valor | Ataque / defesa (polida; facetada ×8) |
+|---|---|---|---|---|---|---|---|
+| Ágata | `Agate` (12) | Raiz | 1 | 1 em diante | 4 | 2 | 3 / 3 |
+| Turquesa | `Turquoise` (11) | Voz (`Voice`, 7) | 2 | 2 em diante | 3 | 6 | 3 / 3 |
+| Citrino | `Citrine` (13) | Fluxo | 3 | 3 | 2 | 12 | 4 / 2 |
+
+- **Configuração:** o exclusivo tem o bloco `Incursion` (`Tier`, `Weight`, `Value`) no lugar de `Deposit`. Quem tem `Deposit` continua saindo nos dois lugares. O validador recusa os dois blocos juntos e exige `Kind = Exclusive`.
+- **Um por rota.** A última câmara prefere o que falta na coleção, então quem já tem os outros da mesma raridade recebe o exclusivo logo.
+- **Combate:** a Voz vence Visão, Coroa e Raiz e perde para Fluxo, Sol e Coração. Agora **todo chacra vence três e perde para três**. As relações antigas não mudam; a matriz passa a 42 pares.
+- **Depósitos:** nada muda, nem as chances.
+- **Sorteio por câmara (fora a última):** rota 1, 25% cada minério; rota 2, 16% cada um de raridade 1 e 12% de raridade 2; rota 3, 13%, 10% e 6%.
+- **Economia:** ver `SIMULACAO-ECONOMIA.md`, "Exclusivos das incursões". O custo das rotas quase não muda.
+- **Coleção:** mais 3 cartas e 9 acabamentos, até 1.350 quartzos e 240 XP, uma vez só.
+- **Habilidades, missões e diárias:** nenhuma nova. A skill `Incursions` já libera cada rota. Nenhuma poção os pede.
+- **API:** nenhum campo novo. `ores[].rarity` é `null` neles, porque é a raridade como depósito; a origem vem de `incursionRoute`.
+- **Migration:** nenhuma. As rotas já sorteadas ficam como estão; os novos entram na próxima semana.

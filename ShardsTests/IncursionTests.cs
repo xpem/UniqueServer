@@ -58,6 +58,36 @@ namespace ShardsTests
             Assert.AreEqual(1, Rules.FirstRouteOf(OreType.Ruby));
             Assert.AreEqual(2, Rules.FirstRouteOf(OreType.Emerald));
             Assert.AreEqual(3, Rules.FirstRouteOf(OreType.Amethyst));
+            Assert.AreEqual(1, Rules.FirstRouteOf(OreType.Agate));
+            Assert.AreEqual(2, Rules.FirstRouteOf(OreType.Turquoise));
+            Assert.AreEqual(3, Rules.FirstRouteOf(OreType.Citrine));
+        }
+
+        [TestMethod]
+        public void IncursionExclusives_NeverAppearInDeposits_AndEachRouteHasOne()
+        {
+            var exclusives = Balance.Ores.Where(o => o.Incursion is not null).ToList();
+
+            CollectionAssert.AreEquivalent(new[] { OreType.Turquoise, OreType.Agate, OreType.Citrine }, exclusives.Select(o => o.Ore).ToArray());
+            CollectionAssert.AreEquivalent(new[] { 1, 2, 3 }, exclusives.Select(o => o.Incursion!.Tier).ToArray());
+            foreach (var ore in exclusives)
+            {
+                Assert.IsNull(Rules.DepositOf(ore.Ore));
+                Assert.IsFalse(Rules.DepositOres(int.MaxValue).Contains(ore), $"{ore.Ore}");
+                Assert.IsFalse(Balance.Productions.Any(p => p.Drops.Any(d => d.Ore == ore.Ore)), $"{ore.Ore}");
+            }
+        }
+
+        [TestMethod]
+        public void Validator_RejectsBadExclusives()
+        {
+            var agate = Balance.Ores.Single(o => o.Ore == OreType.Agate);
+            agate.Kind = OreKind.Gem;
+            agate.Deposit = new OreDepositOptions { Tier = 1, Weight = 1, Value = 1 };
+            agate.Incursion = new OreDrawOptions { Tier = 9, Weight = 0, Value = 0 };
+
+            foreach (string fragment in new[] { "só um minério Exclusive", "já tem Deposit", "a faixa 9 não existe", "Incursion: Weight", "Incursion: Value" })
+                AssertInvalid(fragment);
         }
 
         [TestMethod]
@@ -132,27 +162,27 @@ namespace ShardsTests
                         var c = chambers[i];
                         seen.Add(c.Ore);
                         Assert.AreNotEqual(OreType.Quartz, c.Ore);
-                        Assert.IsTrue(Rules.DepositOf(c.Ore)!.Tier <= route.MaxTier);
+                        Assert.IsTrue(Rules.IncursionDrawOf(c.Ore)!.Tier <= route.MaxTier);
                         Assert.AreEqual(Rules.IncursionReward(c.Ore, c.Defense), c.Reward);
                         if (i > 0) Assert.AreNotEqual(chambers[i - 1].Ore, c.Ore, "não repete a câmara anterior");
                     }
 
-                    Assert.AreEqual(route.MaxTier, Rules.DepositOf(chambers[^1].Ore)!.Tier, "a última é da raridade da rota");
+                    Assert.AreEqual(route.MaxTier, Rules.IncursionDrawOf(chambers[^1].Ore)!.Tier, "a última é da raridade da rota");
                 }
 
-                CollectionAssert.AreEquivalent(Rules.DepositOres(route.MaxTier).Select(o => o.Ore).ToList(), seen.ToList(), "todos os minérios podem sair");
+                CollectionAssert.AreEquivalent(Rules.IncursionOres(route.MaxTier).Select(o => o.Ore).ToList(), seen.ToList(), "todos os minérios podem sair");
             }
         }
 
         [TestMethod]
         public void Roll_IsWeightedByRarity()
         {
-            var first = Enumerable.Range(1, 3000).Select(p => Rules.DepositOf(Roll(p, 3)[0].Ore)!.Tier).ToList();
-            double total = Rules.DepositOres(3).Sum(o => o.Deposit!.Weight);
+            var first = Enumerable.Range(1, 3000).Select(p => Rules.IncursionDrawOf(Roll(p, 3)[0].Ore)!.Tier).ToList();
+            double total = Rules.IncursionOres(3).Sum(o => Rules.IncursionDrawOf(o.Ore)!.Weight);
 
             foreach (int tier in new[] { 1, 2, 3 })
             {
-                double expected = Rules.DepositOres(3).Where(o => o.Deposit!.Tier == tier).Sum(o => o.Deposit!.Weight) / total;
+                double expected = Rules.IncursionOres(3).Where(o => Rules.IncursionDrawOf(o.Ore)!.Tier == tier).Sum(o => Rules.IncursionDrawOf(o.Ore)!.Weight) / total;
                 Assert.AreEqual(expected, first.Count(t => t == tier) / 3000.0, 0.04, $"raridade {tier}");
             }
         }
@@ -163,14 +193,14 @@ namespace ShardsTests
             for (int player = 1; player <= 200; player++)
             {
                 Assert.AreEqual(OreType.Amethyst, Roll(player, 3, missing: [OreType.Amethyst])[^1].Ore);
-                Assert.AreEqual(3, Rules.DepositOf(Roll(player, 3, missing: [OreType.Ruby])[^1].Ore)!.Tier, "o que falta de outra raridade não conta");
+                Assert.AreEqual(3, Rules.IncursionDrawOf(Roll(player, 3, missing: [OreType.Ruby])[^1].Ore)!.Tier, "o que falta de outra raridade não conta");
             }
         }
 
         [TestMethod]
         public void LastChamber_MayRepeat_WhenItIsTheOnlyOption()
         {
-            Balance.Ores.RemoveAll(o => o.Deposit is { Tier: 1 } && o.Ore != OreType.Ruby);
+            Balance.Ores.RemoveAll(o => (o.Incursion ?? o.Deposit) is { Tier: 1 } && o.Ore != OreType.Ruby);
 
             Assert.IsTrue(Roll(1, 1).All(c => c.Ore == OreType.Ruby));
         }
@@ -263,7 +293,7 @@ namespace ShardsTests
             double Mult(OreType a, OreType d) => Rules.ElementMultiplier(Rules.ElementOf(a), Rules.ElementOf(d));
 
             // uma câmara contra a qual uma gema tem vantagem e outra não
-            var pair = (from t in Rules.DepositOres(3).Select(o => o.Ore)
+            var pair = (from t in Rules.IncursionOres(3).Select(o => o.Ore)
                         from good in gems
                         from bad in gems
                         where Mult(good, t) > Mult(bad, t)
@@ -275,7 +305,7 @@ namespace ShardsTests
                 Assert.AreEqual(pair.Good, outcome.Chambers[0].AttackersUsed.Single().Ore);
             }
 
-            var weak = (from t in Rules.DepositOres(3).Select(o => o.Ore)
+            var weak = (from t in Rules.IncursionOres(3).Select(o => o.Ore)
                         from good in gems
                         from bad in gems
                         where Mult(t, good) < Mult(t, bad)
@@ -327,7 +357,7 @@ namespace ShardsTests
         public void AlwaysFitsTheStock_AndNothingIsLeftOver()
         {
             var random = new Random(42);
-            OreType[] ores = Rules.DepositOres(3).Select(o => o.Ore).ToArray();
+            OreType[] ores = Rules.IncursionOres(3).Select(o => o.Ore).ToArray();
             int cleared = 0, empty = 0;
 
             for (int i = 0; i < 150; i++)
@@ -375,13 +405,13 @@ namespace ShardsTests
 
         /// <summary>A média do mínimo por rota e capacidade saiu de Tools/simulate_incursions.py; a heurística pode passar até 15% dela.</summary>
         [TestMethod]
-        [DataRow(1, 20, 661)]
-        [DataRow(2, 20, 2168)]
-        [DataRow(2, 30, 1557)]
-        [DataRow(3, 20, 5153)]
-        [DataRow(3, 30, 4370)]
-        [DataRow(3, 40, 3656)]
-        [DataRow(3, 50, 3030)]
+        [DataRow(1, 20, 664)]
+        [DataRow(2, 20, 2274)]
+        [DataRow(2, 30, 1596)]
+        [DataRow(3, 20, 5128)]
+        [DataRow(3, 30, 4352)]
+        [DataRow(3, 40, 3638)]
+        [DataRow(3, 50, 3002)]
         public void Cost_StaysCloseToTheMinimumOfTheSimulation(int routeNumber, int capacity, double minimum)
         {
             var route = Rules.FindRoute(routeNumber)!;
