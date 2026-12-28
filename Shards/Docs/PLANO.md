@@ -726,7 +726,7 @@ Quatro missões entre `MaxExploreTraining` e `AncestralBrew`:
 - **Quem já passou desse ponto** recebe as quatro em sequência, já concluídas se fez a ação antes. A missão em que está não muda.
 - **Quem ainda vai chegar** espera o nível 22 para seguir até o Elixir, que já exigia jogador 20 e `Deposits` 3.
 - **Economia:** 280 XP e 2.300 quartzos, uma vez só. A simulação das incursões não inclui missões.
-- **Diária:** nenhuma. Uma rota pode levar 16 horas e travaria o baú do dia.
+- **Diária:** nenhuma. Uma rota leva de 23 a 75 horas e travaria o baú do dia.
 - **Migration:** nenhuma além da `AddIncursions`.
 - **Carga na tela:** `incursions.items[].load` traz o que o golem levou, e cada câmara traz `fuel`, `counterFuel` e `gemsUsed`. O front soma as câmaras já vencidas para mostrar o gasto até o momento.
 
@@ -752,3 +752,16 @@ Os primeiros minérios que só saem das incursões do golem. A turquesa traz o c
 - **Habilidades, missões e diárias:** nenhuma nova. A skill `Incursions` já libera cada rota. Nenhuma poção os pede.
 - **API:** nenhum campo novo. `ores[].rarity` é `null` neles, porque é a raridade como depósito; a origem vem de `incursionRoute`.
 - **Migration:** nenhuma. As rotas já sorteadas ficam como estão; os novos entram na próxima semana.
+
+---
+
+## 36. Incursões mais longas  ✅ pronta
+
+As rotas passam de 4, 8 e 16 horas para **23, 47 e 75 horas** (`ChamberMinutes` 460, 705 e 900). Pedido em `docs/PEDIDO-BACKEND-DURACAO-INCURSOES.md` (repositório do front).
+
+- **Por quê:** o jogador entra 1 ou 2 vezes por dia, e horas eram pouco para o que a rota rende.
+- **Uma hora a menos que 24 e 48:** quem entra sempre no mesmo horário encontra o golem de volta, e não a minutos de chegar.
+- **Cabem na semana:** as três somam 145 das 168 horas.
+- **Ganho:** prêmio, custo e XP não mudam. Cada rota continua valendo uma vez por semana, e a simulação quase não muda (`SIMULACAO-ECONOMIA.md`, "Incursões mais longas").
+- **Incursões em andamento** mantêm o tempo do envio.
+- **Migration e API:** nada muda.

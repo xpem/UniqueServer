@@ -13,7 +13,7 @@ namespace ShardsTests
     public class IncursionRunTests : ShardsServiceTestBase
     {
         // por câmara: 5 rubis polidos (4 de ataque cada) derrubam 20 de defesa; o contra-ataque custa 1 ponto x 20 quartzos
-        private const int Fuel = 70, Counter = 20, GemsPerChamber = 5, Reward = 100, ChamberMinutes = 80;
+        private const int Fuel = 70, Counter = 20, GemsPerChamber = 5, Reward = 100, ChamberMinutes = 460;
 
         private IncursionService Incursions => new(Db, Rules, new ShardsMapper(Rules));
 
@@ -95,9 +95,9 @@ namespace ShardsTests
             Assert.AreEqual(IncursionStatus.Running, route.Status);
             Assert.IsNull(route.EndReason, "só aparece no fim");
             Assert.AreEqual(Start, route.SentAtUtc);
-            Assert.AreEqual(Start.AddHours(4), route.EndsAtUtc);
+            Assert.AreEqual(Start.AddHours(23), route.EndsAtUtc);
             CollectionAssert.AreEqual(new[] { true, false, false }, route.Chambers.Select(c => c.Cleared).ToArray());
-            CollectionAssert.AreEqual(new[] { 80, 160, 240 }, route.Chambers.Select(c => (int)(c.EndsAtUtc!.Value - Start).TotalMinutes).ToArray());
+            CollectionAssert.AreEqual(new[] { ChamberMinutes, 2 * ChamberMinutes, 3 * ChamberMinutes }, route.Chambers.Select(c => (int)(c.EndsAtUtc!.Value - Start).TotalMinutes).ToArray());
             Assert.IsTrue((await StateAsync()).Items.All(i => !i.CanSend), "o golem está ocupado");
 
             AdvanceMinutes(2 * ChamberMinutes);

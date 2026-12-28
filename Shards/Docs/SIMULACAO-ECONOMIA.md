@@ -577,3 +577,16 @@ Turquesa, ágata e citrino (`PLANO.md`, seção 35). Mesma ferramenta e mesmos p
 - **A coleção fica mais longa**, como esperado. Quem entra a cada 2 dias não chega à rota 3 em 180 dias e fica sem o citrino.
 - **Menos ametista nas rotas**, porque o citrino divide a última câmara da rota 3 com ela e com o ouropigmento.
 - **Coleção:** o total possível passa a 4.500 quartzos e 800 XP.
+
+## Incursões mais longas (27/12/2026)
+
+Rotas de 23, 47 e 75 horas no lugar de 4, 8 e 16 (`PLANO.md`, seção 36). Mesma ferramenta, 100 sorteios por linha e 180 dias, com o perfil de 2 visitas por dia no lugar do de 4. Vezes por semana em que cada rota é feita, nos últimos 28 dias:
+
+| perfil | rota 1, antes → agora | rota 2 | rota 3 |
+|---|---|---|---|
+| 2x por dia | 1,00 → 1,00 | 1,00 → 1,00 | 0,81 → 0,82 |
+| diário | 1,00 → 1,00 | 1,00 → 1,00 | 0,54 → 0,54 |
+| a cada 2 dias | 0,99 → 0,99 | 0,56 → 0,56 | 0,00 → 0,00 |
+
+- **O quartzo limita a rota 3, não o tempo.** Nível, renda e data da coleção completa ficam praticamente iguais.
+- **Limite do modelo:** as visitas têm horário fixo e não falham. Quem perde um dia pode atrasar a semana seguinte.

@@ -97,7 +97,9 @@ namespace UniqueServer.Controllers
             if (resp.Success)
             {
                 html = html.Replace("{{TypeMessage}}", "success");
-                html = html.Replace("{{ReturnMessage}}", "Usuário excluído com sucesso");
+                html = html.Replace("{{ReturnMessage}}", reqUserDataExclusion.UserAccount is not null
+                    ? "Conta e dados de todos os sistemas excluídos com sucesso"
+                    : "Dados do XpemBookshelf excluídos com sucesso. Sua conta foi mantida.");
             }
             else
             {

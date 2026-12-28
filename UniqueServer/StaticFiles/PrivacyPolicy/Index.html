@@ -1,87 +1,134 @@
 ﻿<!doctype html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>User Management</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-4bw+/aepP/YC94hEpVNVgiZdgIC5+VKNBQNGCHeKRQN+PtmoHDEXuppvnDJzQIu9" crossorigin="anonymous">
+    <title>Política de Privacidade - XPEM</title>
     <style>
-
-        .containerCenter {
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            flex-direction: column;
-            background-color: var(--background-color);
-        }
+        body { margin: 0; padding: 24px 16px; background: #362624; color: #212529; font: 1rem/1.6 system-ui, "Segoe UI", Roboto, Arial, sans-serif; }
+        main { max-width: 800px; margin: 0 auto; padding: 24px; background: #fff; border-radius: 8px; box-sizing: border-box; overflow-wrap: break-word; }
+        h1 { margin-top: 0; font-size: 1.8rem; line-height: 1.25; }
+        h2 { margin-top: 2rem; font-size: 1.35rem; }
+        h3 { margin-top: 1.25rem; font-size: 1.1rem; }
+        a { color: #0a58ca; }
+        li { margin-bottom: 4px; }
     </style>
 </head>
-<body style="background: #362624 ">
-    <div class="container containerCenter">
-        <div class="row">
-            <div class="col align-self-center">
-                <div class="card">
-                    <div class="card-body">
-                        <h2> Política de Privacidade do Aplicativo XPEMBookshelf</h2>
+<body>
+    <main>
+        <h1>Política de Privacidade</h1>
 
-                        <p><i>Última Atualização: 24/12/2024</i></p>
+        <p><em>Última atualização: 28/12/2026</em></p>
 
-                        <p>A sua privacidade é importante para nós. Esta política de privacidade descreve como o aplicativo XPEMBookshelf coleta, usa e protege suas informações pessoais. Ao utilizar o aplicativo, você concorda com os termos desta política.</p>
+        <p>Esta política explica quais dados pessoais são tratados pelos sistemas XPEM, para que servem, com quem são compartilhados e como você pode excluí-los. Ela vale para:</p>
+        <ul>
+            <li><strong>XPEMBookshelf</strong>: controle de livros e leituras;</li>
+            <li><strong>XpemFinancial</strong>: controle financeiro pessoal;</li>
+            <li><strong>Inventário</strong>: cadastro de bens pessoais;</li>
+            <li><strong>Shards</strong>: jogo.</li>
+        </ul>
+        <p>Uma única conta dá acesso a todos eles. Só são guardados os dados dos sistemas que você usa.</p>
 
-                        <h3>1. Informações Coletadas</h3>
+        <h2>1. Dados que coletamos</h2>
 
-                        <h5>1.1. Dados de Cadastro:</h5>
-                        <ul>
-                            <li>Nome de usuário</li>
-                            <li>Senha</li>
-                        </ul>
-                        <p>O XPEMBookshelf solicita esses dados para permitir o acesso seguro à sua conta.</p>
+        <h3>1.1. Conta (todos os sistemas)</h3>
+        <ul>
+            <li>Nome e email. Se você entra com o Google, recebemos esses dados da sua conta Google; não recebemos a sua senha do Google.</li>
+            <li>Senha, se você criou a conta com email e senha.</li>
+            <li>Data de criação da conta, histórico de logins e de trocas de senha, e sessões abertas, com datas e a origem do acesso (por exemplo, qual aplicativo).</li>
+        </ul>
 
-                        <h4>2. Uso das Informações</h4>
+        <h3>1.2. XPEMBookshelf</h3>
+        <ul>
+            <li>Livros cadastrados: título, autores, capa, ISBN e demais informações do livro.</li>
+            <li>Situação de leitura, nota e comentários.</li>
+            <li>Histórico de alterações dos cadastros.</li>
+        </ul>
 
-                        <h5>2.1. Autenticação:</h5>
-                        <p>Os dados de usuário e senha são utilizados exclusivamente para autenticação no aplicativo.</p>
+        <h3>1.3. XpemFinancial</h3>
+        <ul>
+            <li>Contas cadastradas: nome, tipo, nome do banco e saldo informado.</li>
+            <li>Transações, parcelas e lançamentos recorrentes: descrição, valor, data, categoria e observações.</li>
+            <li>Categorias criadas por você.</li>
+            <li>Histórico de alterações, com o conteúdo anterior e o novo de cada registro.</li>
+        </ul>
 
-                        <h5>2.2. Segurança:</h5>
-                        <p>As informações fornecidas são usadas para proteger a sua conta contra acessos não autorizados.</p>
+        <h3>1.4. Inventário</h3>
+        <ul>
+            <li>Itens cadastrados: nome, descrição, data e forma de aquisição, valor e loja da compra, valor de revenda, situação e comentários.</li>
+            <li>Fotos dos itens. O arquivo da foto pode conter informações gravadas pelo seu aparelho, como data e local.</li>
+            <li>Categorias criadas por você e histórico de alterações.</li>
+            <li>Se você usar a identificação por foto: a foto enviada, a sugestão recebida e o cadastro final do item.</li>
+        </ul>
 
-                        <h4>3. Proteção dos Dados</h4>
+        <h3>1.5. Shards</h3>
+        <ul>
+            <li>Progresso no jogo: nível, itens, missões, ações e datas de atividade.</li>
+        </ul>
 
-                        <h5>3.1. Armazenamento Seguro:</h5>
-                        <p>Os dados de login são criptografados e armazenados em servidores seguros. Utilizamos boas práticas de segurança para garantir a proteção das suas informações.</p>
+        <h3>1.6. Registros técnicos</h3>
+        <ul>
+            <li>Registros de funcionamento e de erros. Tentativas de login com email e senha registram o email, a origem do acesso e o resultado.</li>
+            <li>O endereço IP pode ser usado para limitar o excesso de requisições.</li>
+        </ul>
 
-                        <h5>3.2. Compartilhamento de Dados:</h5>
-                        <p>O XPEMBookshelf não compartilha suas informações de login com terceiros, exceto quando exigido por lei ou com o seu consentimento expresso.</p>
+        <h2>2. Para que usamos os dados</h2>
+        <ul>
+            <li><strong>Prestar o serviço:</strong> autenticar você, guardar e sincronizar os seus dados e oferecer as funções de cada sistema. Base legal: execução do serviço que você solicitou.</li>
+            <li><strong>Enviar emails necessários:</strong> recuperação de senha e confirmação de pedidos de exclusão. Base legal: execução do serviço e cumprimento de obrigação legal.</li>
+            <li><strong>Segurança e funcionamento:</strong> investigar erros, evitar abusos e acessos indevidos e manter backups. Base legal: legítimo interesse.</li>
+            <li><strong>Acompanhar a identificação por foto:</strong> avaliar a qualidade das sugestões, o uso e o custo da função. Base legal: legítimo interesse.</li>
+        </ul>
 
-                        <h5>4. Direitos do Usuário</h5>
+        <h2>3. Com quem os dados são compartilhados</h2>
+        <p>Usamos os serviços abaixo para operar os sistemas:</p>
+        <ul>
+            <li><strong>Google:</strong> login com a conta Google, se você escolher essa opção, e armazenamento dos backups no Google Drive.</li>
+            <li><strong>Grafana:</strong> armazenamento dos registros técnicos descritos no item 1.6.</li>
+            <li><strong>Anthropic (API do Claude):</strong> na identificação por foto do Inventário, recebe a foto e os nomes das suas categorias para sugerir o cadastro. Só acontece quando você usa essa função. Evite enviar fotos com pessoas, documentos ou outras informações pessoais.</li>
+            <li><strong>Provedores de hospedagem e de email:</strong> funcionamento do servidor e envio das mensagens do item 2.</li>
+        </ul>
+        <p>Alguns desses serviços podem tratar dados fora do Brasil. Também podemos fornecer dados quando a lei ou uma ordem judicial exigir.</p>
 
-                        <p>Você tem os seguintes direitos em relação às suas informações pessoais:</p>
+        <h2>4. Como protegemos os dados</h2>
+        <ul>
+            <li>As senhas são guardadas de forma protegida. Nas contas atuais, usamos um código (hash) que não permite recuperar a senha original. Contas antigas passam para esse formato no próximo login ou troca de senha.</li>
+            <li>Os dados de cada sistema são acessados com a sua conta autenticada.</li>
+        </ul>
+        <p>Nenhum sistema é totalmente imune a falhas. Use uma senha exclusiva e avise-nos se suspeitar de acesso indevido.</p>
 
-                        <ul>
-                            <li><strong>Acessar:</strong> Solicitar uma cópia dos seus dados armazenados.</li>
-                            <li><strong>Corrigir:</strong> Atualizar suas informações pessoais, como nome de usuário.</li>
-                            <li><strong>Excluir:</strong> Solicitar a exclusão da sua conta e dos dados associados.</li>
-                        </ul>
+        <h2>5. Por quanto tempo guardamos</h2>
+        <ul>
+            <li><strong>Conta e dados dos sistemas:</strong> enquanto a conta existir ou até você pedir a exclusão.</li>
+            <li><strong>Backups:</strong> uma cópia do que foi excluído pode permanecer nos backups. Hoje, as cópias no Google Drive não têm prazo automático de exclusão.</li>
+            <li><strong>Registros técnicos:</strong> não são apagados junto com a conta.</li>
+            <li><strong>Pedidos de exclusão confirmados por email:</strong> guardamos o email, as datas e o que foi pedido, mesmo após a exclusão da conta, para comprovar o atendimento.</li>
+        </ul>
 
-                        <p>Para exercer seus direitos, entre em contato pelo e-mail: <a href="mailto:emanuel.xpe@gmail.com">emanuel.xpe@gmail.com</a>.</p>
+        <h2>6. Como excluir seus dados</h2>
+        <ul>
+            <li><strong>Pela <a href="UserDataExclusion">página de exclusão</a>:</strong> com email e senha, você exclui os dados do XPEMBookshelf ou a conta.</li>
+            <li><strong>Por email:</strong> para excluir só os dados de outro sistema, ou se você entra com o Google e não tem senha, escreva para o endereço do item 9.</li>
+        </ul>
+        <p><strong>Atenção:</strong> excluir a conta apaga os dados de <strong>todos</strong> os sistemas: XPEMBookshelf, XpemFinancial, Inventário e Shards. A exclusão pela página é imediata e não pode ser desfeita por você.</p>
 
-                        <h5>5. Alterações nesta Política</h5>
+        <h2>7. Seus direitos</h2>
+        <p>Conforme a Lei Geral de Proteção de Dados (LGPD), você pode pedir:</p>
+        <ul>
+            <li>confirmação de que tratamos seus dados e acesso a eles;</li>
+            <li>correção de dados incompletos, inexatos ou desatualizados;</li>
+            <li>anonimização, bloqueio ou eliminação de dados desnecessários, excessivos ou tratados em desacordo com a lei;</li>
+            <li>portabilidade dos dados;</li>
+            <li>informação sobre com quem os dados são compartilhados;</li>
+            <li>oposição a um tratamento feito em desacordo com a lei.</li>
+        </ul>
+        <p>Para exercer esses direitos, escreva para o email do item 9. Podemos pedir uma confirmação de que a conta é sua. Você também pode apresentar reclamação à Autoridade Nacional de Proteção de Dados (ANPD).</p>
 
-                        <p>Reservamo-nos o direito de atualizar esta política de privacidade. Qualquer alteração será comunicada através do próprio aplicativo.</p>
+        <h2>8. Alterações nesta política</h2>
+        <p>Esta política pode ser atualizada. A data no início da página indica a versão em vigor, e mudanças relevantes serão comunicadas pelos aplicativos.</p>
 
-                        <h5>6. Contato</h5>
-
-                        <p>Em caso de dúvidas ou preocupações sobre esta política de privacidade, entre em contato conosco pelo e-mail: <a href="mailto:emanuel.xpe@gmail.com">emanuel.xpe@gmail.com</a>.</p>
-
-                        <hr>
-
-                        <p>Ao utilizar o XPEMBookshelf, você concorda com os termos descritos nesta política de privacidade.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js" integrity="sha384-HwwvtgBNo3bZJJLYd8oVXjrBZt8cqVSpeBNS5n7C8IVInixGAoxmnlMuBnhbgrkm" crossorigin="anonymous"></script>
+        <h2>9. Contato</h2>
+        <p>Dúvidas e pedidos sobre privacidade: <a href="mailto:emanuel.xpe@gmail.com">emanuel.xpe@gmail.com</a>.</p>
+    </main>
 </body>
 </html>
