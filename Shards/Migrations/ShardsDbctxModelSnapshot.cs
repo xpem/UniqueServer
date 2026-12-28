@@ -265,6 +265,9 @@ namespace Shards.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("EndsAtUtc")
+                        .HasDatabaseName("IX_Incursion_EndsAtUtc");
+
                     b.HasIndex("PlayerId")
                         .IsUnique()
                         .HasDatabaseName("IX_Incursion_PlayerId_Active")
@@ -439,6 +442,9 @@ namespace Shards.Migrations
                     b.Property<int>("ExplorePotionUses")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsBot")
+                        .HasColumnType("boolean");
+
                     b.Property<DateOnly?>("LastChestDay")
                         .HasColumnType("date");
 
@@ -454,8 +460,19 @@ namespace Shards.Migrations
                     b.Property<int>("MaxEnergy")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Nickname")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("NicknameKey")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<DateOnly?>("PotionDay")
                         .HasColumnType("date");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
 
                     b.Property<int>("SkillPoints")
                         .HasColumnType("integer");
@@ -473,6 +490,14 @@ namespace Shards.Migrations
                         .HasColumnName("xmin");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("NicknameKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Player_NicknameKey");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Player_PublicId");
 
                     b.HasIndex("UserId")
                         .IsUnique()

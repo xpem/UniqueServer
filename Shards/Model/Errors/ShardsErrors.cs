@@ -67,6 +67,8 @@ namespace Shards.Model.Errors
             ShardsErrorCode.IncursionNotFinished => "O golem ainda não voltou.",
             ShardsErrorCode.InvalidSupplies => "O golem não vence nem a primeira câmara com essa carga.",
             ShardsErrorCode.GolemOverloaded => "O golem não aguenta tantas gemas.",
+            ShardsErrorCode.InvalidNickname => $"Apelido inválido: use de {PlayerDTO.NicknameMinLength} a {PlayerDTO.NicknameMaxLength} letras ou números.",
+            ShardsErrorCode.NicknameTaken => "Este apelido já está em uso.",
             ShardsErrorCode.InvalidTimes => "Quantidade de ações inválida.",
             ShardsErrorCode.ConcurrencyConflict => "A operação conflitou com outra em andamento. Tente novamente.",
             _ => "Erro de regra do jogo.",

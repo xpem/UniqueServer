@@ -193,8 +193,20 @@ namespace Shards.Model.Config
 
         public GolemCapacityOptions Capacity { get; set; } = new();
 
+        public GolemWorldOptions World { get; set; } = new();
+
         /// <summary>Rotas de 1 a N. O nível da skill Incursions libera as rotas até este número.</summary>
         public List<IncursionRouteOptions> Routes { get; set; } = [];
+    }
+
+    /// <summary>A lista dos golens dos outros jogadores.</summary>
+    public class GolemWorldOptions
+    {
+        /// <summary>Máximo de itens em cada grupo (em rota e que voltaram).</summary>
+        public int MaxItems { get; set; } = 20;
+
+        /// <summary>Por quantas horas um golem que voltou continua na lista.</summary>
+        public int ReturnedHours { get; set; } = 48;
     }
 
     /// <summary>Quantas gemas (ataque + defesa) o golem carrega: Base + nível da skill GolemCapacity x PerLevel.</summary>

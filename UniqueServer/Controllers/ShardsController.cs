@@ -13,7 +13,7 @@ namespace UniqueServer.Controllers
     [ApiController]
     [Authorize]
     [EnableRateLimiting(ShardsRateLimit.PolicyName)]
-    public class ShardsController(IPlayerService playerService, IMineService mineService, IPlayerSkillService playerSkillService, IPlayerMissionService playerMissionService, IInventoryService inventoryService, IWorkshopService workshopService, IPotionService potionService, IDailyService dailyService, IDepositService depositService, ICollectionService collectionService, IIncursionService incursionService) : BaseController
+    public class ShardsController(IPlayerService playerService, IMineService mineService, IPlayerSkillService playerSkillService, IPlayerMissionService playerMissionService, IInventoryService inventoryService, IWorkshopService workshopService, IPotionService potionService, IDailyService dailyService, IDepositService depositService, ICollectionService collectionService, IIncursionService incursionService, IGolemWorldService golemWorldService, INicknameService nicknameService) : BaseController
     {
         /// <summary>
         /// Troca uma oferta de depósito intocada da semana por outra no mesmo slot. A primeira troca da semana é grátis;
@@ -80,6 +80,23 @@ namespace UniqueServer.Controllers
         [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
         public Task<IActionResult> CollectIncursion(int id) => RunAsync(() => incursionService.CollectAsync(Uid, id));
+
+        /// <summary>
+        /// Os golens dos outros jogadores: em rota agora e os que voltaram há pouco. Só leitura; exige a skill Incursions.
+        /// De uma rota em andamento vêm só as câmaras já vencidas, sem a carga nem a hora da volta.
+        /// </summary>
+        [HttpGet("golems/world")]
+        [ProducesResponseType<GolemsWorldRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        public Task<IActionResult> GetGolemsWorld() => RunAsync(() => golemWorldService.GetAsync(Uid));
+
+        /// <summary>Troca o apelido que os outros jogadores veem (3 a 20 caracteres, único), de graça. Nulo ou vazio volta ao nome automático.</summary>
+        [HttpPost("player/nickname")]
+        [ProducesResponseType<SetNicknameRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> SetNickname([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] SetNicknameReq? req) =>
+            RunAsync(() => nicknameService.SetAsync(Uid, req?.Nickname));
 
         /// <summary>Resgata o baú de hoje (exige todas as missões diárias resgatadas) e atualiza a sequência de dias.</summary>
         [HttpPost("daily/chest/claim")]

@@ -15,6 +15,9 @@ namespace Shards.Service
 
             return new()
             {
+                PublicId = player.PublicId,
+                Name = player.PublicName,
+                Nickname = player.Nickname,
                 Level = player.Level,
                 Experience = player.Experience,
                 ExperienceToNextLevel = rules.XpToNextLevel(player.Level, player.Experience),

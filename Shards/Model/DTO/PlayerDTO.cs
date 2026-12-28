@@ -47,6 +47,28 @@ namespace Shards.Model.DTO
         /// <summary>Poções que recuperaram a energia de exploração em PotionDay.</summary>
         public int ExplorePotionUses { get; set; }
 
+        /// <summary>Tamanho do apelido, depois de normalizado. É validação de texto, não balanceamento.</summary>
+        public const int NicknameMinLength = 3, NicknameMaxLength = 20;
+
+        /// <summary>Código público do jogador: é o que os outros recebem no lugar de Id e UserId.</summary>
+        public Guid PublicId { get; set; } = Guid.NewGuid();
+
+        /// <summary>Apelido escolhido; nulo usa o nome automático.</summary>
+        public string? Nickname { get; set; }
+
+        /// <summary>O apelido em maiúsculas, para o índice único não diferenciar maiúsculas de minúsculas.</summary>
+        public string? NicknameKey { get; set; }
+
+        /// <summary>Jogador controlado pelo servidor. Nenhuma rota altera.</summary>
+        public bool IsBot { get; set; }
+
+        /// <summary>Como os outros o veem: o apelido ou "Mineiro 4F2A", tirado do PublicId (pode se repetir).</summary>
+        [NotMapped]
+        public string PublicName => Nickname ?? $"{AutomaticNamePrefix} {PublicId.ToString("N")[..4].ToUpperInvariant()}";
+
+        /// <summary>Começo do nome automático; nenhum apelido pode começar com ele.</summary>
+        public const string AutomaticNamePrefix = "Mineiro";
+
         public uint Version { get; set; }
     }
 }

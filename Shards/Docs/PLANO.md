@@ -765,3 +765,18 @@ As rotas passam de 4, 8 e 16 horas para **23, 47 e 75 horas** (`ChamberMinutes` 
 - **Ganho:** prêmio, custo e XP não mudam. Cada rota continua valendo uma vez por semana, e a simulação quase não muda (`SIMULACAO-ECONOMIA.md`, "Incursões mais longas").
 - **Incursões em andamento** mantêm o tempo do envio.
 - **Migration e API:** nada muda.
+
+---
+
+## 37. Golens pelo mundo e identidade pública  ✅ pronta (699 testes)
+
+O jogador vê o que os golens dos outros estão fazendo. É a primeira peça da interação entre jogadores, que será feita pelo golem. Pedido em `docs/PEDIDO-BACKEND-GOLENS-MUNDO.md` (repositório do front).
+
+- **`GET /Shards/golems/world`:** quem está em rota (`active`) e quem voltou nas últimas 48 h (`returned`), até 20 em cada (`Incursions.World`). Exige a skill `Incursions`; não traz o próprio jogador, e cada golem aparece uma vez.
+- **Nada do futuro:** o resultado é gravado no envio, então a resposta de uma rota em andamento só tem as câmaras já vencidas. Fim, motivo e carga nunca saem.
+- **`activity`:** hoje só `Incursion`. Um uso novo do golem entra como outro valor, com bloco próprio.
+- **Identidade pública:** `Player.PublicId` no lugar dos ids internos e nome automático ("Mineiro 4F2A"). `POST /Shards/player/nickname` troca por um apelido único, de 3 a 20 caracteres, só com alfabeto latino, números, espaço, hífen e apóstrofo.
+- **Termos proibidos:** `Shards:Nickname:BlockedTerms`, **vazio por enquanto**. Ignora acento e maiúsculas; termo de 5 letras ou mais vale em qualquer parte do apelido, e os menores, só como palavra inteira. Apelidos já escolhidos não são revistos quando a lista muda.
+- **`Player.IsBot`:** marca para os bots, que terão pedido próprio. Nenhuma rota a altera.
+- **Habilidades, missões, diárias e economia:** nada muda.
+- **Migration:** `AddPlayerPublicIdentity`. O `PublicId` dos jogadores atuais é sorteado por `gen_random_uuid()`: **não troque o padrão da coluna**, ou o índice único falha. Aplicar antes de publicar.

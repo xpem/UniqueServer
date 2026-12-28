@@ -11,6 +11,15 @@ namespace Shards.Model.Res
 
     public record PlayerRes
     {
+        /// <summary>Código público do jogador, o que os outros recebem.</summary>
+        public Guid PublicId { get; set; }
+
+        /// <summary>Como os outros o veem: o apelido ou o nome automático.</summary>
+        public string Name { get; set; } = "";
+
+        /// <summary>Só o apelido; nulo com o nome automático.</summary>
+        public string? Nickname { get; set; }
+
         public int Level { get; set; }
 
         public int Experience { get; set; }

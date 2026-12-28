@@ -59,5 +59,7 @@ namespace Shards.Model.Errors
         IncursionNotRunning = 54,
         IncursionNotFinished = 55,
         GolemOverloaded = 56,
+        InvalidNickname = 57,
+        NicknameTaken = 58,
     }
 }

@@ -47,6 +47,18 @@ namespace Shards.Repo
                     .IsUnique()
                     .HasDatabaseName("IX_Player_UserId");
 
+                entity.HasIndex(e => e.PublicId)
+                    .IsUnique()
+                    .HasDatabaseName("IX_Player_PublicId");
+
+                // vários nulos são permitidos: só quem escolheu um apelido disputa o índice
+                entity.HasIndex(e => e.NicknameKey)
+                    .IsUnique()
+                    .HasDatabaseName("IX_Player_NicknameKey");
+
+                entity.Property(e => e.Nickname).HasMaxLength(PlayerDTO.NicknameMaxLength);
+                entity.Property(e => e.NicknameKey).HasMaxLength(PlayerDTO.NicknameMaxLength);
+
                 ConfigureVersion(entity);
             });
 
@@ -168,6 +180,10 @@ namespace Shards.Repo
                     .IsUnique()
                     .HasFilter("\"SentAtUtc\" IS NOT NULL AND \"CollectedAtUtc\" IS NULL")
                     .HasDatabaseName("IX_Incursion_PlayerId_Active");
+
+                // a lista de golens do mundo busca pelo fim: no futuro (em rota) ou nas últimas horas (voltaram)
+                entity.HasIndex(e => e.EndsAtUtc)
+                    .HasDatabaseName("IX_Incursion_EndsAtUtc");
 
                 ConfigureVersion(entity);
             });

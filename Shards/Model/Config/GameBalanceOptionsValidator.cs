@@ -284,6 +284,8 @@ namespace Shards.Model.Config
             if (incursions.Capacity.Base < 1) errors.Add("Incursions.Capacity.Base deve ser pelo menos 1.");
             if (incursions.Capacity.PerLevel < 0) errors.Add("Incursions.Capacity.PerLevel não pode ser negativo.");
             if (incursions.Capacity.MaxLevel < 0) errors.Add("Incursions.Capacity.MaxLevel não pode ser negativo.");
+            if (incursions.World.MaxItems < 1) errors.Add("Incursions.World.MaxItems deve ser pelo menos 1.");
+            if (incursions.World.ReturnedHours < 1) errors.Add("Incursions.World.ReturnedHours deve ser pelo menos 1.");
             if (incursions.Routes.Count == 0) errors.Add("Incursions.Routes não pode ser vazio.");
 
             List<IncursionRouteOptions> routes = incursions.Routes.OrderBy(r => r.Route).ToList();
