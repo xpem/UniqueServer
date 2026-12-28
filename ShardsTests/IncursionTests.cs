@@ -37,8 +37,8 @@ namespace ShardsTests
             Assert.AreEqual(2, Rules.RequirementFor(SkillType.Incursions, 2)!.RequiresSkillLevel);
             Assert.AreEqual(SkillType.Incursions, Rules.RequirementFor(SkillType.GolemCapacity, 3)!.RequiresSkill);
 
-            // 4, 8 e 16 horas
-            CollectionAssert.AreEqual(new[] { 240, 480, 960 }, Balance.Incursions.Routes.Select(r => r.ChamberMinutes * r.Defenses.Count).ToArray());
+            // 23, 47 e 75 horas
+            CollectionAssert.AreEqual(new[] { 1380, 2820, 4500 }, Balance.Incursions.Routes.Select(r => r.ChamberMinutes * r.Defenses.Count).ToArray());
         }
 
         [TestMethod]
@@ -561,7 +561,7 @@ namespace ShardsTests
             Assert.IsNull(res.Blocker);
             Assert.AreEqual(3, res.ChambersCleared);
             Assert.AreEqual(IncursionEndReason.Cleared, res.EndReason);
-            Assert.AreEqual(Start.AddHours(4), res.EndsAtUtc);
+            Assert.AreEqual(Start.AddHours(23), res.EndsAtUtc);
             Assert.AreEqual(15, res.XpGained);
             Assert.AreEqual(0, res.Leftovers.Quartz);
             Assert.AreEqual(0, res.Leftovers.Gems.Count);

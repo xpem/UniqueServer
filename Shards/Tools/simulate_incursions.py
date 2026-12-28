@@ -24,9 +24,9 @@ PROPOSAL = {
     'PrizePerDefense': 40, 'QuartzPerCounterPoint': 20,
     'Capacity': {'Base': 20, 'PerLevel': 10, 'MaxLevel': 3},
     'Routes': [
-        {'Route': 1, 'MaxTier': 1, 'ChamberMinutes': 80, 'FuelPerChamber': 70, 'CounterRatio': 0.05, 'XpPerChamber': 5, 'Defenses': [15, 20, 25]},
-        {'Route': 2, 'MaxTier': 2, 'ChamberMinutes': 120, 'FuelPerChamber': 200, 'CounterRatio': 0.1, 'XpPerChamber': 10, 'Defenses': [20, 25, 35, 40]},
-        {'Route': 3, 'MaxTier': 3, 'ChamberMinutes': 192, 'FuelPerChamber': 300, 'CounterRatio': 0.2, 'XpPerChamber': 15, 'Defenses': [25, 35, 40, 45, 55]},
+        {'Route': 1, 'MaxTier': 1, 'ChamberMinutes': 460, 'FuelPerChamber': 70, 'CounterRatio': 0.05, 'XpPerChamber': 5, 'Defenses': [15, 20, 25]},
+        {'Route': 2, 'MaxTier': 2, 'ChamberMinutes': 705, 'FuelPerChamber': 200, 'CounterRatio': 0.1, 'XpPerChamber': 10, 'Defenses': [20, 25, 35, 40]},
+        {'Route': 3, 'MaxTier': 3, 'ChamberMinutes': 900, 'FuelPerChamber': 300, 'CounterRatio': 0.2, 'XpPerChamber': 15, 'Defenses': [25, 35, 40, 45, 55]},
     ],
 }
 PROPOSED_REQUIREMENTS = {('Incursions', 1): 22, ('Incursions', 2): 26, ('Incursions', 3): 30,

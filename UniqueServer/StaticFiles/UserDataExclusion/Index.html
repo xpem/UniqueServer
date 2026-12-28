@@ -27,6 +27,13 @@
 
         function showConfirmationModal(event) {
             event.preventDefault();
+            if (!document.getElementById('UserAccount').checked && !document.getElementById('UserDataBookshelf').checked) {
+                alert('Marque o que deseja excluir.');
+                return;
+            }
+            document.getElementById('confirmationMessage').textContent = document.getElementById('UserAccount').checked
+                ? 'Sua conta e os dados de todos os sistemas (XpemBookshelf, XpemFinancial, Inventário e Shards) serão excluídos.'
+                : 'Os dados do XpemBookshelf serão excluídos. Sua conta e os outros sistemas serão mantidos.';
             var confirmationModal = new bootstrap.Modal(document.getElementById('confirmationModal'));
             confirmationModal.show();
         }
@@ -73,12 +80,12 @@
                                         <div class="card-body">
                                             <div class="form-check">
                                                 <input class="form-check-input" type="checkbox" value="1" id="UserDataBookshelf" name="UserDataBookshelf">
-                                                <label class="form-check-label" for="UserDataBookshelf">Dados do XpemBookshelf(manter a conta)</label>
+                                                <label class="form-check-label" for="UserDataBookshelf">Dados do XpemBookshelf (manter a conta)</label>
                                             </div>
                                             <div class="form-check">
                                                 <input class="form-check-input" type="checkbox" value="1" id="UserAccount" name="UserAccount">
                                                 <label class="form-check-label" for="UserAccount">
-                                                    Excluir dados do XpemBookshelf e a conta
+                                                    Excluir a conta e os dados de todos os sistemas: XpemBookshelf, XpemFinancial, Inventário e Shards
                                                 </label>
                                             </div>
                                         </div>
@@ -102,7 +109,8 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    Você tem certeza que deseja excluir os dados?
+                    <p id="confirmationMessage"></p>
+                    <p class="mb-0">A exclusão é imediata e não pode ser desfeita. Deseja continuar?</p>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
