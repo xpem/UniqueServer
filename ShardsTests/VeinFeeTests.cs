@@ -177,6 +177,53 @@ namespace ShardsTests
         }
 
         [TestMethod]
+        public async Task NewMines_AreBornWithTheDefaultFee_AndTheOwnerCanGoBackToZero()
+        {
+            await SeedPlayerAsync(7);
+            await SeedPlayerAsync(8);
+            await GiveOresAsync(OreType.Quartz, 9000, 8);
+            await GrantMineSlotAsync(1, 8);
+
+            Assert.AreEqual(5, (await VeinRow(8)).FeePercent, "a mina do jogador novo");
+            Assert.AreEqual(5, (await Mines.UnlockNextAsync(8)).Mine.Vein.FeePercent);
+            Assert.AreEqual(5, (await VeinRow(8, 2)).FeePercent, "a do unlock");
+
+            await AssertErrorAsync(ShardsErrorCode.VeinFeeChanged, () => OccupyAsync(7, 8)); // sem feePercent continua valendo 0
+            Assert.AreEqual(5, (await OccupyPayingAsync(7, 8, 5)).FeePercent);
+            Assert.AreEqual((5, 95), (Sum((await Veins.MineAsync(7, 100)).Fee), await InventoryOf(OreType.Quartz)));
+            await Veins.LeaveAsync(7);
+
+            Assert.AreEqual(0, (await Mines.SetVeinFeeAsync(8, 1, 0)).Mine.Vein.FeePercent);
+            CollectionAssert.AreEqual(new[] { 0, 5 }, (await Players.GetStateAsync(8)).Mines.Select(m => m.Vein.FeePercent).ToArray(), "o 0% permanece, só na mina 1");
+            Assert.AreEqual(0, (await OccupyAsync(7, 8)).FeePercent);
+        }
+
+        [TestMethod]
+        public async Task OccupantWithoutAFixedFee_PaysNothing_EvenWithTheDefaultFeeInTheMine()
+        {
+            await SeedVisitAsync(0);
+            await EditVeinAsync(8, v => (v.OccupantFee, v.FeePercent) = (null, 5)); // entrou antes da taxa; a migration mudou a mina
+
+            var res = await Veins.MineAsync(7, 100);
+
+            Assert.AreEqual((0, 100, 0), (Sum(res.Fee), Sum(res.Drops), res.Current!.FeePercent));
+        }
+
+        [TestMethod]
+        [DataRow(-1, false)]
+        [DataRow(0, true)]
+        [DataRow(10, true)]
+        [DataRow(11, false)]
+        public void Config_DefaultFee_MustBeBetweenZeroAndTheLimit(int fee, bool valid)
+        {
+            Balance.Veins.DefaultFeePercent = fee;
+            var result = new GameBalanceOptionsValidator().Validate(null, Balance);
+
+            Assert.AreEqual(valid, result.Succeeded);
+            if (!valid) StringAssert.Contains(result.Failures!.Single(), "Veins.DefaultFeePercent");
+        }
+
+        [TestMethod]
         public async Task Abandoned_HasNoFee()
         {
             await SeedAsync(7);

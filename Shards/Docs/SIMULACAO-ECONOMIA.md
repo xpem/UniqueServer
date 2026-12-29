@@ -646,5 +646,6 @@ Minerado por dia nas minas de cada dono (todas juntas), sem taxa. Entre parênte
 
 - **Confirma o pedido:** a taxa passa um pouco de minério do assíduo para o casual, o nível 1 concentra quase todo o ganho da ampliação, e, se todos ampliam, só as trocas de mina caem. Os valores ficam como estão.
 - **A maior diferença** é no que se minera nas minas de quem não ampliou: aqui a ampliação concentra um pouco mais (77 contra 96 com 600).
+- **Taxa padrão de 5%:** toda mina nasce com ela (`Veins.DefaultFeePercent`). A tabela acima mede o teto de 10%; como a cobrança é proporcional, com todos em 5% o esperado é cerca de metade desses valores. Esse caso não foi simulado.
 - **A taxa não muda o ritmo:** o XP conta tudo o que foi minerado, e o nível no dia 60 é o mesmo.
 - **Limites do modelo:** quem amplia começa com o veio maior e sem pagar por ele, e o dono recebe a taxa na hora, não na coleta. Não simula taxas diferentes entre as minas nem jogadores que fogem das mais caras.

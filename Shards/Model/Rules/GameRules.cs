@@ -192,8 +192,14 @@ namespace Shards.Model.Rules
         /// <summary>O veio tem o bastante (ReopenPercent do tamanho dele) para a mina poder ser ocupada?</summary>
         public bool CanReopenVein(MineVeinDTO vein) => VeinRemaining(vein) >= vein.Capacity * _balance.Veins.ReopenPercent - 1e-9;
 
-        /// <summary>Um veio cheio, do tamanho inicial, como nasce com a mina.</summary>
-        public MineVeinDTO NewVein() => new() { Capacity = _balance.Veins.Capacity, Remaining = _balance.Veins.Capacity, UpdatedAtUtc = UtcNow };
+        /// <summary>Um veio cheio, do tamanho inicial e com a taxa padrão, como nasce com a mina.</summary>
+        public MineVeinDTO NewVein() => new()
+        {
+            Capacity = _balance.Veins.Capacity,
+            Remaining = _balance.Veins.Capacity,
+            FeePercent = _balance.Veins.DefaultFeePercent,
+            UpdatedAtUtc = UtcNow,
+        };
 
         /// <summary>A próxima ampliação do veio depois do nível informado; null se já está no máximo.</summary>
         public VeinUpgradeOptions? NextVeinUpgrade(int currentLevel) =>

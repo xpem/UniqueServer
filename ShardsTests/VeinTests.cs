@@ -23,9 +23,14 @@ namespace ShardsTests
         private static async Task AssertErrorAsync(ShardsErrorCode code, Func<Task> action) =>
             Assert.AreEqual(code, (await Assert.ThrowsExactlyAsync<ShardsException>(action)).Code);
 
+        /// <summary>Jogadores com a mina 1 em 0%, para cada teste ligar a taxa só quando ela importa. A taxa com que a mina nasce tem testes próprios.</summary>
         private async Task SeedAsync(params int[] uids)
         {
-            foreach (int uid in uids) await SeedPlayerAsync(uid);
+            foreach (int uid in uids)
+            {
+                await SeedPlayerAsync(uid);
+                await EditVeinAsync(uid, v => v.FeePercent = 0);
+            }
         }
 
         private async Task<OccupyVeinReq> MineOfAsync(int uid, int mine = 1) => new() { OwnerId = (await PlayerRow(uid)).PublicId.ToString(), MineNumber = mine };
@@ -568,9 +573,9 @@ namespace ShardsTests
             var validator = new GameBalanceOptionsValidator();
             Assert.IsTrue(validator.Validate(null, Balance).Succeeded);
 
-            Balance.Veins = new VeinsOptions { Capacity = 0, RecoveryDays = 0, MaxFeePercent = 101, ReopenPercent = 1.1, VacancyHours = 0, MaxItems = 0, AbandonedProduction = OreType.Amethyst };
+            Balance.Veins = new VeinsOptions { Capacity = 0, RecoveryDays = 0, MaxFeePercent = 101, DefaultFeePercent = -1, ReopenPercent = 1.1, VacancyHours = 0, MaxItems = 0, AbandonedProduction = OreType.Amethyst };
             string failures = string.Join(" ", validator.Validate(null, Balance).Failures!);
-            foreach (string field in new[] { "Capacity", "RecoveryDays", "MaxFeePercent", "ReopenPercent", "VacancyHours", "MaxItems", "AbandonedProduction" })
+            foreach (string field in new[] { "Capacity", "RecoveryDays", "MaxFeePercent", "DefaultFeePercent", "ReopenPercent", "VacancyHours", "MaxItems", "AbandonedProduction" })
                 StringAssert.Contains(failures, $"Veins.{field}");
         }
 

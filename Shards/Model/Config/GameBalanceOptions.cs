@@ -96,6 +96,9 @@ namespace Shards.Model.Config
 
         /// <summary>Teto da taxa que o dono pode cobrar dos visitantes, em % do minério base.</summary>
         public int MaxFeePercent { get; set; } = 10;
+
+        /// <summary>A taxa com que toda mina nasce, até o dono escolher outra.</summary>
+        public int DefaultFeePercent { get; set; } = 5;
     }
 
     /// <summary>Uma ampliação do veio: o tamanho que ele passa a ter no nível e o custo, por mina.</summary>

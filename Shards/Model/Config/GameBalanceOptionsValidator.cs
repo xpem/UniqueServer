@@ -69,6 +69,7 @@ namespace Shards.Model.Config
             if (veins.Capacity <= 0) errors.Add("Veins.Capacity deve ser maior que 0.");
             if (veins.RecoveryDays <= 0) errors.Add("Veins.RecoveryDays deve ser maior que 0.");
             if (veins.MaxFeePercent is < 0 or > 100) errors.Add("Veins.MaxFeePercent deve ficar entre 0 e 100.");
+            if (veins.DefaultFeePercent < 0 || veins.DefaultFeePercent > veins.MaxFeePercent) errors.Add("Veins.DefaultFeePercent deve ficar entre 0 e MaxFeePercent.");
             if (veins.ReopenPercent is not (> 0 and <= 1)) errors.Add("Veins.ReopenPercent deve ser maior que 0 e no máximo 1.");
             if (veins.VacancyHours <= 0) errors.Add("Veins.VacancyHours deve ser maior que 0.");
             if (veins.MaxItems <= 0) errors.Add("Veins.MaxItems deve ser maior que 0.");

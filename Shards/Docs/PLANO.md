@@ -804,21 +804,22 @@ As próprias minas passam a produzir só pelo vagonete, e a energia é gasta no 
 - **Conferido no Postgres local:** migration com dados (ida e volta), 8 jogadores disputando a mesma vaga, troca de mina nos dois sentidos, a lista no banco contra a conta em C# e a exclusão de jogador.
 - **Falta:** os bots (adiados) e o passo 3 da publicação, que remove a rota antiga. O código 37 (`CartFull`) não pode ser reaproveitado.
 
-## 39. Taxa de exploração e Veio Profundo  ✅ pronta (762 testes)
+## 39. Taxa de exploração e Veio Profundo  ✅ pronta (768 testes)
 
 O dono da mina passa a receber parte do minério que o visitante extrai, e pode ampliar o veio para atrair mais visitantes. Pedido em `docs/PEDIDO-BACKEND-TAXA-VEIO.md` (repositório do front).
 
-- **Taxa:** de 0 a 10% por mina (`Veins.MaxFeePercent`), grátis, 0% por padrão. Sai do minério **base** do visitante: o jogo não cria minério, e o extra do drop em dobro não paga. É fixada na ocupação (`OccupantFee`), como o minério. A mina abandonada não cobra.
+- **Taxa:** de 0 a 10% por mina (`Veins.MaxFeePercent`), grátis. Toda mina nasce com 5% (`Veins.DefaultFeePercent`), para o dono descobrir a taxa ao receber; ele pode baixar até 0% ou subir. Sai do minério **base** do visitante: o jogo não cria minério, e o extra do drop em dobro não paga. É fixada na ocupação (`OccupantFee`), como o minério. A mina abandonada não cobra.
 - **Fração:** cada minério base soma a taxa a `FeeProgress`, e o que completa 100 vai para o dono. **`FeeProgress` é da mina e não zera quando o visitante sai**; senão bastaria minerar 9, sair e voltar para nunca pagar.
 - **O que conta para quem:** XP e diárias do visitante usam os drops antes da taxa; inventário, coleção e `Collector`, depois. O dono conta a taxa em `Quartz`, `Gems`, coleção e `Collector` quando coleta.
 - **Coleta:** a taxa fica em `MineVein.FeeOres`, fora do vagonete, e sai só no `collect-cart`, no campo `fee`. `CartEmpty` só sem vagonete e sem taxa. Coleta só de taxa não conta em `Cart` nem em `FullCart`. `upgrade-cart` e `production` esvaziam o vagonete, mas não entregam a taxa.
 - **Veio Profundo:** skill `VeinCapacity` (`SkillType` = 12), 3 níveis, com jogador 12 e `MineSlots` 2 no primeiro. É o teto; a ampliação é paga por mina (`VeinUpgrades`: 400, 500 e 600 por 100, 200 e 300 quartzos). Pode ser feita com alguém minerando.
 - **Tamanho por linha:** a recuperação (`RecoveryDays`, 3 dias para encher qualquer veio) e a reabertura (metade) usam `MineVein.Capacity`, também em `GameRules.OpenVeins`, que roda no banco. Mudar `Veins.Capacity` ou `VeinUpgrades` na configuração não altera as minas que já existem, como no vagonete.
 - **Ampliação (`GameRules.UpgradeVein`):** grava antes o que voltou no ritmo antigo, conserva a fração do minério em recuperação e soma a diferença de tamanho. A vaga vencida é liberada antes, senão o prazo dela seria descontado de novo.
-- **Rotas:** `POST mines/{n}/vein-fee` e `POST mines/{n}/upgrade-vein`. `veins/occupy` recebe `feePercent`, a taxa vista na tela (ausente = 0). `GET veins?sort=fee` põe a menor taxa primeiro; sem ele, a taxa desempata entre veios iguais.
+- **Rotas:** `POST mines/{n}/vein-fee` e `POST mines/{n}/upgrade-vein`. `veins/occupy` recebe `feePercent`, a taxa vista na tela (ausente = 0, então um cliente que não manda o campo só entra em mina de 0%). `GET veins?sort=fee` põe a menor taxa primeiro; sem ele, a taxa desempata entre veios iguais.
 - **Respostas:** `feePercent` nas minas disponíveis e em `currentVein`; `feePercent`, `level` e `fee` em `mines[].vein`; `veinUpgrades` e `maxVeinFeePercent` no `state`; `fee` em `veins/mine` e `collect-cart`.
 - **Erros:** 65 a 68 (`InvalidVeinFee`, `VeinFeeChanged`, `VeinUpgradeLocked`, `VeinMaxLevel`). Quem já ocupa a mina e chama `occupy` de novo não passa pela conferência da taxa.
 - **Missões:** `VeinTraining` (39) e `VeinUpgrade` (40), entre `FirstPotion` e `OpenDeposits`. Nenhuma pede para definir a taxa, porque empurraria todos a cobrar. Sem diária nova.
 - **Migration:** `AddVeinFeeAndLevel`. As minas que já existem ficam com 300, nível 0 e taxa 0, e a recuperação em andamento segue igual. Aplicar antes de publicar; o backend anterior continua funcionando com ela.
+- **Migration `SetDefaultVeinFee`:** passa a taxa de todas as minas existentes para 5%, sem mexer em `OccupantFee`, no que resta nem na recuperação. **Aplicar em produção junto com `AddVeinFeeAndLevel`, antes de publicar**: depois que os donos puderem escolher a taxa, ela apagaria a escolha deles. Também muda para 5 o padrão da coluna no banco, para as minas que o backend anterior criar até a publicação.
 - **Conferido no Postgres local:** migration com dados (ida e volta), a lista no banco contra a conta em C# com tamanhos misturados, e o visitante minerando enquanto o dono coleta, muda a taxa e amplia.
 - **Simulação:** `SIMULACAO-ECONOMIA.md`, "Taxa e Veio Profundo".
