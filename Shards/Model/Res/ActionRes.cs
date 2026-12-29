@@ -31,6 +31,9 @@ namespace Shards.Model.Res
 
         public int Total { get; set; }
 
+        /// <summary>A taxa dos visitantes entregue junto; não entra em Collected nem em Total.</summary>
+        public List<OreAmountRes> Fee { get; set; } = [];
+
         public required MineStateRes Cart { get; set; }
 
         public List<OreAmountRes> Inventory { get; set; } = [];
@@ -79,6 +82,26 @@ namespace Shards.Model.Res
 
         /// <summary>O que o vagonete entregou antes da melhoria (ele é esvaziado primeiro).</summary>
         public List<OreAmountRes> Collected { get; set; } = [];
+
+        /// <summary>O custo debitado.</summary>
+        public List<OreAmountRes> Spent { get; set; } = [];
+
+        public List<OreAmountRes> Inventory { get; set; } = [];
+
+        public List<MissionRes> Missions { get; set; } = [];
+    }
+
+    /// <summary>Resposta de POST /shards/mines/{mineNumber}/vein-fee.</summary>
+    public record SetVeinFeeRes
+    {
+        public required MineStateRes Mine { get; set; }
+    }
+
+    /// <summary>Resposta de POST /shards/mines/{mineNumber}/upgrade-vein.</summary>
+    public record UpgradeVeinRes
+    {
+        /// <summary>A mina já com o novo nível e o novo tamanho do veio.</summary>
+        public required MineStateRes Mine { get; set; }
 
         /// <summary>O custo debitado.</summary>
         public List<OreAmountRes> Spent { get; set; } = [];

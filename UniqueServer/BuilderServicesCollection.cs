@@ -199,12 +199,14 @@ namespace UniqueServer
 
             services.AddOptions<GameBalanceOptions>().Bind(Configuration.GetSection(GameBalanceOptions.SectionName)).ValidateOnStart();
             services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<GameBalanceOptions>, GameBalanceOptionsValidator>();
+            services.AddOptions<NicknameOptions>().Bind(Configuration.GetSection(NicknameOptions.SectionName));
             services.AddSingleton(TimeProvider.System);
             services.AddSingleton(Random.Shared);
             services.AddSingleton<GameRules>();
             services.AddSingleton<ShardsMapper>();
             services.AddScoped<IPlayerService, PlayerService>();
             services.AddScoped<IMineService, MineService>();
+            services.AddScoped<IVeinService, VeinService>();
             services.AddScoped<IInventoryService, InventoryService>();
             services.AddScoped<IWorkshopService, WorkshopService>();
             services.AddScoped<IPotionService, PotionService>();
@@ -212,6 +214,8 @@ namespace UniqueServer
             services.AddScoped<ICollectionService, CollectionService>();
             services.AddScoped<IDepositService, DepositService>();
             services.AddScoped<IIncursionService, IncursionService>();
+            services.AddScoped<IGolemWorldService, GolemWorldService>();
+            services.AddScoped<INicknameService, NicknameService>();
             services.AddScoped<IPlayerSkillService, PlayerSkillService>();
             services.AddScoped<IPlayerMissionService, PlayerMissionService>();
 

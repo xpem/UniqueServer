@@ -13,6 +13,8 @@ namespace Shards.Repo
 
         public virtual DbSet<MineDTO> Mine => Set<MineDTO>();
 
+        public virtual DbSet<MineVeinDTO> MineVein => Set<MineVeinDTO>();
+
         public virtual DbSet<InventoryItemDTO> InventoryItem => Set<InventoryItemDTO>();
 
         public virtual DbSet<PlayerMissionDTO> PlayerMission => Set<PlayerMissionDTO>();
@@ -47,6 +49,18 @@ namespace Shards.Repo
                     .IsUnique()
                     .HasDatabaseName("IX_Player_UserId");
 
+                entity.HasIndex(e => e.PublicId)
+                    .IsUnique()
+                    .HasDatabaseName("IX_Player_PublicId");
+
+                // vários nulos são permitidos: só quem escolheu um apelido disputa o índice
+                entity.HasIndex(e => e.NicknameKey)
+                    .IsUnique()
+                    .HasDatabaseName("IX_Player_NicknameKey");
+
+                entity.Property(e => e.Nickname).HasMaxLength(PlayerDTO.NicknameMaxLength);
+                entity.Property(e => e.NicknameKey).HasMaxLength(PlayerDTO.NicknameMaxLength);
+
                 ConfigureVersion(entity);
             });
 
@@ -63,7 +77,7 @@ namespace Shards.Repo
 
             modelBuilder.Entity<MineDTO>(entity =>
             {
-                entity.HasOne<PlayerDTO>().WithMany().HasForeignKey(e => e.PlayerId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(e => e.Owner).WithMany().HasForeignKey(e => e.PlayerId).OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasIndex(e => new { e.PlayerId, e.MineNumber })
                     .IsUnique()
@@ -74,17 +88,27 @@ namespace Shards.Repo
                 // o padrão no banco faz as minas já existentes virarem Quartz ao aplicar a migration (CLR default seria 0)
                 entity.Property(e => e.ProductionType).HasDefaultValue(OreType.Quartz).HasSentinel(OreType.Quartz);
 
-                // minério guardado da mineração ativa: JSON { "4": 3 } em coluna de texto (portável entre providers)
-                entity.Property(e => e.StoredOres)
-                    .HasConversion(
-                        v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-                        v => JsonSerializer.Deserialize<Dictionary<OreType, int>>(v, (JsonSerializerOptions?)null) ?? new Dictionary<OreType, int>(),
-                        new ValueComparer<Dictionary<OreType, int>>(
-                            (a, b) => a!.Count == b!.Count && !a.Except(b).Any(),
-                            v => v.Aggregate(0, (h, kv) => HashCode.Combine(h, kv.Key, kv.Value)),
-                            v => new Dictionary<OreType, int>(v)))
-                    .HasColumnType("text")
-                    .HasDefaultValueSql("'{}'");
+                ConfigureOres(entity.Property(e => e.StoredOres));
+
+                ConfigureVersion(entity);
+            });
+
+            modelBuilder.Entity<MineVeinDTO>(entity =>
+            {
+                entity.HasOne(e => e.Mine).WithOne(m => m.Vein).HasForeignKey<MineVeinDTO>(e => e.MineId).OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(e => e.MineId)
+                    .IsUnique()
+                    .HasDatabaseName("IX_MineVein_MineId");
+
+                entity.HasOne(e => e.Occupant).WithMany().HasForeignKey(e => e.OccupantId).OnDelete(DeleteBehavior.SetNull);
+
+                // uma mina por jogador; as livres têm nulo, que não disputa o índice
+                entity.HasIndex(e => e.OccupantId)
+                    .IsUnique()
+                    .HasDatabaseName("IX_MineVein_OccupantId");
+
+                ConfigureOres(entity.Property(e => e.FeeOres));
 
                 ConfigureVersion(entity);
             });
@@ -169,6 +193,10 @@ namespace Shards.Repo
                     .HasFilter("\"SentAtUtc\" IS NOT NULL AND \"CollectedAtUtc\" IS NULL")
                     .HasDatabaseName("IX_Incursion_PlayerId_Active");
 
+                // a lista de golens do mundo busca pelo fim: no futuro (em rota) ou nas últimas horas (voltaram)
+                entity.HasIndex(e => e.EndsAtUtc)
+                    .HasDatabaseName("IX_Incursion_EndsAtUtc");
+
                 ConfigureVersion(entity);
             });
 
@@ -190,6 +218,19 @@ namespace Shards.Repo
                 ConfigureVersion(entity);
             });
         }
+
+        // minérios por tipo: JSON { "4": 3 } em coluna de texto (portável entre providers)
+        private static void ConfigureOres(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Dictionary<OreType, int>> property) =>
+            property
+                .HasConversion(
+                    v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                    v => JsonSerializer.Deserialize<Dictionary<OreType, int>>(v, (JsonSerializerOptions?)null) ?? new Dictionary<OreType, int>(),
+                    new ValueComparer<Dictionary<OreType, int>>(
+                        (a, b) => a!.Count == b!.Count && !a.Except(b).Any(),
+                        v => v.Aggregate(0, (h, kv) => HashCode.Combine(h, kv.Key, kv.Value)),
+                        v => new Dictionary<OreType, int>(v)))
+                .HasColumnType("text")
+                .HasDefaultValueSql("'{}'");
 
         // token de concorrência otimista: coluna de sistema xmin do Postgres (não gera coluna na migration)
         private static void ConfigureVersion<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T> entity) where T : class

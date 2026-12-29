@@ -13,7 +13,7 @@ namespace UniqueServer.Controllers
     [ApiController]
     [Authorize]
     [EnableRateLimiting(ShardsRateLimit.PolicyName)]
-    public class ShardsController(IPlayerService playerService, IMineService mineService, IPlayerSkillService playerSkillService, IPlayerMissionService playerMissionService, IInventoryService inventoryService, IWorkshopService workshopService, IPotionService potionService, IDailyService dailyService, IDepositService depositService, ICollectionService collectionService, IIncursionService incursionService) : BaseController
+    public class ShardsController(IPlayerService playerService, IMineService mineService, IVeinService veinService, IPlayerSkillService playerSkillService, IPlayerMissionService playerMissionService, IInventoryService inventoryService, IWorkshopService workshopService, IPotionService potionService, IDailyService dailyService, IDepositService depositService, ICollectionService collectionService, IIncursionService incursionService, IGolemWorldService golemWorldService, INicknameService nicknameService) : BaseController
     {
         /// <summary>
         /// Troca uma oferta de depósito intocada da semana por outra no mesmo slot. A primeira troca da semana é grátis;
@@ -80,6 +80,23 @@ namespace UniqueServer.Controllers
         [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
         public Task<IActionResult> CollectIncursion(int id) => RunAsync(() => incursionService.CollectAsync(Uid, id));
+
+        /// <summary>
+        /// Os golens dos outros jogadores: em rota agora e os que voltaram há pouco. Só leitura; exige a skill Incursions.
+        /// De uma rota em andamento vêm só as câmaras já vencidas, sem a carga nem a hora da volta.
+        /// </summary>
+        [HttpGet("golems/world")]
+        [ProducesResponseType<GolemsWorldRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        public Task<IActionResult> GetGolemsWorld() => RunAsync(() => golemWorldService.GetAsync(Uid));
+
+        /// <summary>Troca o apelido que os outros jogadores veem (3 a 20 caracteres, único), de graça. Nulo ou vazio volta ao nome automático.</summary>
+        [HttpPost("player/nickname")]
+        [ProducesResponseType<SetNicknameRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> SetNickname([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] SetNicknameReq? req) =>
+            RunAsync(() => nicknameService.SetAsync(Uid, req?.Nickname));
 
         /// <summary>Resgata o baú de hoje (exige todas as missões diárias resgatadas) e atualiza a sequência de dias.</summary>
         [HttpPost("daily/chest/claim")]
@@ -153,7 +170,55 @@ namespace UniqueServer.Controllers
         public Task<IActionResult> Mine(int mineNumber, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] MineReq? req) =>
             RunAsync(() => mineService.MineAsync(Uid, mineNumber, req?.Times ?? 1));
 
-        /// <summary>Esvazia o vagonete da mina, passando os minérios acumulados para o inventário.</summary>
+        /// <summary>
+        /// Os veios, onde a energia é gasta: a mina que o jogador ocupa, até 20 minas de outros jogadores que ele pode ocupar e a mina abandonada,
+        /// que só aparece quando não há nenhuma. oreType (ex.: Ruby) filtra as disponíveis. sort=fee põe a menor
+        /// taxa primeiro; sem ele, vem primeiro o veio mais cheio. Só leitura.
+        /// </summary>
+        [HttpGet("veins")]
+        [ProducesResponseType<VeinsRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        public Task<IActionResult> GetVeins([FromQuery] string? oreType, [FromQuery] string? sort) => RunAsync(() => veinService.GetAsync(Uid, oreType, sort));
+
+        /// <summary>
+        /// Ocupa a mina de outro jogador (ownerId é o publicId do dono), saindo da atual. Uma mina por jogador, um minerador por mina,
+        /// e só com pelo menos metade do veio. feePercent é a taxa vista na tela (ausente = 0); se for outra, VeinFeeChanged.
+        /// O minério e a taxa ficam fixados; 72 h sem minerar e a vaga termina.
+        /// </summary>
+        [HttpPost("veins/occupy")]
+        [ProducesResponseType<OccupyVeinRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> OccupyVein([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] OccupyVeinReq? req) =>
+            RunAsync(() => veinService.OccupyAsync(Uid, req));
+
+        /// <summary>
+        /// Minera o veio da mina ocupada. O minério vai direto para o inventário. Se times passar do que resta, minera e cobra só o que resta.
+        /// </summary>
+        [HttpPost("veins/mine")]
+        [ProducesResponseType<MineVeinRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> MineVein([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] MineReq? req) =>
+            RunAsync(() => veinService.MineAsync(Uid, req?.Times ?? 1));
+
+        /// <summary>Minera na mina abandonada (quartzo). Fechada (AbandonedMineClosed) se o jogador ocupa uma mina ou há uma que ele pode ocupar.</summary>
+        [HttpPost("veins/abandoned/mine")]
+        [ProducesResponseType<MineVeinRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> MineAbandoned([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] MineReq? req) =>
+            RunAsync(() => veinService.MineAbandonedAsync(Uid, req?.Times ?? 1));
+
+        /// <summary>Sai da mina ocupada. Sem ocupação, não faz nada.</summary>
+        [HttpPost("veins/leave")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public async Task<IActionResult> LeaveVein() =>
+            await RunAsync(() => veinService.LeaveAsync(Uid)) is { } result and not OkObjectResult ? result : NoContent();
+
+        /// <summary>Esvazia o vagonete da mina, passando os minérios acumulados para o inventário, e entrega a taxa paga pelos visitantes.</summary>
         [HttpPost("mines/{mineNumber:int}/collect-cart")]
         [ProducesResponseType<CollectCartRes>(StatusCodes.Status200OK)]
         [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
@@ -188,6 +253,24 @@ namespace UniqueServer.Controllers
         [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
         public Task<IActionResult> UpgradeCart(int mineNumber) => RunAsync(() => mineService.UpgradeCartAsync(Uid, mineNumber));
+
+        /// <summary>
+        /// Amplia o veio da mina para o próximo nível, pagando o custo em minério. Exige a skill VeinCapacity no nível (teto).
+        /// Funciona também com alguém minerando nela.
+        /// </summary>
+        [HttpPost("mines/{mineNumber:int}/upgrade-vein")]
+        [ProducesResponseType<UpgradeVeinRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> UpgradeVein(int mineNumber) => RunAsync(() => mineService.UpgradeVeinAsync(Uid, mineNumber));
+
+        /// <summary>Define a taxa da mina, de 0 a 10% do minério base dos visitantes. De graça; só vale para o próximo visitante.</summary>
+        [HttpPost("mines/{mineNumber:int}/vein-fee")]
+        [ProducesResponseType<SetVeinFeeRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> SetVeinFee(int mineNumber, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] SetVeinFeeReq? req) =>
+            RunAsync(() => mineService.SetVeinFeeAsync(Uid, mineNumber, req?.FeePercent));
 
         /// <summary>Compra a próxima mina, debitando o custo (150 Bronze + 30 Prata para a Mina 2).</summary>
         [HttpPost("mines/unlock")]

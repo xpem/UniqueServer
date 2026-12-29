@@ -46,6 +46,12 @@ namespace Shards.Model.Config
         /// <summary>Tipos de produção que uma mina pode ter (Quartz é o padrão de toda mina).</summary>
         public List<ProductionOptions> Productions { get; set; } = [];
 
+        /// <summary>Veios: o que se minera com energia nas minas dos outros jogadores.</summary>
+        public VeinsOptions Veins { get; set; } = new();
+
+        /// <summary>Ampliações do veio, pagas por mina. A skill VeinCapacity é o teto do nível.</summary>
+        public List<VeinUpgradeOptions> VeinUpgrades { get; set; } = [];
+
         /// <summary>Catálogo de minérios: tipo, elemento, se pode ser lapidado e o ataque por estágio. Todo OreType precisa ter uma entrada.</summary>
         public List<OreOptions> Ores { get; set; } = [];
 
@@ -63,6 +69,46 @@ namespace Shards.Model.Config
 
         /// <summary>Pré-requisitos (nível do jogador e outra skill) para subir cada nível de uma skill.</summary>
         public List<SkillRequirementOptions> SkillRequirements { get; set; } = [];
+    }
+
+    /// <summary>
+    /// O veio de cada mina: Capacity minerações (o tamanho inicial), que só voltam com a mina desocupada. Um minerador por mina e uma mina por
+    /// jogador. Quando não há mina que o jogador possa ocupar, abre a mina abandonada, do próprio jogo.
+    /// </summary>
+    public class VeinsOptions
+    {
+        public int Capacity { get; set; } = 300;
+
+        /// <summary>Dias livre para um veio vazio encher, seja qual for o tamanho dele.</summary>
+        public double RecoveryDays { get; set; } = 3;
+
+        /// <summary>Fração mínima do veio para a mina poder ser ocupada (0,5 = metade).</summary>
+        public double ReopenPercent { get; set; } = 0.5;
+
+        /// <summary>Horas sem minerar (contadas da ocupação ou da última mineração) até a vaga vencer.</summary>
+        public int VacancyHours { get; set; } = 72;
+
+        /// <summary>Máximo de minas na lista de disponíveis.</summary>
+        public int MaxItems { get; set; } = 20;
+
+        /// <summary>Produção da mina abandonada.</summary>
+        public OreType AbandonedProduction { get; set; } = OreType.Quartz;
+
+        /// <summary>Teto da taxa que o dono pode cobrar dos visitantes, em % do minério base.</summary>
+        public int MaxFeePercent { get; set; } = 10;
+
+        /// <summary>A taxa com que toda mina nasce, até o dono escolher outra.</summary>
+        public int DefaultFeePercent { get; set; } = 5;
+    }
+
+    /// <summary>Uma ampliação do veio: o tamanho que ele passa a ter no nível e o custo, por mina.</summary>
+    public class VeinUpgradeOptions
+    {
+        public int Level { get; set; }
+
+        public int Capacity { get; set; }
+
+        public List<OreAmount> Cost { get; set; } = [];
     }
 
     /// <summary>Energia de exploração. Mesma regra da energia normal (regenera sem perder o resto parcial), com máximo e ritmo próprios.</summary>
@@ -193,8 +239,20 @@ namespace Shards.Model.Config
 
         public GolemCapacityOptions Capacity { get; set; } = new();
 
+        public GolemWorldOptions World { get; set; } = new();
+
         /// <summary>Rotas de 1 a N. O nível da skill Incursions libera as rotas até este número.</summary>
         public List<IncursionRouteOptions> Routes { get; set; } = [];
+    }
+
+    /// <summary>A lista dos golens dos outros jogadores.</summary>
+    public class GolemWorldOptions
+    {
+        /// <summary>Máximo de itens em cada grupo (em rota e que voltaram).</summary>
+        public int MaxItems { get; set; } = 20;
+
+        /// <summary>Por quantas horas um golem que voltou continua na lista.</summary>
+        public int ReturnedHours { get; set; } = 48;
     }
 
     /// <summary>Quantas gemas (ataque + defesa) o golem carrega: Base + nível da skill GolemCapacity x PerLevel.</summary>

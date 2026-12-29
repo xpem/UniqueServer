@@ -22,7 +22,7 @@ namespace Shards.Model.Rules
         public static IReadOnlyList<MissionDefinition> All { get; } =
         [
             // --- começo do jogo: minerar, expandir as minas, ampliar o vagonete e o drop duplo (a renda de quartzo vem antes da munição)
-            new(MissionType.FirstPickaxe, "Primeira Picaretagem", "Gaste 10 pontos de energia minerando.", 10,
+            new(MissionType.FirstPickaxe, "Primeira Picaretagem", "Escolha uma mina livre e gaste 10 pontos de energia minerando.", 10,
                 new MissionReward(15, [])),
 
             new(MissionType.Specialization, "Especialização", "Abra o perfil e distribua seu primeiro ponto de habilidade.", 1,
@@ -101,6 +101,13 @@ namespace Shards.Model.Rules
 
             new(MissionType.FirstPotion, "Primeiro Gole", "Use uma poção para recuperar energia.", 1,
                 new MissionReward(40, [new OreAmount { Ore = OreType.Quartz, Quantity = 200 }])),
+
+            // o veio: só depende do próprio jogador, então não trava a cadeia. Nenhuma missão pede para definir a taxa, senão todos cobrariam
+            new(MissionType.VeinTraining, "Veio Profundo", "Gaste um ponto de habilidade em Veio Profundo (VeinCapacity). Exige três espaços de mina e um nível mínimo do jogador.", 1,
+                new MissionReward(40, [new OreAmount { Ore = OreType.Quartz, Quantity = 200 }])),
+
+            new(MissionType.VeinUpgrade, "Mina Convidativa", "Amplie o veio de uma de suas minas.", 1,
+                new MissionReward(50, [new OreAmount { Ore = OreType.Quartz, Quantity = 300 }])),
 
             // --- depósitos (skill Deposits; exige oficina e um nível mínimo do jogador)
             new(MissionType.OpenDeposits, "Abrir os Depósitos", "Gaste um ponto de habilidade em Depósitos (Deposits). Exige a Oficina e um nível mínimo do jogador.", 1,

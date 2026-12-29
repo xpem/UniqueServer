@@ -11,6 +11,15 @@ namespace Shards.Model.Res
 
     public record PlayerRes
     {
+        /// <summary>Código público do jogador, o que os outros recebem.</summary>
+        public Guid PublicId { get; set; }
+
+        /// <summary>Como os outros o veem: o apelido ou o nome automático.</summary>
+        public string Name { get; set; } = "";
+
+        /// <summary>Só o apelido; nulo com o nome automático.</summary>
+        public string? Nickname { get; set; }
+
         public int Level { get; set; }
 
         public int Experience { get; set; }
@@ -89,6 +98,9 @@ namespace Shards.Model.Res
         public DateTime? CartFullAtUtc { get; set; }
 
         public double OresPerMinute { get; set; }
+
+        /// <summary>O veio da mina, que só os outros jogadores mineram, e quem está nele.</summary>
+        public required OwnVeinRes Vein { get; set; }
     }
 
     public record MissionRewardRes
@@ -159,6 +171,16 @@ namespace Shards.Model.Res
         public int MineNumber { get; set; }
 
         public int CartLevel { get; set; }
+
+        public NextCartUpgradeRes? Next { get; set; }
+    }
+
+    /// <summary>O estado da ampliação do veio de cada mina, no mesmo formato de MineCartUpgradeRes. Capacity é o tamanho do veio.</summary>
+    public record MineVeinUpgradeRes
+    {
+        public int MineNumber { get; set; }
+
+        public int VeinLevel { get; set; }
 
         public NextCartUpgradeRes? Next { get; set; }
     }
@@ -293,6 +315,9 @@ namespace Shards.Model.Res
 
         public List<MineStateRes> Mines { get; set; } = [];
 
+        /// <summary>A mina de outro jogador que ele ocupa; nula se nenhuma.</summary>
+        public VeinRes? CurrentVein { get; set; }
+
         /// <summary>Missões visíveis: ativas, ou concluídas ainda não resgatadas.</summary>
         public List<MissionRes> Missions { get; set; } = [];
 
@@ -306,6 +331,12 @@ namespace Shards.Model.Res
 
         /// <summary>Melhoria do vagonete de cada mina: nível atual e próxima melhoria (custo, skill e saldo).</summary>
         public List<MineCartUpgradeRes> CartUpgrades { get; set; } = [];
+
+        /// <summary>Ampliação do veio de cada mina: nível atual e próxima (custo, skill e saldo).</summary>
+        public List<MineVeinUpgradeRes> VeinUpgrades { get; set; } = [];
+
+        /// <summary>Teto da taxa que o dono pode cobrar, em %.</summary>
+        public int MaxVeinFeePercent { get; set; }
 
         /// <summary>Receitas da oficina, com custo, skill e saldo por gema.</summary>
         public List<WorkshopRecipeRes> Workshop { get; set; } = [];

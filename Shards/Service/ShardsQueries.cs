@@ -14,8 +14,14 @@ namespace Shards.Service
             ?? throw new ShardsException(ShardsErrorCode.PlayerNotFound);
 
         public static async Task<MineDTO> GetMineAsync(ShardsDbctx ctx, int playerId, int mineNumber) =>
-            await ctx.Mine.FirstOrDefaultAsync(m => m.PlayerId == playerId && m.MineNumber == mineNumber)
+            await ctx.Mine.Include(m => m.Vein!.Occupant).FirstOrDefaultAsync(m => m.PlayerId == playerId && m.MineNumber == mineNumber)
             ?? throw new ShardsException(ShardsErrorCode.MineNotFound);
+
+        /// <summary>
+        /// O veio em que o jogador está gravado, com a mina e o dono; nulo se em nenhum. A vaga pode já ter vencido (GameRules.IsVeinOccupied).
+        /// </summary>
+        public static Task<MineVeinDTO?> GetPlayerVeinAsync(ShardsDbctx ctx, int playerId) =>
+            ctx.MineVein.Include(v => v.Mine!.Owner).FirstOrDefaultAsync(v => v.OccupantId == playerId);
 
         public static Task<List<InventoryItemDTO>> GetInventoryAsync(ShardsDbctx ctx, int playerId) =>
             ctx.InventoryItem.Where(i => i.PlayerId == playerId).ToListAsync();

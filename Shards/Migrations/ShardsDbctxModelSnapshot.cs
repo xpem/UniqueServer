@@ -265,6 +265,9 @@ namespace Shards.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("EndsAtUtc")
+                        .HasDatabaseName("IX_Incursion_EndsAtUtc");
+
                     b.HasIndex("PlayerId")
                         .IsUnique()
                         .HasDatabaseName("IX_Incursion_PlayerId_Active")
@@ -407,6 +410,75 @@ namespace Shards.Migrations
                     b.ToTable("Mine");
                 });
 
+            modelBuilder.Entity("Shards.Model.DTO.MineVeinDTO", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("FeeOres")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.Property<int>("FeePercent")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FeeProgress")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("LastMinedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MineId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("OccupantFee")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("OccupantId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("OccupantOre")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("OccupiedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Remaining")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MineId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_MineVein_MineId");
+
+                    b.HasIndex("OccupantId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_MineVein_OccupantId");
+
+                    b.ToTable("MineVein");
+                });
+
             modelBuilder.Entity("Shards.Model.DTO.PlayerDTO", b =>
                 {
                     b.Property<int>("Id")
@@ -439,6 +511,9 @@ namespace Shards.Migrations
                     b.Property<int>("ExplorePotionUses")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsBot")
+                        .HasColumnType("boolean");
+
                     b.Property<DateOnly?>("LastChestDay")
                         .HasColumnType("date");
 
@@ -454,8 +529,19 @@ namespace Shards.Migrations
                     b.Property<int>("MaxEnergy")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Nickname")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("NicknameKey")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<DateOnly?>("PotionDay")
                         .HasColumnType("date");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
 
                     b.Property<int>("SkillPoints")
                         .HasColumnType("integer");
@@ -473,6 +559,14 @@ namespace Shards.Migrations
                         .HasColumnName("xmin");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("NicknameKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Player_NicknameKey");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Player_PublicId");
 
                     b.HasIndex("UserId")
                         .IsUnique()
@@ -651,11 +745,31 @@ namespace Shards.Migrations
 
             modelBuilder.Entity("Shards.Model.DTO.MineDTO", b =>
                 {
-                    b.HasOne("Shards.Model.DTO.PlayerDTO", null)
+                    b.HasOne("Shards.Model.DTO.PlayerDTO", "Owner")
                         .WithMany()
                         .HasForeignKey("PlayerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("Shards.Model.DTO.MineVeinDTO", b =>
+                {
+                    b.HasOne("Shards.Model.DTO.MineDTO", "Mine")
+                        .WithOne("Vein")
+                        .HasForeignKey("Shards.Model.DTO.MineVeinDTO", "MineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Shards.Model.DTO.PlayerDTO", "Occupant")
+                        .WithMany()
+                        .HasForeignKey("OccupantId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Mine");
+
+                    b.Navigation("Occupant");
                 });
 
             modelBuilder.Entity("Shards.Model.DTO.PlayerMissionDTO", b =>
@@ -690,6 +804,11 @@ namespace Shards.Migrations
                     b.Navigation("Chambers");
 
                     b.Navigation("Gems");
+                });
+
+            modelBuilder.Entity("Shards.Model.DTO.MineDTO", b =>
+                {
+                    b.Navigation("Vein");
                 });
 #pragma warning restore 612, 618
         }

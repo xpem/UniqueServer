@@ -63,6 +63,7 @@ namespace Shards.Service
                         MissionType.CartTraining, MissionType.DoubleDropTraining, MissionType.OpenWorkshop, MissionType.DoubleLuck, MissionType.OpenDeposits,
                         MissionType.MaxEnergyTraining, MissionType.GemAttackTraining, MissionType.MaxExploreTraining,
                         MissionType.AlchemyTraining, MissionType.IncursionTraining, MissionType.GolemCapacityTraining,
+                        MissionType.VeinTraining,
                     ],
                     new MissionFacts(Skills: skills), now));
 

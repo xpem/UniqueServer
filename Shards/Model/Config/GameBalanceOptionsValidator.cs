@@ -37,6 +37,7 @@ namespace Shards.Model.Config
 
             ValidateMines(options, errors);
             ValidateProductions(options, errors);
+            ValidateVeins(options, errors);
             ValidateCartUpgrades(options, errors);
             ValidateWorkshop(options, errors);
             ValidatePotions(options, errors);
@@ -59,6 +60,29 @@ namespace Shards.Model.Config
             if (options.Daily.Streak.CycleBonusMultiplier < 1) errors.Add("Daily.Streak.CycleBonusMultiplier deve ser pelo menos 1.");
 
             return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
+        }
+
+        private static void ValidateVeins(GameBalanceOptions options, List<string> errors)
+        {
+            VeinsOptions veins = options.Veins;
+
+            if (veins.Capacity <= 0) errors.Add("Veins.Capacity deve ser maior que 0.");
+            if (veins.RecoveryDays <= 0) errors.Add("Veins.RecoveryDays deve ser maior que 0.");
+            if (veins.MaxFeePercent is < 0 or > 100) errors.Add("Veins.MaxFeePercent deve ficar entre 0 e 100.");
+            if (veins.DefaultFeePercent < 0 || veins.DefaultFeePercent > veins.MaxFeePercent) errors.Add("Veins.DefaultFeePercent deve ficar entre 0 e MaxFeePercent.");
+            if (veins.ReopenPercent is not (> 0 and <= 1)) errors.Add("Veins.ReopenPercent deve ser maior que 0 e no máximo 1.");
+            if (veins.VacancyHours <= 0) errors.Add("Veins.VacancyHours deve ser maior que 0.");
+            if (veins.MaxItems <= 0) errors.Add("Veins.MaxItems deve ser maior que 0.");
+            if (!options.Productions.Any(p => p.Focus == veins.AbandonedProduction)) errors.Add($"Veins.AbandonedProduction: {veins.AbandonedProduction} não existe em Productions.");
+
+            int previous = veins.Capacity, level = 0;
+            foreach (VeinUpgradeOptions upgrade in options.VeinUpgrades.OrderBy(u => u.Level))
+            {
+                if (upgrade.Level != ++level) errors.Add($"VeinUpgrades: os níveis devem ir de 1 a {options.VeinUpgrades.Count} sem repetir nem pular (encontrado {upgrade.Level}).");
+                if (upgrade.Capacity <= previous) errors.Add($"VeinUpgrades[{upgrade.Level}]: Capacity deve ser maior que a do nível anterior.");
+                if (upgrade.Cost.Any(c => c.Quantity <= 0)) errors.Add($"VeinUpgrades[{upgrade.Level}]: toda Quantity de Cost deve ser maior que 0.");
+                previous = upgrade.Capacity;
+            }
         }
 
         private static void ValidateMines(GameBalanceOptions options, List<string> errors)
@@ -284,6 +308,8 @@ namespace Shards.Model.Config
             if (incursions.Capacity.Base < 1) errors.Add("Incursions.Capacity.Base deve ser pelo menos 1.");
             if (incursions.Capacity.PerLevel < 0) errors.Add("Incursions.Capacity.PerLevel não pode ser negativo.");
             if (incursions.Capacity.MaxLevel < 0) errors.Add("Incursions.Capacity.MaxLevel não pode ser negativo.");
+            if (incursions.World.MaxItems < 1) errors.Add("Incursions.World.MaxItems deve ser pelo menos 1.");
+            if (incursions.World.ReturnedHours < 1) errors.Add("Incursions.World.ReturnedHours deve ser pelo menos 1.");
             if (incursions.Routes.Count == 0) errors.Add("Incursions.Routes não pode ser vazio.");
 
             List<IncursionRouteOptions> routes = incursions.Routes.OrderBy(r => r.Route).ToList();
@@ -347,6 +373,7 @@ namespace Shards.Model.Config
                     SkillType.Alchemy => options.Potions.Recipes.Select(r => r.Level).DefaultIfEmpty(0).Max(),
                     SkillType.Incursions => options.Incursions.Routes.Select(r => r.Route).DefaultIfEmpty(0).Max(),
                     SkillType.GolemCapacity => options.Incursions.Capacity.MaxLevel,
+                    SkillType.VeinCapacity => options.VeinUpgrades.Select(u => u.Level).DefaultIfEmpty(0).Max(),
                     _ => null,
                 };
                 if (max is { } limit && requirement.Level > limit) errors.Add($"{at}: o nível passa do máximo da skill ({limit}).");

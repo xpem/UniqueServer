@@ -73,7 +73,7 @@ Catálogo estático `MissionCatalog` (nome, meta, recompensa, ordem). Missão no
 
 | Missão | Objetivo | Conclui quando | Recompensa |
 |---|---|---|---|
-| 1 `FirstPickaxe` "Primeira Picaretagem" | Gastar 10 de energia minerando | `Progress` chega a 10 | +15 XP |
+| 1 `FirstPickaxe` "Primeira Picaretagem" | Gastar 10 de energia minerando (desde a seção 38, no veio de outra mina ou na abandonada) | `Progress` chega a 10 | +15 XP |
 | 2 `Specialization` "Especialização" | Alocar o 1º ponto de habilidade | Primeira distribuição de skill | 25 Quartzo |
 | 3 `OperationalExpansion` "Expansão Operacional" | Desbloquear a 2ª mina (200 Quartzo) | Compra da Mina 2 | Título/conquista (futuro) |
 
@@ -113,6 +113,8 @@ Recalcula e persiste a energia. Resposta `ShardsStateRes`:
 - `nextMine`: `{ mineNumber, cost: [{ oreType, quantity }], canAfford }` (nulo se não houver)
 
 ### 2. `POST /shards/mines/{mineNumber}/mine`
+> Rota antiga: sai quando o front passar a usar os veios (seção 38).
+
 Body opcional `{ "times": N }` (padrão 1, máximo 100, validado no servidor).
 1. Cada mineração ocupa 1 espaço do vagonete (espaço livre = `cartCapacity − cartAmount`; a produção automática e a ativa dividem o teto). `times` maior que o espaço → `CartFull` (400), sem gastar energia nem gravar nada.
 2. Regenera energia; exige energia para N, senão `NotEnoughEnergy`.
@@ -765,3 +767,59 @@ As rotas passam de 4, 8 e 16 horas para **23, 47 e 75 horas** (`ChamberMinutes` 
 - **Ganho:** prêmio, custo e XP não mudam. Cada rota continua valendo uma vez por semana, e a simulação quase não muda (`SIMULACAO-ECONOMIA.md`, "Incursões mais longas").
 - **Incursões em andamento** mantêm o tempo do envio.
 - **Migration e API:** nada muda.
+
+---
+
+## 37. Golens pelo mundo e identidade pública  ✅ pronta (699 testes)
+
+O jogador vê o que os golens dos outros estão fazendo. É a primeira peça da interação entre jogadores, que será feita pelo golem. Pedido em `docs/PEDIDO-BACKEND-GOLENS-MUNDO.md` (repositório do front).
+
+- **`GET /Shards/golems/world`:** quem está em rota (`active`) e quem voltou nas últimas 48 h (`returned`), até 20 em cada (`Incursions.World`). Exige a skill `Incursions`; não traz o próprio jogador, e cada golem aparece uma vez.
+- **Nada do futuro:** o resultado é gravado no envio, então a resposta de uma rota em andamento só tem as câmaras já vencidas. Fim, motivo e carga nunca saem.
+- **`activity`:** hoje só `Incursion`. Um uso novo do golem entra como outro valor, com bloco próprio.
+- **Identidade pública:** `Player.PublicId` no lugar dos ids internos e nome automático ("Mineiro 4F2A"). `POST /Shards/player/nickname` troca por um apelido único, de 3 a 20 caracteres, só com alfabeto latino, números, espaço, hífen e apóstrofo.
+- **Termos proibidos:** `Shards:Nickname:BlockedTerms`, **vazio por enquanto**. Ignora acento e maiúsculas; termo de 5 letras ou mais vale em qualquer parte do apelido, e os menores, só como palavra inteira. Apelidos já escolhidos não são revistos quando a lista muda.
+- **`Player.IsBot`:** marca para os bots, que terão pedido próprio. Nenhuma rota a altera.
+- **Habilidades, missões, diárias e economia:** nada muda.
+- **Migration:** `AddPlayerPublicIdentity`. O `PublicId` dos jogadores atuais é sorteado por `gen_random_uuid()`: **não troque o padrão da coluna**, ou o índice único falha. Aplicar antes de publicar.
+
+---
+
+## 38. Veios: a energia é gasta na mina de outro jogador  ✅ pronta (736 testes)
+
+As próprias minas passam a produzir só pelo vagonete, e a energia é gasta no **veio** da mina de outro jogador. Pedido em `docs/PEDIDO-BACKEND-VEIOS.md` (repositório do front). **Só o passo 1 da publicação está feito:** `mines/{mineNumber}/mine`, `MineRes`, `CartFull` e `StoredOres` continuam até o front migrar.
+
+- **O veio:** toda mina tem um, de 300 minerações, que nasce cheio e recupera 100 por dia, só com a mina desocupada. O vagonete do dono não muda. A taxa e a ampliação do veio vieram depois (seção 39).
+- **Ocupação:** um minerador por mina e uma mina por jogador, com pelo menos metade do veio. O minério fica fixado; a troca de produção do dono vale para o próximo. A vaga termina quando o veio acaba, quando o minerador sai ou depois de 72 h sem minerar.
+- **Mineração:** energia, sorteio, drop em dobro e XP iguais aos de antes (`ActiveMining`, usado também pela rota antiga). O minério vai direto para o inventário, então `Quartz`, `Gems`, `Collector` e a coleção contam na hora. Se `times` passar do que resta, minera e cobra só o que resta.
+- **Mina abandonada:** quartzo, sem veio nem vaga. Só abre quando o jogador não ocupa nenhuma mina e não há nenhuma que ele possa ocupar. Não tem tabela, só configuração.
+- **Rotas:** `GET /Shards/veins?oreType=`, `POST /Shards/veins/occupy`, `/veins/mine`, `/veins/abandoned/mine` e `/veins/leave` (204). O `state` ganhou `currentVein`, e toda mina, `vein` com quem está nela.
+- **Erros:** 59 a 64 (`VeinNotFound`, `VeinOccupied`, `VeinRecovering`, `OwnVein`, `NoVein`, `AbandonedMineClosed`). Um `oreType` inexistente dá `InvalidProduction`.
+- **Configuração:** `Shards:Balance:Veins`. Os valores vieram de simulação e são provisórios (`SIMULACAO-ECONOMIA.md`, "Veios").
+- **`MineVein`, uma linha por mina, fora de `Mine`:** na mesma linha, a mineração do visitante e a coleta do dono disputariam o `xmin`. O índice único em `OccupantId` garante uma mina por jogador.
+- **Tudo calculado na leitura:** recuperação e fim da vaga não têm tarefa em segundo plano. A vaga vencida continua gravada até alguém mexer na linha, então **use `GameRules.IsVeinOccupied`, nunca `OccupantId` direto**. `GameRules.OpenVeins` é a mesma conta, escrita para rodar no banco: mude as duas juntas.
+- **O resto parcial da recuperação atravessa a ocupação:** `UpdatedAtUtc` fica antes da última atividade pelo tempo que já tinha acumulado.
+- **Missões, habilidades e diárias:** nada novo. Só mudou o texto de `FirstPickaxe`.
+- **Migration:** `AddMineVeins`, com um veio cheio para cada mina existente. Aplicar antes de publicar. Mina criada entre a migration e a publicação ganha o veio na primeira leitura do `state` do dono.
+- **Conferido no Postgres local:** migration com dados (ida e volta), 8 jogadores disputando a mesma vaga, troca de mina nos dois sentidos, a lista no banco contra a conta em C# e a exclusão de jogador.
+- **Falta:** os bots (adiados) e o passo 3 da publicação, que remove a rota antiga. O código 37 (`CartFull`) não pode ser reaproveitado.
+
+## 39. Taxa de exploração e Veio Profundo  ✅ pronta (768 testes)
+
+O dono da mina passa a receber parte do minério que o visitante extrai, e pode ampliar o veio para atrair mais visitantes. Pedido em `docs/PEDIDO-BACKEND-TAXA-VEIO.md` (repositório do front).
+
+- **Taxa:** de 0 a 10% por mina (`Veins.MaxFeePercent`), grátis. Toda mina nasce com 5% (`Veins.DefaultFeePercent`), para o dono descobrir a taxa ao receber; ele pode baixar até 0% ou subir. Sai do minério **base** do visitante: o jogo não cria minério, e o extra do drop em dobro não paga. É fixada na ocupação (`OccupantFee`), como o minério. A mina abandonada não cobra.
+- **Fração:** cada minério base soma a taxa a `FeeProgress`, e o que completa 100 vai para o dono. **`FeeProgress` é da mina e não zera quando o visitante sai**; senão bastaria minerar 9, sair e voltar para nunca pagar.
+- **O que conta para quem:** XP e diárias do visitante usam os drops antes da taxa; inventário, coleção e `Collector`, depois. O dono conta a taxa em `Quartz`, `Gems`, coleção e `Collector` quando coleta.
+- **Coleta:** a taxa fica em `MineVein.FeeOres`, fora do vagonete, e sai só no `collect-cart`, no campo `fee`. `CartEmpty` só sem vagonete e sem taxa. Coleta só de taxa não conta em `Cart` nem em `FullCart`. `upgrade-cart` e `production` esvaziam o vagonete, mas não entregam a taxa.
+- **Veio Profundo:** skill `VeinCapacity` (`SkillType` = 12), 3 níveis, com jogador 12 e `MineSlots` 2 no primeiro. É o teto; a ampliação é paga por mina (`VeinUpgrades`: 400, 500 e 600 por 100, 200 e 300 quartzos). Pode ser feita com alguém minerando.
+- **Tamanho por linha:** a recuperação (`RecoveryDays`, 3 dias para encher qualquer veio) e a reabertura (metade) usam `MineVein.Capacity`, também em `GameRules.OpenVeins`, que roda no banco. Mudar `Veins.Capacity` ou `VeinUpgrades` na configuração não altera as minas que já existem, como no vagonete.
+- **Ampliação (`GameRules.UpgradeVein`):** grava antes o que voltou no ritmo antigo, conserva a fração do minério em recuperação e soma a diferença de tamanho. A vaga vencida é liberada antes, senão o prazo dela seria descontado de novo.
+- **Rotas:** `POST mines/{n}/vein-fee` e `POST mines/{n}/upgrade-vein`. `veins/occupy` recebe `feePercent`, a taxa vista na tela (ausente = 0, então um cliente que não manda o campo só entra em mina de 0%). `GET veins?sort=fee` põe a menor taxa primeiro; sem ele, a taxa desempata entre veios iguais.
+- **Respostas:** `feePercent` nas minas disponíveis e em `currentVein`; `feePercent`, `level` e `fee` em `mines[].vein`; `veinUpgrades` e `maxVeinFeePercent` no `state`; `fee` em `veins/mine` e `collect-cart`.
+- **Erros:** 65 a 68 (`InvalidVeinFee`, `VeinFeeChanged`, `VeinUpgradeLocked`, `VeinMaxLevel`). Quem já ocupa a mina e chama `occupy` de novo não passa pela conferência da taxa.
+- **Missões:** `VeinTraining` (39) e `VeinUpgrade` (40), entre `FirstPotion` e `OpenDeposits`. Nenhuma pede para definir a taxa, porque empurraria todos a cobrar. Sem diária nova.
+- **Migration:** `AddVeinFeeAndLevel`. As minas que já existem ficam com 300, nível 0 e taxa 0, e a recuperação em andamento segue igual. Aplicar antes de publicar; o backend anterior continua funcionando com ela.
+- **Migration `SetDefaultVeinFee`:** passa a taxa de todas as minas existentes para 5%, sem mexer em `OccupantFee`, no que resta nem na recuperação. **Aplicar em produção junto com `AddVeinFeeAndLevel`, antes de publicar**: depois que os donos puderem escolher a taxa, ela apagaria a escolha deles. Também muda para 5 o padrão da coluna no banco, para as minas que o backend anterior criar até a publicação.
+- **Conferido no Postgres local:** migration com dados (ida e volta), a lista no banco contra a conta em C# com tamanhos misturados, e o visitante minerando enquanto o dono coleta, muda a taxa e amplia.
+- **Simulação:** `SIMULACAO-ECONOMIA.md`, "Taxa e Veio Profundo".
