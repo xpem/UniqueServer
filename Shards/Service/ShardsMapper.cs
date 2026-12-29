@@ -101,6 +101,40 @@ namespace Shards.Service
             CartAmount = rules.CartAmount(mine.CartCapacity, mine.OresPerMinute, mine.LastCartCollectionUtc, mine.StoredAmount),
             CartFullAtUtc = rules.CartFullAtUtc(mine.CartCapacity, mine.OresPerMinute, mine.LastCartCollectionUtc, mine.StoredAmount),
             OresPerMinute = mine.OresPerMinute,
+            Vein = ToOwnVeinRes(mine.Vein),
+        };
+
+        /// <summary>Como os outros jogadores veem este: sem ids internos.</summary>
+        public static WorldPlayerRes ToWorldPlayerRes(PlayerDTO player) =>
+            new() { PublicId = player.PublicId, Name = player.PublicName, Level = player.Level, IsBot = player.IsBot };
+
+        /// <summary>Uma mina sem a linha do veio vale como cheia e livre: é como a linha nasce.</summary>
+        private OwnVeinRes ToOwnVeinRes(MineVeinDTO? vein) => new()
+        {
+            Remaining = vein is null ? rules.Balance.Veins.Capacity : rules.VeinRemaining(vein),
+            Capacity = rules.Balance.Veins.Capacity,
+            Occupant = vein?.Occupant is { } occupant && rules.IsVeinOccupied(vein) ? ToWorldPlayerRes(occupant) : null,
+        };
+
+        /// <summary>A mina ocupada pelo jogador; nula sem ocupação ou com a vaga vencida. Precisa de Mine e Owner carregados.</summary>
+        public VeinRes? ToVeinRes(MineVeinDTO? vein) => vein is null || !rules.IsVeinOccupied(vein) ? null : new()
+        {
+            Owner = ToWorldPlayerRes(vein.Mine!.Owner!),
+            MineNumber = vein.Mine.MineNumber,
+            OreType = vein.OccupantOre!.Value,
+            Remaining = rules.VeinRemaining(vein),
+            Capacity = rules.Balance.Veins.Capacity,
+            OccupiedAtUtc = vein.OccupiedAtUtc!.Value,
+            ExpiresAtUtc = rules.VeinExpiresAtUtc(vein)!.Value,
+        };
+
+        public AvailableVeinRes ToAvailableVeinRes(OpenVein open) => new()
+        {
+            Owner = ToWorldPlayerRes(open.Vein.Mine!.Owner!),
+            MineNumber = open.Vein.Mine.MineNumber,
+            OreType = open.Vein.Mine.ProductionType,
+            Remaining = open.Remaining,
+            Capacity = rules.Balance.Veins.Capacity,
         };
 
         public MissionRes ToMissionRes(PlayerMissionDTO mission)
@@ -506,6 +540,7 @@ namespace Shards.Service
             IReadOnlyCollection<PlayerMissionDTO> missions,
             PotionsStateRes potions,
             IReadOnlyCollection<CollectionCardDTO> cards,
+            MineVeinDTO? currentVein,
             DailyStateRes? daily = null,
             DepositsStateRes? deposits = null,
             IncursionsStateRes? incursions = null) => new()
@@ -515,6 +550,7 @@ namespace Shards.Service
             Skills = ToSkillsRes(skills, player),
             Inventory = ToInventoryRes(inventory),
             Mines = mines.OrderBy(m => m.MineNumber).Select(ToMineStateRes).ToList(),
+            CurrentVein = ToVeinRes(currentVein),
             Missions = ToVisibleMissionsRes(missions),
             NextMine = ToNextMineRes(mines, inventory, skills),
             MineSlots = ToMineSlotsRes(mines, skills),

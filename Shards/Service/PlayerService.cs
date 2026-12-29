@@ -9,7 +9,7 @@ namespace Shards.Service
 {
     public interface IPlayerService
     {
-        /// <summary>Estado completo do jogador. Cria o jogador (com a Mina 1 e a Missão 1) no primeiro acesso.</summary>
+        /// <summary>Estado completo do jogador. Cria o jogador (com a Mina 1, o veio dela e a Missão 1) no primeiro acesso.</summary>
         Task<ShardsStateRes> GetStateAsync(int uid);
     }
 
@@ -37,8 +37,25 @@ namespace Shards.Service
 
             var skills = await ctx.PlayerSkill.AsNoTracking().Where(s => s.PlayerId == player.Id).ToListAsync();
             var inventory = await ctx.InventoryItem.AsNoTracking().Where(i => i.PlayerId == player.Id).ToListAsync();
-            var mines = await ctx.Mine.AsNoTracking().Where(m => m.PlayerId == player.Id).ToListAsync();
+            var mines = await ctx.Mine.AsNoTracking().Include(m => m.Vein!.Occupant).Where(m => m.PlayerId == player.Id).ToListAsync();
             var missions = await ctx.PlayerMission.AsNoTracking().Where(m => m.PlayerId == player.Id).ToListAsync();
+
+            // minas criadas depois da migration e antes da publicação dos veios ainda não têm o veio
+            List<MineDTO> withoutVein = mines.Where(m => m.Vein is null).ToList();
+            if (withoutVein.Count > 0)
+            {
+                foreach (MineDTO mine in withoutVein)
+                {
+                    MineVeinDTO vein = rules.NewVein();
+                    vein.MineId = mine.Id;
+                    ctx.MineVein.Add(vein);
+                    mine.Vein = vein;
+                }
+
+                await ctx.SaveChangesAsync();
+            }
+
+            MineVeinDTO? currentVein = await ShardsQueries.GetPlayerVeinAsync(ctx, player.Id);
 
             // missões novas do catálogo chegam a quem já resgatou a anterior (só grava quando falta alguma)
             var potions = await ShardsQueries.GetPotionsAsync(ctx, player.Id);
@@ -122,7 +139,7 @@ namespace Shards.Service
                 incursions = mapper.ToIncursionsStateRes(routes, incursionsLevel, capacityLevel);
             }
 
-            return mapper.ToStateRes(player, skills, inventory, mines, missions, potionsState, cards, daily, deposits, incursions);
+            return mapper.ToStateRes(player, skills, inventory, mines, missions, potionsState, cards, currentVein, daily, deposits, incursions);
         });
 
         private async Task<PlayerDTO> FindOrCreatePlayerAsync(ShardsDbctx ctx, int uid)
@@ -180,6 +197,7 @@ namespace Shards.Service
                     CartCapacity = firstMine.CartCapacity,
                     OresPerMinute = firstMine.OresPerMinute,
                     LastCartCollectionUtc = now,
+                    Vein = rules.NewVein(),
                 });
                 ctx.PlayerMission.Add(new PlayerMissionDTO
                 {

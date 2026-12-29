@@ -13,7 +13,7 @@ namespace UniqueServer.Controllers
     [ApiController]
     [Authorize]
     [EnableRateLimiting(ShardsRateLimit.PolicyName)]
-    public class ShardsController(IPlayerService playerService, IMineService mineService, IPlayerSkillService playerSkillService, IPlayerMissionService playerMissionService, IInventoryService inventoryService, IWorkshopService workshopService, IPotionService potionService, IDailyService dailyService, IDepositService depositService, ICollectionService collectionService, IIncursionService incursionService, IGolemWorldService golemWorldService, INicknameService nicknameService) : BaseController
+    public class ShardsController(IPlayerService playerService, IMineService mineService, IVeinService veinService, IPlayerSkillService playerSkillService, IPlayerMissionService playerMissionService, IInventoryService inventoryService, IWorkshopService workshopService, IPotionService potionService, IDailyService dailyService, IDepositService depositService, ICollectionService collectionService, IIncursionService incursionService, IGolemWorldService golemWorldService, INicknameService nicknameService) : BaseController
     {
         /// <summary>
         /// Troca uma oferta de depósito intocada da semana por outra no mesmo slot. A primeira troca da semana é grátis;
@@ -169,6 +169,52 @@ namespace UniqueServer.Controllers
         [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
         public Task<IActionResult> Mine(int mineNumber, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] MineReq? req) =>
             RunAsync(() => mineService.MineAsync(Uid, mineNumber, req?.Times ?? 1));
+
+        /// <summary>
+        /// Os veios, onde a energia é gasta: a mina que o jogador ocupa, até 20 minas de outros jogadores que ele pode ocupar e a mina abandonada,
+        /// que só aparece quando não há nenhuma. oreType (ex.: Ruby) filtra as disponíveis. Só leitura.
+        /// </summary>
+        [HttpGet("veins")]
+        [ProducesResponseType<VeinsRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        public Task<IActionResult> GetVeins([FromQuery] string? oreType) => RunAsync(() => veinService.GetAsync(Uid, oreType));
+
+        /// <summary>
+        /// Ocupa a mina de outro jogador (ownerId é o publicId do dono), saindo da atual. Uma mina por jogador, um minerador por mina,
+        /// e só com pelo menos metade do veio. O minério fica fixado; 72 h sem minerar e a vaga termina.
+        /// </summary>
+        [HttpPost("veins/occupy")]
+        [ProducesResponseType<OccupyVeinRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> OccupyVein([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] OccupyVeinReq? req) =>
+            RunAsync(() => veinService.OccupyAsync(Uid, req));
+
+        /// <summary>
+        /// Minera o veio da mina ocupada. O minério vai direto para o inventário. Se times passar do que resta, minera e cobra só o que resta.
+        /// </summary>
+        [HttpPost("veins/mine")]
+        [ProducesResponseType<MineVeinRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> MineVein([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] MineReq? req) =>
+            RunAsync(() => veinService.MineAsync(Uid, req?.Times ?? 1));
+
+        /// <summary>Minera na mina abandonada (quartzo). Fechada (AbandonedMineClosed) se o jogador ocupa uma mina ou há uma que ele pode ocupar.</summary>
+        [HttpPost("veins/abandoned/mine")]
+        [ProducesResponseType<MineVeinRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> MineAbandoned([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] MineReq? req) =>
+            RunAsync(() => veinService.MineAbandonedAsync(Uid, req?.Times ?? 1));
+
+        /// <summary>Sai da mina ocupada. Sem ocupação, não faz nada.</summary>
+        [HttpPost("veins/leave")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public async Task<IActionResult> LeaveVein() =>
+            await RunAsync(() => veinService.LeaveAsync(Uid)) is { } result and not OkObjectResult ? result : NoContent();
 
         /// <summary>Esvazia o vagonete da mina, passando os minérios acumulados para o inventário.</summary>
         [HttpPost("mines/{mineNumber:int}/collect-cart")]

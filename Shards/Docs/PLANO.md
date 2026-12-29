@@ -73,7 +73,7 @@ Catálogo estático `MissionCatalog` (nome, meta, recompensa, ordem). Missão no
 
 | Missão | Objetivo | Conclui quando | Recompensa |
 |---|---|---|---|
-| 1 `FirstPickaxe` "Primeira Picaretagem" | Gastar 10 de energia minerando | `Progress` chega a 10 | +15 XP |
+| 1 `FirstPickaxe` "Primeira Picaretagem" | Gastar 10 de energia minerando (desde a seção 38, no veio de outra mina ou na abandonada) | `Progress` chega a 10 | +15 XP |
 | 2 `Specialization` "Especialização" | Alocar o 1º ponto de habilidade | Primeira distribuição de skill | 25 Quartzo |
 | 3 `OperationalExpansion` "Expansão Operacional" | Desbloquear a 2ª mina (200 Quartzo) | Compra da Mina 2 | Título/conquista (futuro) |
 
@@ -113,6 +113,8 @@ Recalcula e persiste a energia. Resposta `ShardsStateRes`:
 - `nextMine`: `{ mineNumber, cost: [{ oreType, quantity }], canAfford }` (nulo se não houver)
 
 ### 2. `POST /shards/mines/{mineNumber}/mine`
+> Rota antiga: sai quando o front passar a usar os veios (seção 38).
+
 Body opcional `{ "times": N }` (padrão 1, máximo 100, validado no servidor).
 1. Cada mineração ocupa 1 espaço do vagonete (espaço livre = `cartCapacity − cartAmount`; a produção automática e a ativa dividem o teto). `times` maior que o espaço → `CartFull` (400), sem gastar energia nem gravar nada.
 2. Regenera energia; exige energia para N, senão `NotEnoughEnergy`.
@@ -780,3 +782,24 @@ O jogador vê o que os golens dos outros estão fazendo. É a primeira peça da 
 - **`Player.IsBot`:** marca para os bots, que terão pedido próprio. Nenhuma rota a altera.
 - **Habilidades, missões, diárias e economia:** nada muda.
 - **Migration:** `AddPlayerPublicIdentity`. O `PublicId` dos jogadores atuais é sorteado por `gen_random_uuid()`: **não troque o padrão da coluna**, ou o índice único falha. Aplicar antes de publicar.
+
+---
+
+## 38. Veios: a energia é gasta na mina de outro jogador  ✅ pronta (736 testes)
+
+As próprias minas passam a produzir só pelo vagonete, e a energia é gasta no **veio** da mina de outro jogador. Pedido em `docs/PEDIDO-BACKEND-VEIOS.md` (repositório do front). **Só o passo 1 da publicação está feito:** `mines/{mineNumber}/mine`, `MineRes`, `CartFull` e `StoredOres` continuam até o front migrar.
+
+- **O veio:** toda mina tem um, de 300 minerações, que nasce cheio e recupera 100 por dia, só com a mina desocupada. O vagonete do dono não muda, e ele não ganha nem perde nada.
+- **Ocupação:** um minerador por mina e uma mina por jogador, com pelo menos metade do veio. O minério fica fixado; a troca de produção do dono vale para o próximo. A vaga termina quando o veio acaba, quando o minerador sai ou depois de 72 h sem minerar.
+- **Mineração:** energia, sorteio, drop em dobro e XP iguais aos de antes (`ActiveMining`, usado também pela rota antiga). O minério vai direto para o inventário, então `Quartz`, `Gems`, `Collector` e a coleção contam na hora. Se `times` passar do que resta, minera e cobra só o que resta.
+- **Mina abandonada:** quartzo, sem veio nem vaga. Só abre quando o jogador não ocupa nenhuma mina e não há nenhuma que ele possa ocupar. Não tem tabela, só configuração.
+- **Rotas:** `GET /Shards/veins?oreType=`, `POST /Shards/veins/occupy`, `/veins/mine`, `/veins/abandoned/mine` e `/veins/leave` (204). O `state` ganhou `currentVein`, e toda mina, `vein` com quem está nela.
+- **Erros:** 59 a 64 (`VeinNotFound`, `VeinOccupied`, `VeinRecovering`, `OwnVein`, `NoVein`, `AbandonedMineClosed`). Um `oreType` inexistente dá `InvalidProduction`.
+- **Configuração:** `Shards:Balance:Veins`. Os valores vieram de simulação e são provisórios (`SIMULACAO-ECONOMIA.md`, "Veios").
+- **`MineVein`, uma linha por mina, fora de `Mine`:** na mesma linha, a mineração do visitante e a coleta do dono disputariam o `xmin`. O índice único em `OccupantId` garante uma mina por jogador.
+- **Tudo calculado na leitura:** recuperação e fim da vaga não têm tarefa em segundo plano. A vaga vencida continua gravada até alguém mexer na linha, então **use `GameRules.IsVeinOccupied`, nunca `OccupantId` direto**. `GameRules.OpenVeins` é a mesma conta, escrita para rodar no banco: mude as duas juntas.
+- **O resto parcial da recuperação atravessa a ocupação:** `UpdatedAtUtc` fica antes da última atividade pelo tempo que já tinha acumulado.
+- **Missões, habilidades e diárias:** nada novo. Só mudou o texto de `FirstPickaxe`.
+- **Migration:** `AddMineVeins`, com um veio cheio para cada mina existente. Aplicar antes de publicar. Mina criada entre a migration e a publicação ganha o veio na primeira leitura do `state` do dono.
+- **Conferido no Postgres local:** migration com dados (ida e volta), 8 jogadores disputando a mesma vaga, troca de mina nos dois sentidos, a lista no banco contra a conta em C# e a exclusão de jogador.
+- **Falta:** a taxa de exploração (pedido próprio), os bots (adiados) e o passo 3 da publicação, que remove a rota antiga. O código 37 (`CartFull`) não pode ser reaproveitado.

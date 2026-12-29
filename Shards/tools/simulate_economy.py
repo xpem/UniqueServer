@@ -3,12 +3,14 @@
 Simulação da economia do Shards.
 
 Lê o balanceamento REAL de UniqueServer/appsettings.json (seção Shards:Balance), então os números nunca divergem do jogo.
-Usa valores ESPERADOS (sem sorteio) e passos de 1 hora. Não altera nada no projeto: só imprime relatórios.
+Usa valores ESPERADOS (sem sorteio) e passos de 1 hora. Nas seções 1 a 5 a energia ainda é gasta na própria mina, como antes dos veios;
+a seção 6 simula vários jogadores ao mesmo tempo, com os veios, e compara. Não altera nada no projeto: só imprime relatórios.
 
 Uso:
     python Shards/tools/simulate_economy.py            # tudo
     python Shards/tools/simulate_economy.py --days 90  # horizonte da linha do tempo
     python Shards/tools/simulate_economy.py --markdown # saída em Markdown (para colar em documentos)
+    python Shards/tools/simulate_economy.py --only-veins # só a seção 6 (veios), a mais demorada
 
 O que NÃO está modelado (de propósito): recompensas de missões e diárias, o mercado (não existe), depósitos (ainda não existem),
 o tempo que o jogador demora para decidir. Os depósitos entram só como análise paramétrica (seção 3).
@@ -17,6 +19,7 @@ import argparse
 import json
 import math
 import os
+import random
 import sys
 from dataclasses import dataclass, field
 
@@ -73,6 +76,7 @@ class Cfg:
         self.potion_uses = potions.get('UsesPerBarPerDay', 0)
         self.collection = raw.get('Collection', {'Stages': []})
         self.alchemy_max = max([r['Level'] for r in self.potions.values()] or [0])
+        self.veins = raw.get('Veins')
         self.cart_max_level = len(self.cart_upgrades)
         self.workshop_max_level = len(self.workshop)
 
@@ -322,10 +326,15 @@ def mine_active(cfg, p, strategy):
     gem_mines = [m for m in p.mines if m.production != 'Quartz']
     quartz_mines = [m for m in p.mines if m.production == 'Quartz']
     best = gem_mines[0] if ((strategy.active_on_gem and gem_mines) or not quartz_mines) else quartz_mines[0]
-    q, g, xp = cfg.expected_per_roll(best.production)
+    dig(cfg, p, best.production, n)
+
+
+def dig(cfg, p, production, n):
+    """Gasta n de energia numa produção: minério (com o drop duplo esperado) e XP."""
+    q, g, xp = cfg.expected_per_roll(production)
     mult = 1 + cfg.dd_per_level * min(p.skills['DoubleDrop'], cfg.dd_max)
     p.quartz += n * q * mult; p.gross_quartz += n * q * mult
-    add_gems(p, best.production, n * g * mult)
+    add_gems(p, production, n * g * mult)
     p.xp += n * xp
     p.energy -= n
 
@@ -347,7 +356,7 @@ def drink(cfg, p, strategy, hour):
     return True
 
 
-def visit(cfg, p, strategy, hour):
+def visit(cfg, p, strategy, hour, mine_active=mine_active):
     for mine in p.mines:
         collect_cart(cfg, p, mine, hour)
     mine_active(cfg, p, strategy)
@@ -389,6 +398,148 @@ def simulate(cfg, strategy, days):
         })
         last = {'gq': p.gross_quartz, 'gg': p.gross_gems, 'sq': p.spent_quartz}
     return p, timeline
+
+
+# ----------------------------------------------------------------------------- veios (vários jogadores)
+VISIT_MIX = [(4, 0.2), (1, 0.5), (0.5, 0.3)]  # visitas por dia e a fração dos jogadores
+
+
+@dataclass
+class Vein:
+    owner: int
+    mine: Mine
+    remaining: float
+    updated: float            # hora a partir da qual recupera
+    occupant: int = -1
+    ore: str = ''
+    last_mined: float = 0.0   # última mineração ou, sem nenhuma, a ocupação
+
+
+class VeinWorld:
+    """As mesmas regras de GameRules (região Veios), em horas. A recuperação é contínua, sem arredondar."""
+
+    def __init__(self, cfg, players, strategies):
+        self.cfg, self.players, self.strategies = cfg, players, strategies
+        v = cfg.veins
+        self.capacity, self.per_hour = v['Capacity'], v['RecoveryPerDay'] / 24
+        self.reopen, self.vacancy, self.abandoned = v['Capacity'] * v['ReopenPercent'], v['VacancyHours'], v['AbandonedProduction']
+        self.veins, self.current = {}, {}
+        self.stats = []  # (hora, jogador, evento, quantidade)
+
+    def occupied(self, v, hour):
+        return v.occupant >= 0 and hour < v.last_mined + self.vacancy
+
+    def left(self, v, hour):
+        if self.occupied(v, hour):
+            return v.remaining
+        start = v.updated if v.occupant < 0 else v.last_mined + self.vacancy
+        return min(self.capacity, v.remaining + max(0.0, hour - start) * self.per_hour)
+
+    def release(self, v, hour):
+        v.remaining = self.left(v, hour)
+        v.updated, v.occupant = hour, -1
+
+    def available(self, i, hour):
+        for o, p in enumerate(self.players):
+            for m in p.mines:
+                self.veins.setdefault((o, m.number), Vein(o, m, self.capacity, hour))
+        return [v for v in self.veins.values() if v.owner != i and not self.occupied(v, hour) and self.left(v, hour) >= self.reopen]
+
+    def mine(self, i, hour):
+        """O mine_active do jogador i: gasta a energia no veio, procurando outro quando acaba ou quando o atual não é do tipo que ele prefere."""
+        p, wants_gem = self.players[i], self.strategies[i].gems
+        likes = lambda ore: (ore != 'Quartz') == wants_gem
+        while (n := math.floor(p.energy)) > 0:
+            v = self.current.get(i)
+            if v and not (v.occupant == i and self.occupied(v, hour)):
+                v = self.current[i] = None
+            if not v or not likes(v.ore):
+                options = self.available(i, hour)
+                good = [o for o in options if likes(o.mine.production)]
+                if good or (options and not v):
+                    best = max(good or options, key=lambda o: self.left(o, hour))
+                    if v:
+                        self.release(v, hour)
+                    self.release(best, hour)
+                    best.occupant, best.ore, best.last_mined = i, best.mine.production, hour
+                    v = self.current[i] = best
+                    self.stats.append((hour, i, 'troca', 1))
+            if not v:
+                dig(self.cfg, p, self.abandoned, n)
+                self.stats.append((hour, i, 'abandonada', n))
+                continue
+            n = min(n, math.floor(v.remaining))
+            dig(self.cfg, p, v.ore, n)
+            self.stats.append((hour, i, 'veio', n))
+            v.remaining -= n; v.last_mined = hour
+            if v.remaining < 1:
+                self.release(v, hour)
+
+
+def simulate_world(cfg, count, days, seed, veins=True):
+    """Todos começam juntos; o horário e a ordem das visitas são sorteados. Devolve visitas/dia, prefere gema, níveis por dia, o mundo e a oferta média."""
+    rnd = random.Random(seed)
+    visits, total = [], 0.0
+    for v, share in VISIT_MIX:
+        total += share
+        visits += [v] * (round(total * count) - len(visits))
+    gems = [i % 3 != 0 for i in range(count)]  # dois terços preferem gema
+    strategies = [Strategy('', visits[i], gems=gems[i]) for i in range(count)]
+    players = [Player(mines=[Mine(1, capacity=cfg.mines[1]['CartCapacity'])]) for _ in range(count)]
+    world = VeinWorld(cfg, players, strategies)
+    gaps = [round(24 / v) for v in visits]
+    first = [rnd.randrange(min(24, g)) for g in gaps]
+    levels, supply = [], []
+    for hour in range(days * 24):
+        for p in players:
+            p.energy = min(cfg.max_energy + p.skills['MaxEnergy'] * cfg.energy_skill_points, p.energy + cfg.energy_per_hour)
+        now = [i for i in range(count) if hour >= first[i] and (hour - first[i]) % gaps[i] == 0]
+        rnd.shuffle(now)
+        for i in now:
+            visit(cfg, players[i], strategies[i], hour, (lambda c, p, s, i=i, h=hour: world.mine(i, h)) if veins else mine_active)
+        if hour % 24 == 23:
+            levels.append([cfg.level_for_xp(p.xp) for p in players])
+            if veins:
+                supply.append(len(world.available(-1, hour)) / count)
+    return visits, gems, levels, world, sum(supply) / len(supply) if supply else 0
+
+
+def report_veins(cfg, md, days=60, runs=5):
+    if not cfg.veins:
+        return
+    title = f'6. Veios: vários jogadores ao mesmo tempo ({days} dias)'
+    print(f'\n## {title}\n' if md else f'\n=== {title} ===')
+    print('Visitas: 20% 4x por dia, 50% 1x e 30% a cada 2 dias; dois terços preferem gema (e trocam de mina quando surge uma). Todos começam juntos. '
+          f'Média de {runs} sorteios de horário.\n')
+    rows = []
+    for count in (1, 2, 3, 5, 10, 30):
+        week, after, supply = [0, 0], [0, 0], 0
+        for seed in range(runs):
+            _, _, _, world, s = simulate_world(cfg, count, days, seed)
+            supply += s / runs
+            for hour, _, event, n in world.stats:
+                if event != 'troca':
+                    part = week if hour < 168 else after
+                    part[0] += n if event == 'abandonada' else 0
+                    part[1] += n
+        rows.append([count, f'{week[0] / week[1]:.0%}', f'{after[0] / after[1]:.0%}', f'{supply:.1f}'])
+    print(table(rows, ['jogadores', 'energia na mina abandonada, 1ª semana', 'depois', 'minas prontas no servidor, por jogador'], md))
+
+    count = 30
+    before = [simulate_world(cfg, count, days, seed, veins=False) for seed in range(runs)]
+    after = [simulate_world(cfg, count, days, seed) for seed in range(runs)]
+    marks = [3, 7, 14, 30, days]
+    print(f'\nNível com {count} jogadores (antes → com veios) e trocas de mina por semana:\n')
+    rows = []
+    for v, _ in VISIT_MIX:
+        for gem in (False, True):
+            def level(results, day):
+                values = [lv[day - 1][i] for vis, g, lv, _, _ in results for i in range(count) if vis[i] == v and g[i] == gem]
+                return sum(values) / len(values)
+            who = [(w, i) for vis, g, _, w, _ in after for i in range(count) if vis[i] == v and g[i] == gem]
+            swaps = sum(sum(1 for _, p, e, _ in w.stats if p == i and e == 'troca') for w, i in who) / len(who) / days * 7
+            rows.append([f'{v:g}', 'gema' if gem else 'quartzo'] + [f'{level(before, d):.0f} → {level(after, d):.0f}' for d in marks] + [f'{swaps:.1f}'])
+    print(table(rows, ['visitas/dia', 'prefere'] + [f'dia {d}' for d in marks] + ['trocas por semana'], md))
 
 
 # ----------------------------------------------------------------------------- relatórios
@@ -808,6 +959,7 @@ def main():
     ap.add_argument('--explore-minutes-per-point', type=float, default=20)
     ap.add_argument('--explore-max-options', default='30,72,108,144', help='tetos da barra de exploração a comparar na seção 3.6')
     ap.add_argument('--config', default=CONFIG)
+    ap.add_argument('--only-veins', action='store_true', help='só a seção 6 (veios)')
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding='utf-8')
 
@@ -818,6 +970,9 @@ def main():
         a.explore_max = raw_config.get('Explore', {}).get('MaxEnergy', 30)
     if a.markdown:
         print(f'# Simulação da economia do Shards\n\nGerado por `Shards/tools/simulate_economy.py` a partir do `appsettings.json` ({a.days} dias).')
+    if a.only_veins:
+        report_veins(cfg, a.markdown)
+        return
     report_static(cfg, a.markdown)
     results = report_timeline(cfg, a.days, a.markdown)
     report_capacity(cfg, results, a.markdown)
@@ -826,6 +981,7 @@ def main():
     report_unlocks(cfg, a.days, a.markdown, a.raw_gem_value)
     report_potions(cfg, a.days, a.markdown)
     report_collection(cfg, a.days, a.markdown)
+    report_veins(cfg, a.markdown)
 
 
 if __name__ == '__main__':

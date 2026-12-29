@@ -98,6 +98,9 @@ namespace Shards.Model.Res
         public DateTime? CartFullAtUtc { get; set; }
 
         public double OresPerMinute { get; set; }
+
+        /// <summary>O veio da mina, que só os outros jogadores mineram, e quem está nele.</summary>
+        public required OwnVeinRes Vein { get; set; }
     }
 
     public record MissionRewardRes
@@ -301,6 +304,9 @@ namespace Shards.Model.Res
         public List<OreAmountRes> Inventory { get; set; } = [];
 
         public List<MineStateRes> Mines { get; set; } = [];
+
+        /// <summary>A mina de outro jogador que ele ocupa; nula se nenhuma.</summary>
+        public VeinRes? CurrentVein { get; set; }
 
         /// <summary>Missões visíveis: ativas, ou concluídas ainda não resgatadas.</summary>
         public List<MissionRes> Missions { get; set; } = [];

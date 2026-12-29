@@ -54,14 +54,11 @@ namespace Shards.Service
             // um jogador que apagou a conta entre as consultas simplesmente sai da lista
             List<WorldGolemRes> ToRes(List<IncursionDTO> list, bool back) => list
                 .Where(i => players.ContainsKey(i.PlayerId))
-                .Select(i => new WorldGolemRes { Player = ToPlayerRes(players[i.PlayerId]), Activity = GolemActivity.Incursion, Incursion = ToIncursionRes(i, now, back) })
+                .Select(i => new WorldGolemRes { Player = ShardsMapper.ToWorldPlayerRes(players[i.PlayerId]), Activity = GolemActivity.Incursion, Incursion = ToIncursionRes(i, now, back) })
                 .ToList();
 
             return new GolemsWorldRes { ServerTimeUtc = now, Active = ToRes(active, false), Returned = ToRes(returned, true) };
         }
-
-        private static WorldPlayerRes ToPlayerRes(PlayerDTO player) =>
-            new() { PublicId = player.PublicId, Name = player.PublicName, Level = player.Level, IsBot = player.IsBot };
 
         private WorldIncursionRes ToIncursionRes(IncursionDTO incursion, DateTime now, bool back) => new()
         {

@@ -58,46 +58,14 @@ namespace Shards.Service
                 int space = rules.CartSpace(mine.CartCapacity, mine.OresPerMinute, mine.LastCartCollectionUtc, mine.StoredAmount);
                 if (times > space) throw new ShardsException(ShardsErrorCode.CartFull);
 
-                // energia: regenera e debita; o resto parcial do relógio é preservado
-                EnergyState energy = rules.RegenerateMainEnergy(player);
                 int cost = times * energyConfig.CostPerMine;
-                if (energy.Energy < cost) throw new ShardsException(ShardsErrorCode.NotEnoughEnergy);
-
-                player.Energy = energy.Energy - cost;
-                player.LastEnergyUpdateUtc = energy.LastUpdateUtc;
-
-                // drops: 1 sorteio por mineração; a skill DoubleDrop pode render um minério extra no mesmo custo
-                int doubleDropLevel = await ShardsQueries.GetSkillLevelAsync(ctx, player.Id, SkillType.DoubleDrop);
-                SortedDictionary<OreType, int> drops = [];
-                int doubleDrops = 0, xpGained = 0;
-
-                for (int i = 0; i < times; i++)
-                {
-                    DropOptions drop = rules.RollDrop(production);
-                    int quantity = 1;
-
-                    if (rules.RollDoubleDrop(doubleDropLevel))
-                    {
-                        quantity = 2;
-                        doubleDrops++;
-                    }
-
-                    drops[drop.Ore] = drops.GetValueOrDefault(drop.Ore) + quantity;
-                    xpGained += drop.Xp;
-                }
+                DigResult dig = await ActiveMining.DigAsync(ctx, rules, player, production, times);
 
                 // os drops vão para o vagonete (inclusive o extra do drop em dobro); o inventário só os recebe na coleta
                 Dictionary<OreType, int> stored = new(mine.StoredOres);
-                foreach ((OreType ore, int quantity) in drops)
+                foreach ((OreType ore, int quantity) in dig.Drops)
                     stored[ore] = stored.GetValueOrDefault(ore) + quantity;
                 mine.StoredOres = stored;
-
-                // experiência: cada nível ganho dá 1 ponto de habilidade
-                XpResult xp = rules.AddExperience(player.Level, player.Experience, xpGained);
-                player.Level = xp.Level;
-                player.Experience = xp.Experience;
-                player.SkillPoints += xp.LevelsGained;
-                player.UpdatedAt = now;
 
                 // Missão 1 conta a energia gasta
                 List<PlayerMissionDTO> missions = await ShardsQueries.GetMissionsAsync(ctx, player.Id);
@@ -112,10 +80,10 @@ namespace Shards.Service
 
                 return new MineRes
                 {
-                    Drops = drops.Select(d => new OreAmountRes { OreType = d.Key, Quantity = d.Value }).ToList(),
-                    DoubleDrops = doubleDrops,
-                    XpGained = xpGained,
-                    LevelUp = xp.LevelsGained > 0,
+                    Drops = dig.Drops.Select(d => new OreAmountRes { OreType = d.Key, Quantity = d.Value }).ToList(),
+                    DoubleDrops = dig.DoubleDrops,
+                    XpGained = dig.XpGained,
+                    LevelUp = dig.LevelUp,
                     Player = mapper.ToPlayerRes(player),
                     Cart = mapper.ToMineStateRes(mine),
                     Missions = changedMissions.Select(mapper.ToMissionRes).ToList(),
@@ -152,6 +120,7 @@ namespace Shards.Service
                 OresPerMinute = next.OresPerMinute,
                 ProductionType = OreType.Quartz,
                 LastCartCollectionUtc = now,
+                Vein = rules.NewVein(),
             };
             ctx.Mine.Add(mine);
 

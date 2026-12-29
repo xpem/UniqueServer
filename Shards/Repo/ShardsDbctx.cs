@@ -13,6 +13,8 @@ namespace Shards.Repo
 
         public virtual DbSet<MineDTO> Mine => Set<MineDTO>();
 
+        public virtual DbSet<MineVeinDTO> MineVein => Set<MineVeinDTO>();
+
         public virtual DbSet<InventoryItemDTO> InventoryItem => Set<InventoryItemDTO>();
 
         public virtual DbSet<PlayerMissionDTO> PlayerMission => Set<PlayerMissionDTO>();
@@ -75,7 +77,7 @@ namespace Shards.Repo
 
             modelBuilder.Entity<MineDTO>(entity =>
             {
-                entity.HasOne<PlayerDTO>().WithMany().HasForeignKey(e => e.PlayerId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(e => e.Owner).WithMany().HasForeignKey(e => e.PlayerId).OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasIndex(e => new { e.PlayerId, e.MineNumber })
                     .IsUnique()
@@ -97,6 +99,24 @@ namespace Shards.Repo
                             v => new Dictionary<OreType, int>(v)))
                     .HasColumnType("text")
                     .HasDefaultValueSql("'{}'");
+
+                ConfigureVersion(entity);
+            });
+
+            modelBuilder.Entity<MineVeinDTO>(entity =>
+            {
+                entity.HasOne(e => e.Mine).WithOne(m => m.Vein).HasForeignKey<MineVeinDTO>(e => e.MineId).OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(e => e.MineId)
+                    .IsUnique()
+                    .HasDatabaseName("IX_MineVein_MineId");
+
+                entity.HasOne(e => e.Occupant).WithMany().HasForeignKey(e => e.OccupantId).OnDelete(DeleteBehavior.SetNull);
+
+                // uma mina por jogador; as livres têm nulo, que não disputa o índice
+                entity.HasIndex(e => e.OccupantId)
+                    .IsUnique()
+                    .HasDatabaseName("IX_MineVein_OccupantId");
 
                 ConfigureVersion(entity);
             });

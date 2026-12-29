@@ -22,7 +22,7 @@ namespace Shards.Model.Rules
         public static IReadOnlyList<MissionDefinition> All { get; } =
         [
             // --- começo do jogo: minerar, expandir as minas, ampliar o vagonete e o drop duplo (a renda de quartzo vem antes da munição)
-            new(MissionType.FirstPickaxe, "Primeira Picaretagem", "Gaste 10 pontos de energia minerando.", 10,
+            new(MissionType.FirstPickaxe, "Primeira Picaretagem", "Escolha uma mina livre e gaste 10 pontos de energia minerando.", 10,
                 new MissionReward(15, [])),
 
             new(MissionType.Specialization, "Especialização", "Abra o perfil e distribua seu primeiro ponto de habilidade.", 1,

@@ -9,6 +9,11 @@ namespace Shards.Model.DTO
 
         public required int PlayerId { get; set; }
 
+        public PlayerDTO? Owner { get; set; }
+
+        /// <summary>O veio da mina; nulo quando a consulta não o carregou ou a mina ainda não tem a linha (ver PlayerService).</summary>
+        public MineVeinDTO? Vein { get; set; }
+
         /// <summary>1 = mina inicial, 2 = segunda mina...</summary>
         public required int MineNumber { get; set; }
 

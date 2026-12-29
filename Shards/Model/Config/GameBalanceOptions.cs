@@ -46,6 +46,9 @@ namespace Shards.Model.Config
         /// <summary>Tipos de produção que uma mina pode ter (Quartz é o padrão de toda mina).</summary>
         public List<ProductionOptions> Productions { get; set; } = [];
 
+        /// <summary>Veios: o que se minera com energia nas minas dos outros jogadores.</summary>
+        public VeinsOptions Veins { get; set; } = new();
+
         /// <summary>Catálogo de minérios: tipo, elemento, se pode ser lapidado e o ataque por estágio. Todo OreType precisa ter uma entrada.</summary>
         public List<OreOptions> Ores { get; set; } = [];
 
@@ -63,6 +66,29 @@ namespace Shards.Model.Config
 
         /// <summary>Pré-requisitos (nível do jogador e outra skill) para subir cada nível de uma skill.</summary>
         public List<SkillRequirementOptions> SkillRequirements { get; set; } = [];
+    }
+
+    /// <summary>
+    /// O veio de cada mina: Capacity minerações, que só voltam (RecoveryPerDay) com a mina desocupada. Um minerador por mina e uma mina por
+    /// jogador. Quando não há mina que o jogador possa ocupar, abre a mina abandonada, do próprio jogo.
+    /// </summary>
+    public class VeinsOptions
+    {
+        public int Capacity { get; set; } = 300;
+
+        public int RecoveryPerDay { get; set; } = 100;
+
+        /// <summary>Fração mínima do veio para a mina poder ser ocupada (0,5 = metade).</summary>
+        public double ReopenPercent { get; set; } = 0.5;
+
+        /// <summary>Horas sem minerar (contadas da ocupação ou da última mineração) até a vaga vencer.</summary>
+        public int VacancyHours { get; set; } = 72;
+
+        /// <summary>Máximo de minas na lista de disponíveis.</summary>
+        public int MaxItems { get; set; } = 20;
+
+        /// <summary>Produção da mina abandonada.</summary>
+        public OreType AbandonedProduction { get; set; } = OreType.Quartz;
     }
 
     /// <summary>Energia de exploração. Mesma regra da energia normal (regenera sem perder o resto parcial), com máximo e ritmo próprios.</summary>

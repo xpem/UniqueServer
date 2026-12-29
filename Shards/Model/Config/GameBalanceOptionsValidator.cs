@@ -37,6 +37,7 @@ namespace Shards.Model.Config
 
             ValidateMines(options, errors);
             ValidateProductions(options, errors);
+            ValidateVeins(options, errors);
             ValidateCartUpgrades(options, errors);
             ValidateWorkshop(options, errors);
             ValidatePotions(options, errors);
@@ -59,6 +60,18 @@ namespace Shards.Model.Config
             if (options.Daily.Streak.CycleBonusMultiplier < 1) errors.Add("Daily.Streak.CycleBonusMultiplier deve ser pelo menos 1.");
 
             return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
+        }
+
+        private static void ValidateVeins(GameBalanceOptions options, List<string> errors)
+        {
+            VeinsOptions veins = options.Veins;
+
+            if (veins.Capacity <= 0) errors.Add("Veins.Capacity deve ser maior que 0.");
+            if (veins.RecoveryPerDay <= 0) errors.Add("Veins.RecoveryPerDay deve ser maior que 0.");
+            if (veins.ReopenPercent is not (> 0 and <= 1)) errors.Add("Veins.ReopenPercent deve ser maior que 0 e no máximo 1.");
+            if (veins.VacancyHours <= 0) errors.Add("Veins.VacancyHours deve ser maior que 0.");
+            if (veins.MaxItems <= 0) errors.Add("Veins.MaxItems deve ser maior que 0.");
+            if (!options.Productions.Any(p => p.Focus == veins.AbandonedProduction)) errors.Add($"Veins.AbandonedProduction: {veins.AbandonedProduction} não existe em Productions.");
         }
 
         private static void ValidateMines(GameBalanceOptions options, List<string> errors)

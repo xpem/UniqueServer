@@ -590,3 +590,34 @@ Rotas de 23, 47 e 75 horas no lugar de 4, 8 e 16 (`PLANO.md`, seção 36). Mesma
 
 - **O quartzo limita a rota 3, não o tempo.** Nível, renda e data da coleção completa ficam praticamente iguais.
 - **Limite do modelo:** as visitas têm horário fixo e não falham. Quem perde um dia pode atrasar a semana seguinte.
+
+## Veios (29/12/2026)
+
+A energia passa a ser gasta no veio da mina de outro jogador (`PLANO.md`, seção 38). Seção 6 da ferramenta (`--only-veins` roda só ela): 60 dias, vários jogadores ao mesmo tempo, 20% com 4 visitas por dia, 50% com 1 e 30% a cada 2 dias, dois terços preferindo gema, todos começando juntos. Média de 5 sorteios de horário.
+
+| jogadores | energia na mina abandonada, 1ª semana | depois | minas prontas no servidor, por jogador |
+|---|---|---|---|
+| 1 | 100% | 100% | 4.7 |
+| 2 | 0% | 0% | 3.0 |
+| 3 | 3% | 1% | 2.0 |
+| 5 | 0% | 0% | 2.7 |
+| 10 | 0% | 0% | 2.5 |
+| 30 | 0% | 0% | 2.4 |
+
+Nível com 30 jogadores (antes → com veios) e trocas de mina por semana:
+
+| visitas/dia | prefere | dia 3 | dia 7 | dia 14 | dia 30 | dia 60 | trocas por semana |
+|---|---|---|---|---|---|---|---|
+| 4 | quartzo | 12 → 12 | 18 → 18 | 26 → 26 | 39 → 39 | 56 → 56 | 9.3 |
+| 4 | gema | 19 → 16 | 31 → 28 | 44 → 42 | 66 → 64 | 93 → 92 | 12.1 |
+| 1 | quartzo | 5 → 5 | 9 → 9 | 13 → 13 | 21 → 21 | 32 → 32 | 3.3 |
+| 1 | gema | 5 → 7 | 13 → 13 | 23 → 22 | 37 → 37 | 55 → 55 | 4.3 |
+| 0.5 | quartzo | 4 → 4 | 6 → 6 | 9 → 9 | 13 → 13 | 21 → 21 | 1.5 |
+| 0.5 | gema | 4 → 5 | 8 → 9 | 13 → 14 | 24 → 24 | 37 → 38 | 2.1 |
+
+- **Bate com a simulação do pedido** (feita na sessão do front): no dia 30, com 30 jogadores, a maior diferença entre as duas é de 2 níveis. Os valores ficam como estão.
+- **Quem perde é o assíduo que prefere gema**, e só no começo (dia 3: 19 → 16; no pedido, 18 → 14), porque há poucas minas de gema abertas. No dia 60 a diferença some.
+- **Mina abandonada:** só importa para quem está sozinho no servidor. No pedido, com 2 jogadores ela ainda recebia 10% da energia na 1ª semana; aqui, 0%, porque com tão poucos jogadores o resultado depende de quem são eles.
+- **Trocas de mina:** 9 a 12 por semana para quem entra 4 vezes ao dia (o pedido estimava cerca de 14), 3 a 4 para o diário e cerca de 2 para quem entra a cada 2 dias.
+- **Limites do modelo:** sem missões, diárias, depósitos nem taxa de exploração. A preferência por gema é uma suposição, e o jogador troca de mina assim que surge uma do tipo que prefere. As "minas prontas" contam as do próprio jogador.
+- **As seções 1 a 5 não mudam:** simulam um jogador só, com a energia gasta na própria mina. Pela tabela acima, o nível fica quase igual.

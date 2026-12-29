@@ -61,5 +61,11 @@ namespace Shards.Model.Errors
         GolemOverloaded = 56,
         InvalidNickname = 57,
         NicknameTaken = 58,
+        VeinNotFound = 59,
+        VeinOccupied = 60,
+        VeinRecovering = 61,
+        OwnVein = 62,
+        NoVein = 63,
+        AbandonedMineClosed = 64,
     }
 }

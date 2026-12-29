@@ -6,6 +6,14 @@ namespace Shards.Model.Rules
 {
     public record EnergyState(int Energy, DateTime LastUpdateUtc);
 
+    /// <summary>Um veio que pode ser ocupado e o que resta nele.</summary>
+    public class OpenVein
+    {
+        public required MineVeinDTO Vein { get; set; }
+
+        public int Remaining { get; set; }
+    }
+
     public record XpResult(int Level, int Experience, int LevelsGained);
 
     /// <summary>
@@ -172,6 +180,103 @@ namespace Shards.Model.Rules
             }
 
             return drops[^1];
+        }
+
+        #endregion
+
+        #region Veios
+
+        private double SecondsPerVeinPoint => 86400.0 / _balance.Veins.RecoveryPerDay;
+
+        /// <summary>Quanto o veio precisa ter para a mina poder ser ocupada.</summary>
+        public int VeinReopenAmount => (int)Math.Ceiling(_balance.Veins.Capacity * _balance.Veins.ReopenPercent - 1e-9);
+
+        /// <summary>Um veio cheio, como nasce com a mina.</summary>
+        public MineVeinDTO NewVein() => new() { Remaining = _balance.Veins.Capacity, UpdatedAtUtc = UtcNow };
+
+        /// <summary>Quando a vaga do ocupante gravado termina, se ele não minerar mais; nulo se não há ocupante.</summary>
+        public DateTime? VeinExpiresAtUtc(MineVeinDTO vein) =>
+            vein.OccupantId is null ? null : (vein.LastMinedAtUtc ?? vein.OccupiedAtUtc)?.AddHours(_balance.Veins.VacancyHours);
+
+        /// <summary>Há alguém na mina agora? A vaga vencida vale como livre, mesmo com OccupantId preenchido.</summary>
+        public bool IsVeinOccupied(MineVeinDTO vein) => VeinExpiresAtUtc(vein) > UtcNow;
+
+        /// <summary>O que resta do veio agora, com a recuperação. Não grava nada.</summary>
+        public int VeinRemaining(MineVeinDTO vein) => RecoverVein(vein).Remaining;
+
+        /// <summary>
+        /// Ocupa a mina: fixa o minério e grava o que o veio recuperou até agora. Quem chama confere antes se ela pode ser ocupada.
+        /// </summary>
+        public void OccupyVein(MineVeinDTO vein, int playerId, OreType ore)
+        {
+            (vein.Remaining, vein.UpdatedAtUtc) = RecoverVein(vein);
+            vein.OccupantId = playerId;
+            vein.OccupantOre = ore;
+            vein.OccupiedAtUtc = UtcNow;
+            vein.LastMinedAtUtc = null;
+        }
+
+        /// <summary>Gasta o veio da mina ocupada e renova o prazo da vaga.</summary>
+        public void SpendVein(MineVeinDTO vein, int amount)
+        {
+            DateTime now = UtcNow;
+
+            vein.Remaining = VeinRemaining(vein) - amount;
+            vein.UpdatedAtUtc += now - LastVeinActivity(vein);
+            vein.LastMinedAtUtc = now;
+        }
+
+        /// <summary>Libera a mina. A recuperação conta de agora ou, se a vaga já tinha vencido, de quando venceu.</summary>
+        public void ReleaseVein(MineVeinDTO vein)
+        {
+            if (VeinExpiresAtUtc(vein) is { } expiresAt)
+                vein.UpdatedAtUtc += (expiresAt < UtcNow ? expiresAt : UtcNow) - LastVeinActivity(vein);
+
+            vein.OccupantId = null;
+            vein.OccupantOre = null;
+            vein.OccupiedAtUtc = null;
+            vein.LastMinedAtUtc = null;
+        }
+
+        /// <summary>
+        /// Os veios que podem ser ocupados agora (livres ou com a vaga vencida, e com pelo menos VeinReopenAmount), com o que resta de cada um.
+        /// É a mesma conta de IsVeinOccupied e VeinRemaining, escrita para rodar no banco.
+        /// </summary>
+        public IQueryable<OpenVein> OpenVeins(IQueryable<MineVeinDTO> veins)
+        {
+            DateTime now = UtcNow;
+            DateTime expired = now.AddHours(-_balance.Veins.VacancyHours);
+            double vacancySeconds = _balance.Veins.VacancyHours * 3600.0, secondsPerPoint = SecondsPerVeinPoint;
+            int capacity = _balance.Veins.Capacity, reopen = VeinReopenAmount;
+
+            return veins
+                .Where(v => v.OccupantId == null || (v.LastMinedAtUtc ?? v.OccupiedAtUtc) <= expired)
+                .Select(v => new OpenVein
+                {
+                    Vein = v,
+                    Remaining = Math.Min(capacity, v.Remaining + (int)Math.Floor(((now - v.UpdatedAtUtc).TotalSeconds - (v.OccupantId == null ? 0 : vacancySeconds)) / secondsPerPoint + 1e-9)),
+                })
+                .Where(v => v.Remaining >= reopen);
+        }
+
+        private DateTime LastVeinActivity(MineVeinDTO vein) => vein.LastMinedAtUtc ?? vein.OccupiedAtUtc ?? vein.UpdatedAtUtc;
+
+        /// <summary>
+        /// O veio recuperado até agora e o novo início da contagem, que preserva o resto parcial como na energia. Durante a ocupação nada
+        /// volta. Na vaga vencida a contagem começa no vencimento, que fica VacancyHours depois da última atividade.
+        /// </summary>
+        private (int Remaining, DateTime UpdatedAtUtc) RecoverVein(MineVeinDTO vein)
+        {
+            int capacity = _balance.Veins.Capacity;
+            if (IsVeinOccupied(vein)) return (Math.Min(capacity, vein.Remaining), vein.UpdatedAtUtc);
+            if (vein.Remaining >= capacity) return (capacity, UtcNow);
+
+            DateTime from = vein.OccupantId is null ? vein.UpdatedAtUtc : vein.UpdatedAtUtc.AddHours(_balance.Veins.VacancyHours);
+            double points = Math.Max(0, Math.Floor((UtcNow - from).TotalSeconds / SecondsPerVeinPoint + 1e-9));
+
+            return vein.Remaining + points >= capacity
+                ? (capacity, UtcNow)
+                : (vein.Remaining + (int)points, from.AddSeconds(points * SecondsPerVeinPoint));
         }
 
         #endregion
