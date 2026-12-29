@@ -7,7 +7,9 @@ using Shards.Repo;
 namespace Shards.Service
 {
     /// <summary>O que uma mineração com energia rendeu. Quem chama decide para onde os drops vão.</summary>
-    public record DigResult(SortedDictionary<OreType, int> Drops, int DoubleDrops, int XpGained, bool LevelUp);
+    /// <param name="Drops">Tudo o que saiu, com o extra do drop em dobro.</param>
+    /// <param name="BaseOres">Só o minério base, um por mineração, na ordem em que saiu: é sobre ele que a taxa da mina incide.</param>
+    public record DigResult(SortedDictionary<OreType, int> Drops, IReadOnlyList<OreType> BaseOres, int DoubleDrops, int XpGained, bool LevelUp);
 
     /// <summary>A mineração com energia, igual em toda mina: debita a energia, sorteia os drops e dá XP ao jogador.</summary>
     public static class ActiveMining
@@ -26,6 +28,7 @@ namespace Shards.Service
             // drops: 1 sorteio por mineração; a skill DoubleDrop pode render um minério extra no mesmo custo
             int doubleDropLevel = await ShardsQueries.GetSkillLevelAsync(ctx, player.Id, SkillType.DoubleDrop);
             SortedDictionary<OreType, int> drops = [];
+            List<OreType> baseOres = [];
             int doubleDrops = 0, xpGained = 0;
 
             for (int i = 0; i < times; i++)
@@ -39,6 +42,7 @@ namespace Shards.Service
                     doubleDrops++;
                 }
 
+                baseOres.Add(drop.Ore);
                 drops[drop.Ore] = drops.GetValueOrDefault(drop.Ore) + quantity;
                 xpGained += drop.Xp;
             }
@@ -50,7 +54,7 @@ namespace Shards.Service
             player.SkillPoints += xp.LevelsGained;
             player.UpdatedAt = rules.UtcNow;
 
-            return new DigResult(drops, doubleDrops, xpGained, xp.LevelsGained > 0);
+            return new DigResult(drops, baseOres, doubleDrops, xpGained, xp.LevelsGained > 0);
         }
     }
 }

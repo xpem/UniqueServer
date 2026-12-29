@@ -49,6 +49,9 @@ namespace Shards.Model.Config
         /// <summary>Veios: o que se minera com energia nas minas dos outros jogadores.</summary>
         public VeinsOptions Veins { get; set; } = new();
 
+        /// <summary>Ampliações do veio, pagas por mina. A skill VeinCapacity é o teto do nível.</summary>
+        public List<VeinUpgradeOptions> VeinUpgrades { get; set; } = [];
+
         /// <summary>Catálogo de minérios: tipo, elemento, se pode ser lapidado e o ataque por estágio. Todo OreType precisa ter uma entrada.</summary>
         public List<OreOptions> Ores { get; set; } = [];
 
@@ -69,14 +72,15 @@ namespace Shards.Model.Config
     }
 
     /// <summary>
-    /// O veio de cada mina: Capacity minerações, que só voltam (RecoveryPerDay) com a mina desocupada. Um minerador por mina e uma mina por
+    /// O veio de cada mina: Capacity minerações (o tamanho inicial), que só voltam com a mina desocupada. Um minerador por mina e uma mina por
     /// jogador. Quando não há mina que o jogador possa ocupar, abre a mina abandonada, do próprio jogo.
     /// </summary>
     public class VeinsOptions
     {
         public int Capacity { get; set; } = 300;
 
-        public int RecoveryPerDay { get; set; } = 100;
+        /// <summary>Dias livre para um veio vazio encher, seja qual for o tamanho dele.</summary>
+        public double RecoveryDays { get; set; } = 3;
 
         /// <summary>Fração mínima do veio para a mina poder ser ocupada (0,5 = metade).</summary>
         public double ReopenPercent { get; set; } = 0.5;
@@ -89,6 +93,19 @@ namespace Shards.Model.Config
 
         /// <summary>Produção da mina abandonada.</summary>
         public OreType AbandonedProduction { get; set; } = OreType.Quartz;
+
+        /// <summary>Teto da taxa que o dono pode cobrar dos visitantes, em % do minério base.</summary>
+        public int MaxFeePercent { get; set; } = 10;
+    }
+
+    /// <summary>Uma ampliação do veio: o tamanho que ele passa a ter no nível e o custo, por mina.</summary>
+    public class VeinUpgradeOptions
+    {
+        public int Level { get; set; }
+
+        public int Capacity { get; set; }
+
+        public List<OreAmount> Cost { get; set; } = [];
     }
 
     /// <summary>Energia de exploração. Mesma regra da energia normal (regenera sem perder o resto parcial), com máximo e ritmo próprios.</summary>

@@ -7,5 +7,8 @@ namespace Shards.Model.Req
         public string? OwnerId { get; set; }
 
         public int MineNumber { get; set; }
+
+        /// <summary>A taxa que o jogador viu na tela. Ausente vale 0: um cliente que não mostra a taxa nunca entra em mina que cobra.</summary>
+        public int? FeePercent { get; set; }
     }
 }

@@ -43,5 +43,7 @@ namespace Shards.Model.DTO
         FirstIncursion = 36,
         RouteCleared = 37,
         GolemCapacityTraining = 38,
+        VeinTraining = 39,
+        VeinUpgrade = 40,
     }
 }

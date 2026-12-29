@@ -14,7 +14,10 @@ namespace Shards.Service
         /// <summary>Mineração ativa: gasta energia, sorteia drops e dá XP, N vezes numa só transação.</summary>
         Task<MineRes> MineAsync(int uid, int mineNumber, int times);
 
-        /// <summary>Esvazia o vagonete: passa os minérios acumulados para o inventário e zera o relógio dele.</summary>
+        /// <summary>
+        /// Esvazia o vagonete: passa os minérios acumulados para o inventário e zera o relógio dele. Entrega junto a taxa dos visitantes;
+        /// CartEmpty só quando não há nenhum dos dois.
+        /// </summary>
         Task<CollectCartRes> CollectCartAsync(int uid, int mineNumber);
 
         /// <summary>Compra a próxima mina configurada, debitando o custo do inventário.</summary>
@@ -31,6 +34,15 @@ namespace Shards.Service
         /// O vagonete é esvaziado antes, para a capacidade nova não valer retroativamente sobre o tempo em que ele já estava cheio.
         /// </summary>
         Task<UpgradeCartRes> UpgradeCartAsync(int uid, int mineNumber);
+
+        /// <summary>
+        /// Amplia o veio da mina para o próximo nível, pagando o custo em minério. Exige a skill VeinCapacity no nível (teto). Pode ser feito
+        /// com alguém minerando nela.
+        /// </summary>
+        Task<UpgradeVeinRes> UpgradeVeinAsync(int uid, int mineNumber);
+
+        /// <summary>Define a taxa cobrada dos visitantes, em %, de graça. Só vale para o próximo.</summary>
+        Task<SetVeinFeeRes> SetVeinFeeAsync(int uid, int mineNumber, int? feePercent);
 
         /// <summary>Dá um nome à mina, de graça. Nulo ou vazio volta ao padrão. Não mexe em mais nada da mina; só pode concluir a missão Batismo.</summary>
         Task<RenameMineRes> RenameAsync(int uid, int mineNumber, string? name);
@@ -150,20 +162,33 @@ namespace Shards.Service
             MineDTO mine = await ShardsQueries.GetMineAsync(ctx, player.Id, mineNumber);
 
             int amount = rules.CartAmount(mine.CartCapacity, mine.OresPerMinute, mine.LastCartCollectionUtc, mine.StoredAmount);
-            if (amount <= 0) throw new ShardsException(ShardsErrorCode.CartEmpty);
+            Dictionary<OreType, int> fee = mine.Vein?.FeeOres ?? [];
+            if (amount <= 0 && fee.Count == 0) throw new ShardsException(ShardsErrorCode.CartEmpty);
 
             List<InventoryItemDTO> inventory = await ShardsQueries.GetInventoryAsync(ctx, player.Id);
             bool wasFull = amount >= mine.CartCapacity;
             SortedDictionary<OreType, int> collected = await EmptyCartAsync(ctx, mine, player.Id, inventory, now);
+
+            // a taxa dos visitantes. Só mexe no veio quando há o que entregar, para não disputar a linha com quem está minerando
+            if (fee.Count > 0)
+            {
+                foreach ((OreType ore, int quantity) in fee)
+                    InventoryItemService.Add(ctx, inventory, player.Id, ore, quantity);
+
+                await CollectionTracker.RecordRawAsync(ctx, rules, player.Id, fee.Keys.Except(collected.Keys), now);
+                mine.Vein!.FeeOres = [];
+            }
 
             // Vagonete Cheio (coletou na capacidade máxima) e Colecionador (a coleta pode trazer uma gema nova)
             List<PlayerMissionDTO> missions = await ShardsQueries.GetMissionsAsync(ctx, player.Id);
             List<PlayerMissionDTO> changedMissions = wasFull ? MissionTracker.AdvanceChanged(missions, MissionType.FullCart, 1, now) : [];
             changedMissions.AddRange(MissionTracker.CompleteSatisfiedChanged(missions, [MissionType.Collector], new MissionFacts(Inventory: inventory), now));
 
-            // diárias: vagonete esvaziado e minérios obtidos
+            // diárias: minérios obtidos, com os da taxa, e vagonete esvaziado (só se havia algo nele)
+            IEnumerable<(DailyMissionType, int)> progress = DailyTracker.OreProgress(collected.Concat(fee), rules.GemOres);
+            if (amount > 0) progress = progress.Append((DailyMissionType.Cart, 1));
             List<DailyMissionDTO> today = await ShardsQueries.GetDailyAsync(ctx, player.Id, rules.DailyDay);
-            List<DailyMissionDTO> changedDaily = DailyTracker.AdvanceChanged(today, DailyTracker.OreProgress(collected, rules.GemOres).Append((DailyMissionType.Cart, 1)), now);
+            List<DailyMissionDTO> changedDaily = DailyTracker.AdvanceChanged(today, progress, now);
 
             await ctx.SaveChangesAsync();
 
@@ -171,6 +196,7 @@ namespace Shards.Service
             {
                 Collected = collected.Select(c => new OreAmountRes { OreType = c.Key, Quantity = c.Value }).ToList(),
                 Total = amount,
+                Fee = ShardsMapper.ToOreAmountsRes(fee),
                 Cart = mapper.ToMineStateRes(mine),
                 Inventory = mapper.ToInventoryRes(inventory),
                 Missions = changedMissions.Select(mapper.ToMissionRes).ToList(),
@@ -299,6 +325,58 @@ namespace Shards.Service
                 Missions = changedMissions.Select(mapper.ToMissionRes).ToList(),
             };
         });
+
+        public Task<UpgradeVeinRes> UpgradeVeinAsync(int uid, int mineNumber) => ConcurrencyRetry.RunAsync(async () =>
+        {
+            await using ShardsDbctx ctx = await dbFactory.CreateDbContextAsync();
+
+            PlayerDTO player = await ShardsQueries.GetPlayerAsync(ctx, uid);
+            MineDTO mine = await ShardsQueries.GetMineAsync(ctx, player.Id, mineNumber);
+            MineVeinDTO vein = mine.Vein ??= rules.NewVein();
+
+            VeinUpgradeOptions next = rules.NextVeinUpgrade(vein.Level) ?? throw new ShardsException(ShardsErrorCode.VeinMaxLevel);
+
+            // a skill é o teto do nível de qualquer mina; sem permissão, nem chega a cobrar
+            int skillLevel = await ShardsQueries.GetSkillLevelAsync(ctx, player.Id, SkillType.VeinCapacity);
+            if (next.Level > skillLevel) throw new ShardsException(ShardsErrorCode.VeinUpgradeLocked);
+
+            List<InventoryItemDTO> inventory = await ShardsQueries.GetInventoryAsync(ctx, player.Id);
+            InventoryItemService.Remove(inventory, next.Cost.Select(c => (c.Ore, c.Quantity)).ToList());
+
+            rules.UpgradeVein(vein, next);
+
+            List<PlayerMissionDTO> missions = await ShardsQueries.GetMissionsAsync(ctx, player.Id);
+            List<PlayerMissionDTO> changedMissions = MissionTracker.CompleteSatisfiedChanged(missions, [MissionType.VeinUpgrade], new MissionFacts(Mines: [mine]), rules.UtcNow);
+
+            await ctx.SaveChangesAsync();
+
+            return new UpgradeVeinRes
+            {
+                Mine = mapper.ToMineStateRes(mine),
+                Spent = next.Cost.Select(c => new OreAmountRes { OreType = c.Ore, Quantity = c.Quantity }).ToList(),
+                Inventory = mapper.ToInventoryRes(inventory),
+                Missions = changedMissions.Select(mapper.ToMissionRes).ToList(),
+            };
+        });
+
+        public Task<SetVeinFeeRes> SetVeinFeeAsync(int uid, int mineNumber, int? feePercent)
+        {
+            if (feePercent is not { } fee || fee < 0 || fee > rules.Balance.Veins.MaxFeePercent)
+                throw new ShardsException(ShardsErrorCode.InvalidVeinFee);
+
+            return ConcurrencyRetry.RunAsync(async () =>
+            {
+                await using ShardsDbctx ctx = await dbFactory.CreateDbContextAsync();
+
+                PlayerDTO player = await ShardsQueries.GetPlayerAsync(ctx, uid);
+                MineDTO mine = await ShardsQueries.GetMineAsync(ctx, player.Id, mineNumber);
+
+                (mine.Vein ??= rules.NewVein()).FeePercent = fee;
+                await ctx.SaveChangesAsync();
+
+                return new SetVeinFeeRes { Mine = mapper.ToMineStateRes(mine) };
+            });
+        }
 
         /// <summary>
         /// Passa o conteúdo do vagonete para o inventário e zera os dois lados dele: o minério guardado da mineração ativa

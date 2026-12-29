@@ -175,6 +175,16 @@ namespace Shards.Model.Res
         public NextCartUpgradeRes? Next { get; set; }
     }
 
+    /// <summary>O estado da ampliação do veio de cada mina, no mesmo formato de MineCartUpgradeRes. Capacity é o tamanho do veio.</summary>
+    public record MineVeinUpgradeRes
+    {
+        public int MineNumber { get; set; }
+
+        public int VeinLevel { get; set; }
+
+        public NextCartUpgradeRes? Next { get; set; }
+    }
+
     public record DropRes
     {
         public OreType OreType { get; set; }
@@ -321,6 +331,12 @@ namespace Shards.Model.Res
 
         /// <summary>Melhoria do vagonete de cada mina: nível atual e próxima melhoria (custo, skill e saldo).</summary>
         public List<MineCartUpgradeRes> CartUpgrades { get; set; } = [];
+
+        /// <summary>Ampliação do veio de cada mina: nível atual e próxima (custo, skill e saldo).</summary>
+        public List<MineVeinUpgradeRes> VeinUpgrades { get; set; } = [];
+
+        /// <summary>Teto da taxa que o dono pode cobrar, em %.</summary>
+        public int MaxVeinFeePercent { get; set; }
 
         /// <summary>Receitas da oficina, com custo, skill e saldo por gema.</summary>
         public List<WorkshopRecipeRes> Workshop { get; set; } = [];

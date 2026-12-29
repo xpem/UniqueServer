@@ -418,10 +418,31 @@ namespace Shards.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("Capacity")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("FeeOres")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.Property<int>("FeePercent")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FeeProgress")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("LastMinedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("Level")
+                        .HasColumnType("integer");
+
                     b.Property<int>("MineId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("OccupantFee")
                         .HasColumnType("integer");
 
                     b.Property<int?>("OccupantId")

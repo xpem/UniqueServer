@@ -57,7 +57,7 @@ namespace Shards.Service
                 if (MissionCatalog.Next(type) is not null)
                 {
                     List<PlayerSkillDTO> skills = await ctx.PlayerSkill.AsNoTracking().Where(s => s.PlayerId == player.Id).ToListAsync();
-                    List<MineDTO> mines = await ctx.Mine.AsNoTracking().Where(m => m.PlayerId == player.Id).ToListAsync();
+                    List<MineDTO> mines = await ctx.Mine.AsNoTracking().Include(m => m.Vein).Where(m => m.PlayerId == player.Id).ToListAsync();
 
                     List<DepositDTO> attacked = await ShardsQueries.GetAttackedDepositsAsync(ctx, player.Id);
 

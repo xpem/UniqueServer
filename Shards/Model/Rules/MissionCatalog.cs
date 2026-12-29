@@ -102,6 +102,13 @@ namespace Shards.Model.Rules
             new(MissionType.FirstPotion, "Primeiro Gole", "Use uma poção para recuperar energia.", 1,
                 new MissionReward(40, [new OreAmount { Ore = OreType.Quartz, Quantity = 200 }])),
 
+            // o veio: só depende do próprio jogador, então não trava a cadeia. Nenhuma missão pede para definir a taxa, senão todos cobrariam
+            new(MissionType.VeinTraining, "Veio Profundo", "Gaste um ponto de habilidade em Veio Profundo (VeinCapacity). Exige três espaços de mina e um nível mínimo do jogador.", 1,
+                new MissionReward(40, [new OreAmount { Ore = OreType.Quartz, Quantity = 200 }])),
+
+            new(MissionType.VeinUpgrade, "Mina Convidativa", "Amplie o veio de uma de suas minas.", 1,
+                new MissionReward(50, [new OreAmount { Ore = OreType.Quartz, Quantity = 300 }])),
+
             // --- depósitos (skill Deposits; exige oficina e um nível mínimo do jogador)
             new(MissionType.OpenDeposits, "Abrir os Depósitos", "Gaste um ponto de habilidade em Depósitos (Deposits). Exige a Oficina e um nível mínimo do jogador.", 1,
                 new MissionReward(40, [new OreAmount { Ore = OreType.Quartz, Quantity = 200 }])),

@@ -178,7 +178,7 @@ namespace ShardsTests
             await db.SaveChangesAsync();
 
             db.Add(new PlayerSkillDTO { PlayerId = player.Id, SkillType = default });
-            db.Add(new MineDTO { PlayerId = player.Id, MineNumber = 1, CreatedAt = now, LastCartCollectionUtc = now, Vein = new MineVeinDTO { Remaining = 300, UpdatedAtUtc = now } });
+            db.Add(new MineDTO { PlayerId = player.Id, MineNumber = 1, CreatedAt = now, LastCartCollectionUtc = now, Vein = new MineVeinDTO { Capacity = 300, Remaining = 300, UpdatedAtUtc = now } });
             db.Add(new InventoryItemDTO { PlayerId = player.Id, OreType = OreType.Quartz });
             db.Add(new CollectionCardDTO { PlayerId = player.Id, OreType = OreType.Ruby });
             db.Add(new PlayerMissionDTO { PlayerId = player.Id, MissionType = default });

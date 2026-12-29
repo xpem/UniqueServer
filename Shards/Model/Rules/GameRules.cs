@@ -186,13 +186,18 @@ namespace Shards.Model.Rules
 
         #region Veios
 
-        private double SecondsPerVeinPoint => 86400.0 / _balance.Veins.RecoveryPerDay;
+        /// <summary>Tempo livre para um veio vazio encher, igual para todo tamanho: o maior recupera mais por dia.</summary>
+        private double VeinRecoverySeconds => _balance.Veins.RecoveryDays * 86400.0;
 
-        /// <summary>Quanto o veio precisa ter para a mina poder ser ocupada.</summary>
-        public int VeinReopenAmount => (int)Math.Ceiling(_balance.Veins.Capacity * _balance.Veins.ReopenPercent - 1e-9);
+        /// <summary>O veio tem o bastante (ReopenPercent do tamanho dele) para a mina poder ser ocupada?</summary>
+        public bool CanReopenVein(MineVeinDTO vein) => VeinRemaining(vein) >= vein.Capacity * _balance.Veins.ReopenPercent - 1e-9;
 
-        /// <summary>Um veio cheio, como nasce com a mina.</summary>
-        public MineVeinDTO NewVein() => new() { Remaining = _balance.Veins.Capacity, UpdatedAtUtc = UtcNow };
+        /// <summary>Um veio cheio, do tamanho inicial, como nasce com a mina.</summary>
+        public MineVeinDTO NewVein() => new() { Capacity = _balance.Veins.Capacity, Remaining = _balance.Veins.Capacity, UpdatedAtUtc = UtcNow };
+
+        /// <summary>A próxima ampliação do veio depois do nível informado; null se já está no máximo.</summary>
+        public VeinUpgradeOptions? NextVeinUpgrade(int currentLevel) =>
+            _balance.VeinUpgrades.Where(u => u.Level > currentLevel).OrderBy(u => u.Level).FirstOrDefault();
 
         /// <summary>Quando a vaga do ocupante gravado termina, se ele não minerar mais; nulo se não há ocupante.</summary>
         public DateTime? VeinExpiresAtUtc(MineVeinDTO vein) =>
@@ -205,13 +210,14 @@ namespace Shards.Model.Rules
         public int VeinRemaining(MineVeinDTO vein) => RecoverVein(vein).Remaining;
 
         /// <summary>
-        /// Ocupa a mina: fixa o minério e grava o que o veio recuperou até agora. Quem chama confere antes se ela pode ser ocupada.
+        /// Ocupa a mina: fixa o minério e a taxa e grava o que o veio recuperou até agora. Quem chama confere antes se ela pode ser ocupada.
         /// </summary>
         public void OccupyVein(MineVeinDTO vein, int playerId, OreType ore)
         {
             (vein.Remaining, vein.UpdatedAtUtc) = RecoverVein(vein);
             vein.OccupantId = playerId;
             vein.OccupantOre = ore;
+            vein.OccupantFee = vein.FeePercent;
             vein.OccupiedAtUtc = UtcNow;
             vein.LastMinedAtUtc = null;
         }
@@ -234,29 +240,74 @@ namespace Shards.Model.Rules
 
             vein.OccupantId = null;
             vein.OccupantOre = null;
+            vein.OccupantFee = null;
             vein.OccupiedAtUtc = null;
             vein.LastMinedAtUtc = null;
         }
 
         /// <summary>
-        /// Os veios que podem ser ocupados agora (livres ou com a vaga vencida, e com pelo menos VeinReopenAmount), com o que resta de cada um.
-        /// É a mesma conta de IsVeinOccupied e VeinRemaining, escrita para rodar no banco.
+        /// Cobra a taxa fixada na ocupação: cada minério base soma a porcentagem a FeeProgress, e o que completa 100 vai para o dono.
+        /// Guarda a parte dele no veio e a devolve. baseOres não inclui o extra do drop em dobro, que não paga taxa.
+        /// </summary>
+        public SortedDictionary<OreType, int> ChargeVeinFee(MineVeinDTO vein, IEnumerable<OreType> baseOres)
+        {
+            SortedDictionary<OreType, int> fee = [];
+
+            foreach (OreType ore in baseOres)
+            {
+                vein.FeeProgress += vein.OccupantFee ?? 0;
+                if (vein.FeeProgress < 100) continue;
+
+                vein.FeeProgress -= 100;
+                fee[ore] = fee.GetValueOrDefault(ore) + 1;
+            }
+
+            if (fee.Count > 0)
+            {
+                Dictionary<OreType, int> stored = new(vein.FeeOres);
+                foreach ((OreType ore, int quantity) in fee) stored[ore] = stored.GetValueOrDefault(ore) + quantity;
+                vein.FeeOres = stored;
+            }
+
+            return fee;
+        }
+
+        /// <summary>
+        /// Amplia o veio, somando a diferença de tamanho ao que resta. Grava antes o que voltou no ritmo antigo, para o novo não valer sobre
+        /// o tempo passado; do minério que estava voltando, conserva a fração. Não interrompe quem está minerando.
+        /// </summary>
+        public void UpgradeVein(MineVeinDTO vein, VeinUpgradeOptions upgrade)
+        {
+            bool occupied = IsVeinOccupied(vein);
+            if (!occupied) ReleaseVein(vein); // a vaga vencida somaria VacancyHours de novo na próxima leitura
+
+            (vein.Remaining, vein.UpdatedAtUtc) = RecoverVein(vein);
+
+            DateTime countedUntil = occupied ? LastVeinActivity(vein) : UtcNow;
+            vein.UpdatedAtUtc = countedUntil - (countedUntil - vein.UpdatedAtUtc) * ((double)vein.Capacity / upgrade.Capacity);
+            vein.Remaining += upgrade.Capacity - vein.Capacity;
+            vein.Capacity = upgrade.Capacity;
+            vein.Level = upgrade.Level;
+        }
+
+        /// <summary>
+        /// Os veios que podem ser ocupados agora (livres ou com a vaga vencida, e com pelo menos ReopenPercent do tamanho), com o que resta de cada um.
+        /// É a mesma conta de IsVeinOccupied, VeinRemaining e CanReopenVein, escrita para rodar no banco.
         /// </summary>
         public IQueryable<OpenVein> OpenVeins(IQueryable<MineVeinDTO> veins)
         {
             DateTime now = UtcNow;
             DateTime expired = now.AddHours(-_balance.Veins.VacancyHours);
-            double vacancySeconds = _balance.Veins.VacancyHours * 3600.0, secondsPerPoint = SecondsPerVeinPoint;
-            int capacity = _balance.Veins.Capacity, reopen = VeinReopenAmount;
+            double vacancySeconds = _balance.Veins.VacancyHours * 3600.0, recoverySeconds = VeinRecoverySeconds, reopenPercent = _balance.Veins.ReopenPercent;
 
             return veins
                 .Where(v => v.OccupantId == null || (v.LastMinedAtUtc ?? v.OccupiedAtUtc) <= expired)
                 .Select(v => new OpenVein
                 {
                     Vein = v,
-                    Remaining = Math.Min(capacity, v.Remaining + (int)Math.Floor(((now - v.UpdatedAtUtc).TotalSeconds - (v.OccupantId == null ? 0 : vacancySeconds)) / secondsPerPoint + 1e-9)),
+                    Remaining = Math.Min(v.Capacity, v.Remaining + (int)Math.Floor(((now - v.UpdatedAtUtc).TotalSeconds - (v.OccupantId == null ? 0 : vacancySeconds)) * v.Capacity / recoverySeconds + 1e-9)),
                 })
-                .Where(v => v.Remaining >= reopen);
+                .Where(v => v.Remaining >= v.Vein.Capacity * reopenPercent - 1e-9);
         }
 
         private DateTime LastVeinActivity(MineVeinDTO vein) => vein.LastMinedAtUtc ?? vein.OccupiedAtUtc ?? vein.UpdatedAtUtc;
@@ -267,16 +318,16 @@ namespace Shards.Model.Rules
         /// </summary>
         private (int Remaining, DateTime UpdatedAtUtc) RecoverVein(MineVeinDTO vein)
         {
-            int capacity = _balance.Veins.Capacity;
+            int capacity = vein.Capacity;
             if (IsVeinOccupied(vein)) return (Math.Min(capacity, vein.Remaining), vein.UpdatedAtUtc);
             if (vein.Remaining >= capacity) return (capacity, UtcNow);
 
             DateTime from = vein.OccupantId is null ? vein.UpdatedAtUtc : vein.UpdatedAtUtc.AddHours(_balance.Veins.VacancyHours);
-            double points = Math.Max(0, Math.Floor((UtcNow - from).TotalSeconds / SecondsPerVeinPoint + 1e-9));
+            double points = Math.Max(0, Math.Floor((UtcNow - from).TotalSeconds * capacity / VeinRecoverySeconds + 1e-9));
 
             return vein.Remaining + points >= capacity
                 ? (capacity, UtcNow)
-                : (vein.Remaining + (int)points, from.AddSeconds(points * SecondsPerVeinPoint));
+                : (vein.Remaining + (int)points, from.AddSeconds(points * VeinRecoverySeconds / capacity));
         }
 
         #endregion
@@ -517,6 +568,7 @@ namespace Shards.Model.Rules
             Model.DTO.SkillType.Alchemy => _balance.Potions.Recipes.Select(r => r.Level).DefaultIfEmpty(0).Max(),
             Model.DTO.SkillType.Incursions => _balance.Incursions.Routes.Select(r => r.Route).DefaultIfEmpty(0).Max(),
             Model.DTO.SkillType.GolemCapacity => _balance.Incursions.Capacity.MaxLevel,
+            Model.DTO.SkillType.VeinCapacity => _balance.VeinUpgrades.Select(u => u.Level).DefaultIfEmpty(0).Max(),
             _ => 0,
         };
 

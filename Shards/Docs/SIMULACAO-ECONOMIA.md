@@ -619,5 +619,32 @@ Nível com 30 jogadores (antes → com veios) e trocas de mina por semana:
 - **Quem perde é o assíduo que prefere gema**, e só no começo (dia 3: 19 → 16; no pedido, 18 → 14), porque há poucas minas de gema abertas. No dia 60 a diferença some.
 - **Mina abandonada:** só importa para quem está sozinho no servidor. No pedido, com 2 jogadores ela ainda recebia 10% da energia na 1ª semana; aqui, 0%, porque com tão poucos jogadores o resultado depende de quem são eles.
 - **Trocas de mina:** 9 a 12 por semana para quem entra 4 vezes ao dia (o pedido estimava cerca de 14), 3 a 4 para o diário e cerca de 2 para quem entra a cada 2 dias.
-- **Limites do modelo:** sem missões, diárias, depósitos nem taxa de exploração. A preferência por gema é uma suposição, e o jogador troca de mina assim que surge uma do tipo que prefere. As "minas prontas" contam as do próprio jogador.
+- **Limites do modelo:** sem missões, diárias, depósitos nem taxa de exploração (a taxa está na próxima seção). A preferência por gema é uma suposição, e o jogador troca de mina assim que surge uma do tipo que prefere. As "minas prontas" contam as do próprio jogador.
 - **As seções 1 a 5 não mudam:** simulam um jogador só, com a energia gasta na própria mina. Pela tabela acima, o nível fica quase igual.
+
+## Taxa e Veio Profundo (29/12/2026)
+
+A taxa de exploração e a ampliação do veio (`PLANO.md`, seção 39). Seção 7 da ferramenta: os mesmos 30 jogadores da seção anterior, 60 dias, medidos do dia 21 em diante. Média de 6 sorteios de horário.
+
+Todos cobrando 10%, em minérios por jogador e por dia:
+
+| visitas/dia | recebe | paga | saldo | saldo no pedido | nível no dia 60 (sem taxa → com taxa) |
+|---|---|---|---|---|---|
+| 4 | 23 | 40 | −17 | −22 | 80 → 80 |
+| 1 | 18 | 15 | +3 | +3 | 47 → 47 |
+| 0,5 | 14 | 7 | +6 | +9 | 32 → 32 |
+
+Minerado por dia nas minas de cada dono (todas juntas), sem taxa. Entre parênteses, o valor do pedido:
+
+| jogadores que ampliam | tamanho | nas de quem ampliou | nas dos outros | trocas por semana, por jogador |
+|---|---|---|---|---|
+| 0% | 300 | - | 177 (176) | 4,3 (5,3) |
+| 30% | 400 | 357 (340) | 99 (113) | 3,9 |
+| 30% | 500 | 380 (358) | 90 (106) | 3,6 |
+| 30% | 600 | 409 (384) | 77 (96) | 3,4 |
+| 100% | 600 | 177 (176) | - | 2,1 (2,1) |
+
+- **Confirma o pedido:** a taxa passa um pouco de minério do assíduo para o casual, o nível 1 concentra quase todo o ganho da ampliação, e, se todos ampliam, só as trocas de mina caem. Os valores ficam como estão.
+- **A maior diferença** é no que se minera nas minas de quem não ampliou: aqui a ampliação concentra um pouco mais (77 contra 96 com 600).
+- **A taxa não muda o ritmo:** o XP conta tudo o que foi minerado, e o nível no dia 60 é o mesmo.
+- **Limites do modelo:** quem amplia começa com o veio maior e sem pagar por ele, e o dono recebe a taxa na hora, não na coleta. Não simula taxas diferentes entre as minas nem jogadores que fogem das mais caras.

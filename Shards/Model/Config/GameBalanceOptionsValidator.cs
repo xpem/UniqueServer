@@ -67,11 +67,21 @@ namespace Shards.Model.Config
             VeinsOptions veins = options.Veins;
 
             if (veins.Capacity <= 0) errors.Add("Veins.Capacity deve ser maior que 0.");
-            if (veins.RecoveryPerDay <= 0) errors.Add("Veins.RecoveryPerDay deve ser maior que 0.");
+            if (veins.RecoveryDays <= 0) errors.Add("Veins.RecoveryDays deve ser maior que 0.");
+            if (veins.MaxFeePercent is < 0 or > 100) errors.Add("Veins.MaxFeePercent deve ficar entre 0 e 100.");
             if (veins.ReopenPercent is not (> 0 and <= 1)) errors.Add("Veins.ReopenPercent deve ser maior que 0 e no máximo 1.");
             if (veins.VacancyHours <= 0) errors.Add("Veins.VacancyHours deve ser maior que 0.");
             if (veins.MaxItems <= 0) errors.Add("Veins.MaxItems deve ser maior que 0.");
             if (!options.Productions.Any(p => p.Focus == veins.AbandonedProduction)) errors.Add($"Veins.AbandonedProduction: {veins.AbandonedProduction} não existe em Productions.");
+
+            int previous = veins.Capacity, level = 0;
+            foreach (VeinUpgradeOptions upgrade in options.VeinUpgrades.OrderBy(u => u.Level))
+            {
+                if (upgrade.Level != ++level) errors.Add($"VeinUpgrades: os níveis devem ir de 1 a {options.VeinUpgrades.Count} sem repetir nem pular (encontrado {upgrade.Level}).");
+                if (upgrade.Capacity <= previous) errors.Add($"VeinUpgrades[{upgrade.Level}]: Capacity deve ser maior que a do nível anterior.");
+                if (upgrade.Cost.Any(c => c.Quantity <= 0)) errors.Add($"VeinUpgrades[{upgrade.Level}]: toda Quantity de Cost deve ser maior que 0.");
+                previous = upgrade.Capacity;
+            }
         }
 
         private static void ValidateMines(GameBalanceOptions options, List<string> errors)
@@ -362,6 +372,7 @@ namespace Shards.Model.Config
                     SkillType.Alchemy => options.Potions.Recipes.Select(r => r.Level).DefaultIfEmpty(0).Max(),
                     SkillType.Incursions => options.Incursions.Routes.Select(r => r.Route).DefaultIfEmpty(0).Max(),
                     SkillType.GolemCapacity => options.Incursions.Capacity.MaxLevel,
+                    SkillType.VeinCapacity => options.VeinUpgrades.Select(u => u.Level).DefaultIfEmpty(0).Max(),
                     _ => null,
                 };
                 if (max is { } limit && requirement.Level > limit) errors.Add($"{at}: o nível passa do máximo da skill ({limit}).");

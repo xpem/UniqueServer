@@ -14,7 +14,7 @@ namespace ShardsTests
     /// está em ShardsDataRepoTests.
     /// </summary>
     [TestClass]
-    public class VeinTests : ShardsServiceTestBase
+    public partial class VeinTests : ShardsServiceTestBase
     {
         private const int SecondsPerPoint = 864; // 100 por dia
 
@@ -568,9 +568,9 @@ namespace ShardsTests
             var validator = new GameBalanceOptionsValidator();
             Assert.IsTrue(validator.Validate(null, Balance).Succeeded);
 
-            Balance.Veins = new VeinsOptions { Capacity = 0, RecoveryPerDay = 0, ReopenPercent = 1.1, VacancyHours = 0, MaxItems = 0, AbandonedProduction = OreType.Amethyst };
+            Balance.Veins = new VeinsOptions { Capacity = 0, RecoveryDays = 0, MaxFeePercent = 101, ReopenPercent = 1.1, VacancyHours = 0, MaxItems = 0, AbandonedProduction = OreType.Amethyst };
             string failures = string.Join(" ", validator.Validate(null, Balance).Failures!);
-            foreach (string field in new[] { "Capacity", "RecoveryPerDay", "ReopenPercent", "VacancyHours", "MaxItems", "AbandonedProduction" })
+            foreach (string field in new[] { "Capacity", "RecoveryDays", "MaxFeePercent", "ReopenPercent", "VacancyHours", "MaxItems", "AbandonedProduction" })
                 StringAssert.Contains(failures, $"Veins.{field}");
         }
 

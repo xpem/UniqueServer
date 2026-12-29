@@ -359,7 +359,7 @@ namespace ShardsTests
             Assert.AreEqual(MissionType.FirstAttack, MissionCatalog.Next(MissionType.OpenDeposits)?.Type);
             Assert.AreEqual(MissionType.Extractor, MissionCatalog.Next(MissionType.VaultOpened)?.Type);
             Assert.AreEqual(MissionType.AlchemyTraining, MissionCatalog.Next(MissionType.MaxEnergyTraining)?.Type, "a energia máxima e as poções preenchem a espera até os depósitos");
-            Assert.AreEqual(MissionType.OpenDeposits, MissionCatalog.Next(MissionType.FirstPotion)?.Type);
+            Assert.AreEqual(MissionType.VeinTraining, MissionCatalog.Next(MissionType.FirstPotion)?.Type);
             Assert.AreEqual(MissionType.DepositDepleted, MissionCatalog.Next(MissionType.Extractor)?.Type);
             Assert.IsNull(MissionCatalog.Next(MissionType.CartLevel6), "a meta longa fecha a cadeia");
         }
@@ -373,7 +373,7 @@ namespace ShardsTests
                 MissionType.CartUpgrade, MissionType.DoubleDropTraining, MissionType.FullCart, MissionType.ThirdMine, MissionType.NameMine, MissionType.CartLevel2,
                 MissionType.FirstGem, MissionType.CartLevel3, MissionType.Diversification, MissionType.DoubleLuck, MissionType.Collector,
                 MissionType.OpenWorkshop, MissionType.FirstPolish, MissionType.PolishBatch, MissionType.FirstFacet, MissionType.FullSet, MissionType.FacetBatch,
-                MissionType.MaxEnergyTraining, MissionType.AlchemyTraining, MissionType.FirstBrew, MissionType.FirstPotion, MissionType.OpenDeposits, MissionType.FirstAttack, MissionType.VaultOpened, MissionType.Extractor,
+                MissionType.MaxEnergyTraining, MissionType.AlchemyTraining, MissionType.FirstBrew, MissionType.FirstPotion, MissionType.VeinTraining, MissionType.VeinUpgrade, MissionType.OpenDeposits, MissionType.FirstAttack, MissionType.VaultOpened, MissionType.Extractor,
                 MissionType.DepositDepleted, MissionType.GemAttackTraining, MissionType.MaxExploreTraining,
                 MissionType.IncursionTraining, MissionType.FirstIncursion, MissionType.RouteCleared, MissionType.GolemCapacityTraining, MissionType.AncestralBrew, MissionType.CartLevel6,
             ];

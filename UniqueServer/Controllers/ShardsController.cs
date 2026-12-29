@@ -172,16 +172,18 @@ namespace UniqueServer.Controllers
 
         /// <summary>
         /// Os veios, onde a energia é gasta: a mina que o jogador ocupa, até 20 minas de outros jogadores que ele pode ocupar e a mina abandonada,
-        /// que só aparece quando não há nenhuma. oreType (ex.: Ruby) filtra as disponíveis. Só leitura.
+        /// que só aparece quando não há nenhuma. oreType (ex.: Ruby) filtra as disponíveis. sort=fee põe a menor
+        /// taxa primeiro; sem ele, vem primeiro o veio mais cheio. Só leitura.
         /// </summary>
         [HttpGet("veins")]
         [ProducesResponseType<VeinsRes>(StatusCodes.Status200OK)]
         [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
-        public Task<IActionResult> GetVeins([FromQuery] string? oreType) => RunAsync(() => veinService.GetAsync(Uid, oreType));
+        public Task<IActionResult> GetVeins([FromQuery] string? oreType, [FromQuery] string? sort) => RunAsync(() => veinService.GetAsync(Uid, oreType, sort));
 
         /// <summary>
         /// Ocupa a mina de outro jogador (ownerId é o publicId do dono), saindo da atual. Uma mina por jogador, um minerador por mina,
-        /// e só com pelo menos metade do veio. O minério fica fixado; 72 h sem minerar e a vaga termina.
+        /// e só com pelo menos metade do veio. feePercent é a taxa vista na tela (ausente = 0); se for outra, VeinFeeChanged.
+        /// O minério e a taxa ficam fixados; 72 h sem minerar e a vaga termina.
         /// </summary>
         [HttpPost("veins/occupy")]
         [ProducesResponseType<OccupyVeinRes>(StatusCodes.Status200OK)]
@@ -216,7 +218,7 @@ namespace UniqueServer.Controllers
         public async Task<IActionResult> LeaveVein() =>
             await RunAsync(() => veinService.LeaveAsync(Uid)) is { } result and not OkObjectResult ? result : NoContent();
 
-        /// <summary>Esvazia o vagonete da mina, passando os minérios acumulados para o inventário.</summary>
+        /// <summary>Esvazia o vagonete da mina, passando os minérios acumulados para o inventário, e entrega a taxa paga pelos visitantes.</summary>
         [HttpPost("mines/{mineNumber:int}/collect-cart")]
         [ProducesResponseType<CollectCartRes>(StatusCodes.Status200OK)]
         [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
@@ -251,6 +253,24 @@ namespace UniqueServer.Controllers
         [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
         [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
         public Task<IActionResult> UpgradeCart(int mineNumber) => RunAsync(() => mineService.UpgradeCartAsync(Uid, mineNumber));
+
+        /// <summary>
+        /// Amplia o veio da mina para o próximo nível, pagando o custo em minério. Exige a skill VeinCapacity no nível (teto).
+        /// Funciona também com alguém minerando nela.
+        /// </summary>
+        [HttpPost("mines/{mineNumber:int}/upgrade-vein")]
+        [ProducesResponseType<UpgradeVeinRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> UpgradeVein(int mineNumber) => RunAsync(() => mineService.UpgradeVeinAsync(Uid, mineNumber));
+
+        /// <summary>Define a taxa da mina, de 0 a 10% do minério base dos visitantes. De graça; só vale para o próximo visitante.</summary>
+        [HttpPost("mines/{mineNumber:int}/vein-fee")]
+        [ProducesResponseType<SetVeinFeeRes>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ShardsErrorRes>(StatusCodes.Status409Conflict)]
+        public Task<IActionResult> SetVeinFee(int mineNumber, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] SetVeinFeeReq? req) =>
+            RunAsync(() => mineService.SetVeinFeeAsync(Uid, mineNumber, req?.FeePercent));
 
         /// <summary>Compra a próxima mina, debitando o custo (150 Bronze + 30 Prata para a Mina 2).</summary>
         [HttpPost("mines/unlock")]

@@ -12,9 +12,10 @@ namespace Shards.Service
     public interface IVeinService
     {
         /// <summary>A mina que o jogador ocupa, as que ele pode ocupar (com filtro opcional de minério) e a mina abandonada. Só leitura.</summary>
-        Task<VeinsRes> GetAsync(int uid, string? oreType);
+        /// <param name="sort">"fee" põe a menor taxa primeiro; qualquer outro valor é a ordem padrão, do veio mais cheio.</param>
+        Task<VeinsRes> GetAsync(int uid, string? oreType, string? sort = null);
 
-        /// <summary>Ocupa a mina de outro jogador, saindo da atual. Ocupar a mina em que já está não muda nada.</summary>
+        /// <summary>Ocupa a mina de outro jogador, saindo da atual. VeinFeeChanged se a taxa não é a que ele viu. Ocupar a mina em que já está não muda nada.</summary>
         Task<OccupyVeinRes> OccupyAsync(int uid, OccupyVeinReq? req);
 
         /// <summary>Gasta energia no veio da mina ocupada. Minera no máximo o que resta e cobra só isso.</summary>
@@ -29,7 +30,7 @@ namespace Shards.Service
 
     public class VeinService(IDbContextFactory<ShardsDbctx> dbFactory, GameRules rules, ShardsMapper mapper) : IVeinService
     {
-        public async Task<VeinsRes> GetAsync(int uid, string? oreType)
+        public async Task<VeinsRes> GetAsync(int uid, string? oreType, string? sort = null)
         {
             OreType? filter = string.IsNullOrWhiteSpace(oreType) ? null : ShardsErrors.ParseProduction(oreType);
 
@@ -44,8 +45,13 @@ namespace Shards.Service
             const long prime = int.MaxValue;
             long shuffle = new Random(unchecked(player.Id * 7919 + rules.DailyDay.DayNumber * 104729)).NextInt64(1, prime);
 
-            List<OpenVein> available = await OpenVeins(ctx, player.Id, filter)
-                .OrderByDescending(v => v.Remaining).ThenBy(v => v.Vein.MineId * shuffle % prime)
+            // a ordem é daqui, e não do cliente, porque a lista corta em MaxItems
+            IQueryable<OpenVein> open = OpenVeins(ctx, player.Id, filter);
+            IOrderedQueryable<OpenVein> ordered = string.Equals(sort, "fee", StringComparison.OrdinalIgnoreCase)
+                ? open.OrderBy(v => v.Vein.FeePercent).ThenByDescending(v => v.Remaining)
+                : open.OrderByDescending(v => v.Remaining).ThenBy(v => v.Vein.FeePercent);
+
+            List<OpenVein> available = await ordered.ThenBy(v => v.Vein.MineId * shuffle % prime)
                 .Take(rules.Balance.Veins.MaxItems)
                 .ToListAsync();
 
@@ -80,7 +86,10 @@ namespace Shards.Service
 
                 if (!occupied)
                 {
-                    if (rules.VeinRemaining(vein) < rules.VeinReopenAmount) throw new ShardsException(ShardsErrorCode.VeinRecovering);
+                    if (!rules.CanReopenVein(vein)) throw new ShardsException(ShardsErrorCode.VeinRecovering);
+
+                    // só entra pela taxa que viu na tela; a diferença vale para mais e para menos
+                    if ((req.FeePercent ?? 0) != vein.FeePercent) throw new ShardsException(ShardsErrorCode.VeinFeeChanged);
 
                     // sai da mina anterior, mesmo com a vaga vencida: ela ainda guarda o OccupantId. No mesmo SaveChanges, o EF
                     // grava a liberação antes, porque conhece o índice único de OccupantId
@@ -107,7 +116,7 @@ namespace Shards.Service
                 if (vein is null || !rules.IsVeinOccupied(vein)) throw new ShardsException(ShardsErrorCode.NoVein);
 
                 int mined = Math.Min(times, rules.VeinRemaining(vein));
-                MineVeinRes res = await DigToInventoryAsync(ctx, player, vein.OccupantOre!.Value, mined);
+                MineVeinRes res = await DigToInventoryAsync(ctx, player, vein.OccupantOre!.Value, mined, vein);
 
                 rules.SpendVein(vein, mined);
                 res.Depleted = vein.Remaining <= 0;
@@ -165,19 +174,25 @@ namespace Shards.Service
 
         /// <summary>
         /// Minera com energia e entrega os drops direto no inventário, sem passar pelo vagonete. Por isso o que eles valem para as diárias,
-        /// o Colecionador e a coleção conta aqui, e não na coleta. Quem chama grava.
+        /// o Colecionador e a coleção conta aqui, e não na coleta. Com vein, a taxa da mina sai dos drops. Quem chama grava.
         /// </summary>
-        private async Task<MineVeinRes> DigToInventoryAsync(ShardsDbctx ctx, PlayerDTO player, OreType production, int times)
+        private async Task<MineVeinRes> DigToInventoryAsync(ShardsDbctx ctx, PlayerDTO player, OreType production, int times, MineVeinDTO? vein = null)
         {
             DateTime now = rules.UtcNow;
             int cost = times * rules.Balance.Energy.CostPerMine;
             DigResult dig = await ActiveMining.DigAsync(ctx, rules, player, rules.GetProduction(production), times);
 
+            // o jogador só recebe, e só ganha a carta, do que sobra da taxa; o XP e as diárias contam tudo o que ele minerou
+            SortedDictionary<OreType, int> fee = vein is null ? [] : rules.ChargeVeinFee(vein, dig.BaseOres);
+            Dictionary<OreType, int> received = dig.Drops
+                .Select(d => KeyValuePair.Create(d.Key, d.Value - fee.GetValueOrDefault(d.Key)))
+                .Where(d => d.Value > 0).ToDictionary();
+
             List<InventoryItemDTO> inventory = await ShardsQueries.GetInventoryAsync(ctx, player.Id);
-            foreach ((OreType ore, int quantity) in dig.Drops)
+            foreach ((OreType ore, int quantity) in received)
                 InventoryItemService.Add(ctx, inventory, player.Id, ore, quantity);
 
-            await CollectionTracker.RecordRawAsync(ctx, rules, player.Id, dig.Drops.Keys, now);
+            await CollectionTracker.RecordRawAsync(ctx, rules, player.Id, received.Keys, now);
 
             List<PlayerMissionDTO> missions = await ShardsQueries.GetMissionsAsync(ctx, player.Id);
             List<PlayerMissionDTO> changedMissions = MissionTracker.AdvanceChanged(missions, MissionType.FirstPickaxe, cost, now);
@@ -189,7 +204,8 @@ namespace Shards.Service
             return new MineVeinRes
             {
                 Mined = times,
-                Drops = dig.Drops.Select(d => new OreAmountRes { OreType = d.Key, Quantity = d.Value }).ToList(),
+                Drops = ShardsMapper.ToOreAmountsRes(received),
+                Fee = ShardsMapper.ToOreAmountsRes(fee),
                 DoubleDrops = dig.DoubleDrops,
                 XpGained = dig.XpGained,
                 LevelUp = dig.LevelUp,

@@ -67,5 +67,9 @@ namespace Shards.Model.Errors
         OwnVein = 62,
         NoVein = 63,
         AbandonedMineClosed = 64,
+        InvalidVeinFee = 65,
+        VeinFeeChanged = 66,
+        VeinUpgradeLocked = 67,
+        VeinMaxLevel = 68,
     }
 }

@@ -88,17 +88,7 @@ namespace Shards.Repo
                 // o padrão no banco faz as minas já existentes virarem Quartz ao aplicar a migration (CLR default seria 0)
                 entity.Property(e => e.ProductionType).HasDefaultValue(OreType.Quartz).HasSentinel(OreType.Quartz);
 
-                // minério guardado da mineração ativa: JSON { "4": 3 } em coluna de texto (portável entre providers)
-                entity.Property(e => e.StoredOres)
-                    .HasConversion(
-                        v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-                        v => JsonSerializer.Deserialize<Dictionary<OreType, int>>(v, (JsonSerializerOptions?)null) ?? new Dictionary<OreType, int>(),
-                        new ValueComparer<Dictionary<OreType, int>>(
-                            (a, b) => a!.Count == b!.Count && !a.Except(b).Any(),
-                            v => v.Aggregate(0, (h, kv) => HashCode.Combine(h, kv.Key, kv.Value)),
-                            v => new Dictionary<OreType, int>(v)))
-                    .HasColumnType("text")
-                    .HasDefaultValueSql("'{}'");
+                ConfigureOres(entity.Property(e => e.StoredOres));
 
                 ConfigureVersion(entity);
             });
@@ -117,6 +107,8 @@ namespace Shards.Repo
                 entity.HasIndex(e => e.OccupantId)
                     .IsUnique()
                     .HasDatabaseName("IX_MineVein_OccupantId");
+
+                ConfigureOres(entity.Property(e => e.FeeOres));
 
                 ConfigureVersion(entity);
             });
@@ -226,6 +218,19 @@ namespace Shards.Repo
                 ConfigureVersion(entity);
             });
         }
+
+        // minérios por tipo: JSON { "4": 3 } em coluna de texto (portável entre providers)
+        private static void ConfigureOres(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Dictionary<OreType, int>> property) =>
+            property
+                .HasConversion(
+                    v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                    v => JsonSerializer.Deserialize<Dictionary<OreType, int>>(v, (JsonSerializerOptions?)null) ?? new Dictionary<OreType, int>(),
+                    new ValueComparer<Dictionary<OreType, int>>(
+                        (a, b) => a!.Count == b!.Count && !a.Except(b).Any(),
+                        v => v.Aggregate(0, (h, kv) => HashCode.Combine(h, kv.Key, kv.Value)),
+                        v => new Dictionary<OreType, int>(v)))
+                .HasColumnType("text")
+                .HasDefaultValueSql("'{}'");
 
         // token de concorrência otimista: coluna de sistema xmin do Postgres (não gera coluna na migration)
         private static void ConfigureVersion<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T> entity) where T : class

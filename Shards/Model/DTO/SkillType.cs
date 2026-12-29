@@ -32,5 +32,8 @@ namespace Shards.Model.DTO
 
         /// <summary>Carga do golem: cada nível aumenta quantas gemas ele leva (Incursions.Capacity).</summary>
         GolemCapacity = 11,
+
+        /// <summary>Veio Profundo: teto do nível do veio de cada mina (VeinUpgrades[].Level). A ampliação é paga por mina.</summary>
+        VeinCapacity = 12,
     }
 }

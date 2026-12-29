@@ -140,12 +140,14 @@ namespace Shards.Service
                 MissionType.FirstIncursion => incursions.Any(i => i.SentAtUtc is not null),
                 MissionType.RouteCleared => incursions.Any(i => i.CollectedAtUtc is not null && i.EndReason == IncursionEndReason.Cleared),
                 MissionType.GolemCapacityTraining => SkillLevel(SkillType.GolemCapacity) >= 1,
+                MissionType.VeinTraining => SkillLevel(SkillType.VeinCapacity) >= 1,
+                MissionType.VeinUpgrade => mines.Any(m => m.Vein?.Level > 0),
                 _ => false,
             };
         }
     }
 
-    /// <summary>O que as condições de missão leem do jogador. Cada chamador preenche só o que os tipos avaliados precisam.</summary>
+    /// <summary>O que as condições de missão leem do jogador. Cada chamador preenche só o que os tipos avaliados precisam (VeinUpgrade: Mines com Vein carregado).</summary>
     public record MissionFacts(
         IReadOnlyCollection<PlayerSkillDTO>? Skills = null,
         IReadOnlyCollection<MineDTO>? Mines = null,

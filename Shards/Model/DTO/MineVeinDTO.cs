@@ -15,6 +15,12 @@ namespace Shards.Model.DTO
 
         public MineDTO? Mine { get; set; }
 
+        /// <summary>Tamanho do veio desta mina: o ritmo da recuperação e a reabertura dependem dele.</summary>
+        public required int Capacity { get; set; }
+
+        /// <summary>Nível da ampliação (0 = tamanho inicial). Limitado pela skill VeinCapacity do dono.</summary>
+        public int Level { get; set; }
+
         /// <summary>Minerações que restavam em UpdatedAtUtc.</summary>
         public required int Remaining { get; set; }
 
@@ -39,6 +45,21 @@ namespace Shards.Model.DTO
 
         /// <summary>Nulo se o ocupante ainda não minerou.</summary>
         public DateTime? LastMinedAtUtc { get; set; }
+
+        /// <summary>Taxa escolhida pelo dono, em %. Vale para o próximo visitante.</summary>
+        public int FeePercent { get; set; }
+
+        /// <summary>Taxa fixada na ocupação, como OccupantOre. Nula (vaga anterior à taxa) = 0.</summary>
+        public int? OccupantFee { get; set; }
+
+        /// <summary>
+        /// Fração de minério ainda não cobrada, em centésimos (0 a 99). É da mina, e não do visitante: não zera quando ele sai, senão
+        /// bastaria sair e voltar antes de completar 100 para nunca pagar.
+        /// </summary>
+        public int FeeProgress { get; set; }
+
+        /// <summary>Minério da taxa, por tipo, à espera da coleta do dono. Trate como imutável, igual a Mine.StoredOres.</summary>
+        public Dictionary<OreType, int> FeeOres { get; set; } = [];
 
         public uint Version { get; set; }
     }

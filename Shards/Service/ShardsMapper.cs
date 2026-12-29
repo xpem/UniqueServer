@@ -109,12 +109,24 @@ namespace Shards.Service
             new() { PublicId = player.PublicId, Name = player.PublicName, Level = player.Level, IsBot = player.IsBot };
 
         /// <summary>Uma mina sem a linha do veio vale como cheia e livre: é como a linha nasce.</summary>
-        private OwnVeinRes ToOwnVeinRes(MineVeinDTO? vein) => new()
+        private OwnVeinRes ToOwnVeinRes(MineVeinDTO? row)
         {
-            Remaining = vein is null ? rules.Balance.Veins.Capacity : rules.VeinRemaining(vein),
-            Capacity = rules.Balance.Veins.Capacity,
-            Occupant = vein?.Occupant is { } occupant && rules.IsVeinOccupied(vein) ? ToWorldPlayerRes(occupant) : null,
-        };
+            MineVeinDTO vein = row ?? rules.NewVein();
+
+            return new OwnVeinRes
+            {
+                Remaining = rules.VeinRemaining(vein),
+                Capacity = vein.Capacity,
+                Level = vein.Level,
+                FeePercent = vein.FeePercent,
+                Fee = ToOreAmountsRes(vein.FeeOres),
+                Occupant = vein.Occupant is { } occupant && rules.IsVeinOccupied(vein) ? ToWorldPlayerRes(occupant) : null,
+            };
+        }
+
+        /// <summary>Minérios por tipo, sempre na ordem de OreType.</summary>
+        public static List<OreAmountRes> ToOreAmountsRes(IEnumerable<KeyValuePair<OreType, int>> ores) =>
+            ores.OrderBy(o => o.Key).Select(o => new OreAmountRes { OreType = o.Key, Quantity = o.Value }).ToList();
 
         /// <summary>A mina ocupada pelo jogador; nula sem ocupação ou com a vaga vencida. Precisa de Mine e Owner carregados.</summary>
         public VeinRes? ToVeinRes(MineVeinDTO? vein) => vein is null || !rules.IsVeinOccupied(vein) ? null : new()
@@ -123,7 +135,8 @@ namespace Shards.Service
             MineNumber = vein.Mine.MineNumber,
             OreType = vein.OccupantOre!.Value,
             Remaining = rules.VeinRemaining(vein),
-            Capacity = rules.Balance.Veins.Capacity,
+            Capacity = vein.Capacity,
+            FeePercent = vein.OccupantFee ?? 0,
             OccupiedAtUtc = vein.OccupiedAtUtc!.Value,
             ExpiresAtUtc = rules.VeinExpiresAtUtc(vein)!.Value,
         };
@@ -134,7 +147,8 @@ namespace Shards.Service
             MineNumber = open.Vein.Mine.MineNumber,
             OreType = open.Vein.Mine.ProductionType,
             Remaining = open.Remaining,
-            Capacity = rules.Balance.Veins.Capacity,
+            Capacity = open.Vein.Capacity,
+            FeePercent = open.Vein.FeePercent,
         };
 
         public MissionRes ToMissionRes(PlayerMissionDTO mission)
@@ -208,17 +222,39 @@ namespace Shards.Service
                 {
                     MineNumber = mine.MineNumber,
                     CartLevel = mine.CartLevel,
-                    Next = next is null ? null : new NextCartUpgradeRes
-                    {
-                        Level = next.Level,
-                        Capacity = next.Capacity,
-                        Cost = next.Cost.Select(c => new OreAmountRes { OreType = c.Ore, Quantity = c.Quantity }).ToList(),
-                        CanAfford = next.Cost.All(c => owned.GetValueOrDefault(c.Ore) >= c.Quantity),
-                        SkillAllows = next.Level <= skillLevel,
-                    },
+                    Next = next is null ? null : ToNextUpgradeRes(next.Level, next.Capacity, next.Cost, owned, skillLevel),
                 };
             }).ToList();
         }
+
+        /// <summary>Por mina: o nível do veio e a próxima ampliação (nula no nível máximo).</summary>
+        public List<MineVeinUpgradeRes> ToVeinUpgradesRes(IEnumerable<MineDTO> mines, IEnumerable<InventoryItemDTO> inventory, IEnumerable<PlayerSkillDTO> skills)
+        {
+            Dictionary<OreType, int> owned = RawBalance(inventory);
+            int skillLevel = SkillLevel(skills, SkillType.VeinCapacity);
+
+            return mines.OrderBy(m => m.MineNumber).Select(mine =>
+            {
+                int level = mine.Vein?.Level ?? 0;
+                VeinUpgradeOptions? next = rules.NextVeinUpgrade(level);
+
+                return new MineVeinUpgradeRes
+                {
+                    MineNumber = mine.MineNumber,
+                    VeinLevel = level,
+                    Next = next is null ? null : ToNextUpgradeRes(next.Level, next.Capacity, next.Cost, owned, skillLevel),
+                };
+            }).ToList();
+        }
+
+        private static NextCartUpgradeRes ToNextUpgradeRes(int level, int capacity, List<OreAmount> cost, Dictionary<OreType, int> owned, int skillLevel) => new()
+        {
+            Level = level,
+            Capacity = capacity,
+            Cost = cost.Select(c => new OreAmountRes { OreType = c.Ore, Quantity = c.Quantity }).ToList(),
+            CanAfford = cost.All(c => owned.GetValueOrDefault(c.Ore) >= c.Quantity),
+            SkillAllows = level <= skillLevel,
+        };
 
         /// <summary>As produções configuradas, com as probabilidades normalizadas e se o inventário cobre o custo.</summary>
         public List<ProductionOptionRes> ToProductionsRes(IEnumerable<InventoryItemDTO> inventory)
@@ -556,6 +592,8 @@ namespace Shards.Service
             MineSlots = ToMineSlotsRes(mines, skills),
             Productions = ToProductionsRes(inventory),
             CartUpgrades = ToCartUpgradesRes(mines, inventory, skills),
+            VeinUpgrades = ToVeinUpgradesRes(mines, inventory, skills),
+            MaxVeinFeePercent = rules.Balance.Veins.MaxFeePercent,
             Workshop = ToWorkshopRes(inventory, skills),
             Potions = potions,
             Ores = ToOresRes(),
