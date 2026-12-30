@@ -33,7 +33,8 @@ namespace Bookshelf.Repo
         {
             DateTime updatedAtUtc = DateTime.SpecifyKind(updatedAt, DateTimeKind.Utc);
             using var context = dbCtx.CreateDbContext();
-            return await context.Book.Where(x => x.UpdatedAt > updatedAtUtc && x.UserId == uid).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+            return await context.Book.Where(x => x.UpdatedAt > updatedAtUtc && x.UserId == uid)
+                                .OrderBy(x => x.UpdatedAt).ThenBy(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
         }
 
         public async Task<int> InactivateAsync(int bookId, int userId)

@@ -171,10 +171,15 @@ namespace Bookshelf.Service
                 CreatedAt = oldBook.CreatedAt,
                 UserId = oldBook.UserId,
                 UpdatedAt = oldBook.UpdatedAt,
-                Id = oldBook.Id
+                Id = oldBook.Id,
+                // Never overwritten once set; records without it adopt the client's identifier
+                BookId = oldBook.BookId ?? (reqBook.BookId == Guid.Empty ? null : reqBook.BookId)
             };
 
-            if (NewBookHasChanges(oldBook, newBook))
+            bool hasHistoricChanges = NewBookHasChanges(oldBook, newBook);
+
+            // Cover and GoogleId are saved but have no historic field: an entry for them would be empty
+            if (hasHistoricChanges || oldBook.Cover != newBook.Cover || oldBook.GoogleId != newBook.GoogleId)
             {
                 newBook.UpdatedAt = DateTime.UtcNow;
 
@@ -186,7 +191,8 @@ namespace Bookshelf.Service
                 //     .SetProperty(c => c.Subtitle, reqBook.Subtitle)
                 //     );
 
-                await bookHistoricBLL.BuildAndCreateBookUpdateHistoricAsync(oldBook, newBook);
+                if (hasHistoricChanges)
+                    await bookHistoricBLL.BuildAndCreateBookUpdateHistoricAsync(oldBook, newBook);
             }
 
             Bookshelf.Model.Response.ResBook resBook = new()

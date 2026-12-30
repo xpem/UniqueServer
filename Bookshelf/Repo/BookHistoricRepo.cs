@@ -29,7 +29,7 @@ namespace Bookshelf.Repo
                                 .Include(x => x.BookHistoricItems)
                                 .ThenInclude(bhi => bhi.BookHistoricItemField)
                                 .Include(x => x.BookHistoricType)
-                                .OrderBy(x => x.CreatedAt).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+                                .OrderBy(x => x.CreatedAt).ThenBy(x => x.Id).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
         }
 
         public async Task<List<BookHistoric>> GetByBookId(int Bookid, int uid)
